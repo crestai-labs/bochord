@@ -209,7 +209,8 @@ func loadOriginSettings() (originSettings, error) {
 	if err != nil {
 		return originSettings{}, err
 	}
-	if err := validateOrigin("SLASHDOCS_RENDER_ORIGIN", renderOrigin); err != nil {
+	// A "*" label gives each document a hostname of its own; check one of them.
+	if err := validateOrigin("SLASHDOCS_RENDER_ORIGIN", server.ExpandRenderOrigin(renderOrigin, "d-example")); err != nil {
 		return originSettings{}, err
 	}
 	if err := server.ValidateRenderOrigin(appOrigin, renderOrigin); err != nil {
@@ -218,6 +219,10 @@ func loadOriginSettings() (originSettings, error) {
 		}
 		slog.Warn("UNSAFE: SLASHDOCS_RENDER_ORIGIN shares a hostname with SLASHDOCS_APP_ORIGIN; scheme and port do not isolate host-scoped cookies, so uploaded document HTML can script against the app. Never run production like this.",
 			slog.String("app_origin", appOrigin),
+			slog.String("render_origin", renderOrigin))
+	}
+	if errors.Is(server.CheckRenderOriginIsolation(renderOrigin), server.ErrSharedRenderOrigin) {
+		slog.Warn("SLASHDOCS_RENDER_ORIGIN is one origin for all documents, so a document can read any other document that its reader can open. Set it to a wildcard such as https://*.render.example.com to give each document a hostname of its own.",
 			slog.String("render_origin", renderOrigin))
 	}
 	sessionSecret := os.Getenv("SESSION_SECRET")

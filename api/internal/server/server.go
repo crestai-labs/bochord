@@ -256,6 +256,7 @@ func New(cfg Config, opts ...Option) *Server {
 	if len(cfg.PreviousOrigins) > 0 && cfg.AppOrigin != "" {
 		r.Use(movedOriginMiddleware(cfg.AppOrigin, cfg.PreviousOrigins))
 	}
+	r.Use(appShieldMiddleware(deps))
 	s := &Server{engine: r}
 	deps.streams, s.closeStreams = context.WithCancel(context.Background())
 	s.addWorkers(deps)
