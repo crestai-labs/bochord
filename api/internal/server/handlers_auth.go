@@ -470,18 +470,39 @@ func (h handlers) setSessionCookie(c *gin.Context, p auth.Principal) {
 	h.writeSessionCookie(c, (auth.SessionCodec{Secret: []byte(h.deps.sessionSecret)}).Sign(p.ID), sessionTTLSeconds)
 }
 
+// SessionCookieName is the session cookie of a deployment at appOrigin. Over
+// HTTPS it has the __Host- prefix, so that document HTML on a sibling
+// subdomain cannot plant a session of its own choosing on the app host. The
+// unprefixed name stays for local plain-HTTP development, where the browser
+// would refuse the prefix.
+func SessionCookieName(appOrigin string) string {
+	if secureCookiesForOrigin(appOrigin) {
+		return auth.HostSessionCookieName
+	}
+	return auth.DefaultSessionCookieName
+}
+
 // writeSessionCookie sets the session cookie. A negative maxAge deletes it.
 func (h handlers) writeSessionCookie(c *gin.Context, value string, maxAge int) {
+	secure := secureCookiesForOrigin(h.deps.appOrigin)
 	//nolint:gosec // G124: Secure is deliberately false only for configured local HTTP development origins.
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     sessionCookieName,
+		Name:     SessionCookieName(h.deps.appOrigin),
 		Value:    value,
 		MaxAge:   maxAge,
 		Path:     "/",
-		Secure:   secureCookiesForOrigin(h.deps.appOrigin),
+		Secure:   secure,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
+	if secure {
+		// Drop the cookie that releases before the __Host- prefix set. The
+		// server no longer reads it.
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name: auth.DefaultSessionCookieName, Value: "", MaxAge: -1, Path: "/",
+			Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+		})
+	}
 }
 
 // Discovery godoc

@@ -347,7 +347,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		server.WithNotificationSenders(senders),
 		server.WithRepository(store),
 		server.WithDocumentKVEvents(kvEvents),
-		server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: origins.sessionSecret}),
+		server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: origins.sessionSecret, SessionCookieName: server.SessionCookieName(origins.appOrigin)}),
 		server.WithStateStore(auth.NewPostgresStateStore(store.Pool())),
 		server.WithReadinessCheck("postgres", store.Ping),
 	}

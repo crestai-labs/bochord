@@ -124,3 +124,25 @@ func TestDBAuthenticatorSignedSession(t *testing.T) {
 		t.Fatalf("principal=%+v", p)
 	}
 }
+
+// Over HTTPS the server reads the __Host- cookie only. A cookie with the old
+// name is one that a page on a sibling subdomain can plant.
+func TestDBAuthenticatorReadsOnlyTheConfiguredSessionCookie(t *testing.T) {
+	secret := "test-secret"
+	session := (auth.SessionCodec{Secret: []byte(secret)}).Sign("usr_1")
+	a := auth.DBAuthenticator{
+		Resolver:          resolver{p: auth.Principal{Type: auth.PrincipalUser, ID: "usr_1"}},
+		SessionSecret:     secret,
+		SessionCookieName: auth.HostSessionCookieName,
+	}
+	planted := httptest.NewRequest("GET", "/", nil)
+	planted.AddCookie(&http.Cookie{Name: auth.DefaultSessionCookieName, Value: session}) //nolint:gosec // test cookie, no transport
+	if _, err := a.Authenticate(planted); !errors.Is(err, auth.ErrUnauthorized) {
+		t.Fatalf("cookie with the unprefixed name: err = %v, want unauthorized", err)
+	}
+	own := httptest.NewRequest("GET", "/", nil)
+	own.AddCookie(&http.Cookie{Name: auth.HostSessionCookieName, Value: session}) //nolint:gosec // test cookie, no transport
+	if p, err := a.Authenticate(own); err != nil || p.ID != "usr_1" {
+		t.Fatalf("__Host- cookie: principal = %+v, err = %v", p, err)
+	}
+}

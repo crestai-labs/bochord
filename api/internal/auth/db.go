@@ -19,7 +19,18 @@ type DBAuthenticator struct {
 		UserResolver
 	}
 	SessionSecret string
+	// SessionCookieName is the cookie that holds the session. Empty means
+	// DefaultSessionCookieName.
+	SessionCookieName string
 }
+
+// DefaultSessionCookieName is the session cookie of a plain-HTTP deployment.
+const DefaultSessionCookieName = "slashdocs_session"
+
+// HostSessionCookieName is the session cookie of an HTTPS deployment. The
+// browser takes a __Host- cookie only from the host itself, over HTTPS, with
+// no Domain: a page on another subdomain cannot plant one.
+const HostSessionCookieName = "__Host-" + DefaultSessionCookieName
 
 func (a DBAuthenticator) Authenticate(r *http.Request) (*Principal, error) {
 	if token := BearerFromHeader(r.Header.Get("Authorization")); token != "" {
@@ -36,7 +47,11 @@ func (a DBAuthenticator) Authenticate(r *http.Request) (*Principal, error) {
 		return &p, nil
 	}
 	if a.SessionSecret != "" {
-		if ck, err := r.Cookie("slashdocs_session"); err == nil {
+		name := a.SessionCookieName
+		if name == "" {
+			name = DefaultSessionCookieName
+		}
+		if ck, err := r.Cookie(name); err == nil {
 			uid, ok := (SessionCodec{Secret: []byte(a.SessionSecret)}).VerifySession(ck.Value)
 			if ok {
 				p, err := a.Resolver.ResolveUser(r.Context(), uid)
