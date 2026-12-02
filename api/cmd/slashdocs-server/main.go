@@ -50,6 +50,9 @@ const (
 // @name Authorization
 func main() {
 	slog.SetDefault(slog.New(newLogHandler(os.Stderr)))
+	if len(os.Args) > 1 {
+		os.Exit(runCommand(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	}
 	if err := run(); err != nil {
 		slog.Error("server exiting", slog.Any("error", err))
 		os.Exit(1)

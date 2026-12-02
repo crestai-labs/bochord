@@ -7,13 +7,15 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
 )
 
 type resolver struct {
-	p auth.Principal
-	h string
+	p          auth.Principal
+	h          string
+	validAfter time.Time
 }
 
 func (r resolver) ResolveBearerToken(ctx context.Context, h string) (auth.Principal, error) {
@@ -22,11 +24,11 @@ func (r resolver) ResolveBearerToken(ctx context.Context, h string) (auth.Princi
 	}
 	return auth.Principal{}, auth.ErrUnauthorized
 }
-func (r resolver) ResolveUser(ctx context.Context, id string) (auth.Principal, error) {
-	if id == r.p.ID {
+func (r resolver) ResolveSessionUser(ctx context.Context, id string, issuedAt time.Time) (auth.Principal, error) {
+	if id == r.p.ID && !auth.SessionRevoked(issuedAt, r.validAfter) {
 		return r.p, nil
 	}
-	return auth.Principal{}, auth.ErrUnauthorized
+	return auth.Principal{}, auth.ErrNotFound
 }
 
 func TestDBAuthenticatorBearerToken(t *testing.T) {
@@ -53,7 +55,7 @@ type erringResolver struct{ err error }
 func (r erringResolver) ResolveBearerToken(ctx context.Context, h string) (auth.Principal, error) {
 	return auth.Principal{}, r.err
 }
-func (r erringResolver) ResolveUser(ctx context.Context, id string) (auth.Principal, error) {
+func (r erringResolver) ResolveSessionUser(ctx context.Context, id string, issuedAt time.Time) (auth.Principal, error) {
 	return auth.Principal{}, r.err
 }
 
@@ -144,5 +146,25 @@ func TestDBAuthenticatorReadsOnlyTheConfiguredSessionCookie(t *testing.T) {
 	own.AddCookie(&http.Cookie{Name: auth.HostSessionCookieName, Value: session}) //nolint:gosec // test cookie, no transport
 	if p, err := a.Authenticate(own); err != nil || p.ID != "usr_1" {
 		t.Fatalf("__Host- cookie: principal = %+v, err = %v", p, err)
+	}
+}
+
+func TestDBAuthenticatorRejectsRevokedSession(t *testing.T) {
+	secret := "test-secret"
+	cookie := (auth.SessionCodec{Secret: []byte(secret)}).Sign("usr_1")
+	a := auth.DBAuthenticator{Resolver: resolver{
+		p:          auth.Principal{Type: auth.PrincipalUser, ID: "usr_1"},
+		validAfter: time.Now().Add(time.Minute),
+	}, SessionSecret: secret}
+	req := httptest.NewRequest("GET", "/", nil)
+	req.AddCookie(&http.Cookie{
+		Name:     "slashdocs_session",
+		Value:    cookie,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	if _, err := a.Authenticate(req); !errors.Is(err, auth.ErrUnauthorized) {
+		t.Fatalf("err = %v, want ErrUnauthorized", err)
 	}
 }

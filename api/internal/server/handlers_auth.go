@@ -220,6 +220,12 @@ func (h handlers) oauthCallback(c *gin.Context) {
 		c.JSON(http.StatusConflict, errorResponse("conflict", "this email is already linked to another sign-in identity; see docs/self-hosting.md#generic-oidc-providers", nil))
 		return
 	}
+	if errors.Is(err, repo.ErrUserDisabled) {
+		slog.WarnContext(c.Request.Context(), "oidc sign-in by a disabled user", slog.String("email", u.Email))
+		incAuth(metricKind, "disabled")
+		c.JSON(http.StatusForbidden, errorResponse("forbidden", "this account is disabled; ask the slashdocs administrator to enable it", nil))
+		return
+	}
 	if err != nil {
 		internalErr(c, err)
 		return

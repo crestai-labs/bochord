@@ -213,6 +213,21 @@ func (q *Queries) ListServiceAccounts(ctx context.Context, ownerUserID string) (
 	return items, nil
 }
 
+const revokeAllServiceAccountKeys = `-- name: RevokeAllServiceAccountKeys :execrows
+
+UPDATE service_account_keys SET revoked_at=now() WHERE service_account_id=$1 AND revoked_at IS NULL
+`
+
+// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+func (q *Queries) RevokeAllServiceAccountKeys(ctx context.Context, serviceAccountID string) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeAllServiceAccountKeys, serviceAccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeServiceAccountKey = `-- name: RevokeServiceAccountKey :exec
 
 UPDATE service_account_keys SET revoked_at=now() WHERE service_account_id=$1 AND id=$2

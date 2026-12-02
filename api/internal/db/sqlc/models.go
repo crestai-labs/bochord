@@ -378,6 +378,8 @@ type User struct {
 	GoogleSub          pgtype.Text
 	CreatedAt          pgtype.Timestamptz
 	NextNotificationAt pgtype.Timestamptz
+	DisabledAt         pgtype.Timestamptz
+	SessionsValidAfter pgtype.Timestamptz
 }
 
 type Version struct {

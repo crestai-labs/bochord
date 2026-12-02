@@ -175,7 +175,9 @@ func transferCmd(g *globals, out io.Writer) *cobra.Command {
 	}}
 	c.Flags().StringVar(&to, "to", "", "email of the user to transfer ownership to")
 	c.AddCommand(
-		mutate(g, out, "accept <transfer_id>", "Accept an incoming transfer", "POST", "/v1/service-accounts/transfers/%s/accept", 1, func(a []string) string { return "Accepted transfer " + a[0] + "." }),
+		mutate(g, out, "accept <transfer_id>", "Accept an incoming transfer", "POST", "/v1/service-accounts/transfers/%s/accept", 1, func(a []string) string {
+			return "Accepted transfer " + a[0] + ". Its existing keys were revoked; create one with `slashdocs sa key create`."
+		}),
 		mutate(g, out, "decline <transfer_id>", "Decline an incoming transfer", "POST", "/v1/service-accounts/transfers/%s/decline", 1, func(a []string) string { return "Declined transfer " + a[0] + "." }),
 	)
 	return c

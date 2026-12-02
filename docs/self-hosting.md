@@ -873,6 +873,40 @@ document needs images, embed them as data URLs:
 <img src="data:image/png;base64,..." alt="diagram" />
 ```
 
+## Disabling users and revoking sessions
+
+Lock out a person who left, or end the sessions of a leaked credential, with
+the `users` commands of the server binary. They connect to `DATABASE_URL`
+directly, so run them where the server's environment is set (for example,
+`kubectl exec deploy/slashdocs -- slashdocs-server users list`), against a
+database that a server of the same release has migrated.
+
+```bash
+slashdocs-server users list                     # email, id, status
+slashdocs-server users disable alice@acme.com
+slashdocs-server users enable alice@acme.com
+slashdocs-server users revoke-sessions alice@acme.com
+```
+
+`revoke-sessions` ends, at once:
+
+- the browser sessions and MCP access tokens issued before the command,
+- every CLI token of the user,
+- the MCP refresh tokens, and the CLI and MCP sign-ins not yet completed.
+
+The user can sign in again and gets new credentials.
+
+`disable` does the same, and the user can no longer sign in or use any
+credential. The keys of the service accounts that the user owns stop working
+too. The user's name
+still shows on their documents and comments. `enable` lets the user sign in
+again; the revoked credentials stay revoked, and the service account keys work
+again.
+
+Render and print links, which last a few minutes, are not revoked.
+Accepting a service account transfer revokes the keys of the service account,
+so the previous owner cannot keep using them. The new owner creates new keys.
+
 ## Upgrading
 
 Postgres migrations are applied automatically at startup unless
