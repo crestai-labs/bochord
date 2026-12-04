@@ -50,14 +50,13 @@ func TestReadiness(t *testing.T) {
 
 func TestDiscovery(t *testing.T) {
 	h := newTestEnv(t).h
-	// The aidocs path serves clients released before the rename.
-	for _, path := range []string{"/.well-known/slashdocs.json", "/.well-known/aidocs.json"} {
+	for _, path := range []string{"/.well-known/slashdocs.json"} {
 		rr := do(t, h, http.MethodGet, path, "", nil)
 		assertStatus(t, rr, http.StatusOK)
 		assertJSON(t, rr.Body.Bytes(), `{
 		  "name": "slashdocs",
 		  "api_version": "v1",
-		  "auth": { "modes": ["web", "cli", "mcp"] }
+		  "auth": { "modes": ["web", "cli"] }
 		}`)
 	}
 }
@@ -187,28 +186,24 @@ func TestAPIDocsRequireAuth(t *testing.T) {
 }
 
 func TestConfigReportsDeploymentWording(t *testing.T) {
-	public := do(t, newTestEnv(t).h, http.MethodGet, "/v1/config", "", nil)
-	assertStatus(t, public, http.StatusOK)
-	assertJSON(t, public.Body.Bytes(), `{
-	  "deployment": "public",
+	unnamed := do(t, newTestEnv(t).h, http.MethodGet, "/v1/config", "", nil)
+	assertStatus(t, unnamed, http.StatusOK)
+	assertJSON(t, unnamed.Body.Bytes(), `{
 	  "org_name": "",
-	  "everyone_label": "Anyone with the link",
+	  "everyone_label": "Anyone in the org",
 	  "provider_name": "SSO",
 	  "default_doc_permission": "private",
-	  "google_groups_enabled": false,
 	  "labels_enabled": true
 	}`)
 
-	org := newConfiguredTestEnv(t, server.Config{Environment: "test", Deployment: "org", OrgName: "Acme", OIDCProviderName: "Google", DefaultDocPermission: repo.RoleCommenter})
+	org := newConfiguredTestEnv(t, server.Config{Environment: "test", OrgName: "Acme", OIDCProviderName: "Google", DefaultDocPermission: repo.RoleCommenter})
 	rr := do(t, org.h, http.MethodGet, "/v1/config", "", nil)
 	assertStatus(t, rr, http.StatusOK)
 	assertJSON(t, rr.Body.Bytes(), `{
-	  "deployment": "org",
 	  "org_name": "Acme",
 	  "everyone_label": "Anyone in Acme",
 	  "provider_name": "Google",
 	  "default_doc_permission": "commenter",
-	  "google_groups_enabled": false,
 	  "labels_enabled": true
 	}`)
 }

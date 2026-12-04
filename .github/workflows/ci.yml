@@ -41,7 +41,7 @@ jobs:
 
       - name: Check Go formatting
         run: |
-          unformatted="$(gofmt -l api cli internal skills)"
+          unformatted="$(gofmt -l api cli internal)"
           if [ -n "$unformatted" ]; then
             echo "gofmt needed on:"; echo "$unformatted"; exit 1
           fi
@@ -50,9 +50,6 @@ jobs:
       # lint and format checks.
       - name: Lint Go and frontend
         run: make lint
-
-      - name: Lint Helm chart
-        run: helm lint charts/slashdocs
 
   test:
     name: Test
@@ -186,9 +183,6 @@ jobs:
       # and :sha-<commit>. Pull requests only build. Only a stable release tag
       # moves :latest, in release.yml.
       PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev') }}
-      # Master images sign their CLIs, as releases do. Pull requests and dev
-      # run code that nobody reviewed yet, so they never get the private key.
-      SLASHDOCS_CLI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && secrets.SLASHDOCS_CLI_SIGNING_PRIVATE_KEY || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -198,8 +192,7 @@ jobs:
 
       # A build is the next patch after the latest stable tag, as a pre-release
       # of its branch that counts the commits since that tag, for example
-      # v0.2.1-master.12. Each build of a branch thus ranks above the one before
-      # it and below the next release, so CLIs update in order. The branch name
+      # v0.2.1-master.12. The branch name
       # is also the image tag, with each character that a tag cannot hold as -.
       - name: Version
         id: version
@@ -236,8 +229,5 @@ jobs:
           build-args: |
             SLASHDOCS_VERSION=${{ steps.version.outputs.version }}
             SLASHDOCS_COMMIT_SHA=${{ github.sha }}
-            SLASHDOCS_CLI_SIGNING_PUBLIC_KEY=${{ vars.SLASHDOCS_CLI_SIGNING_PUBLIC_KEY }}
-          secret-envs: |
-            SLASHDOCS_CLI_SIGNING_PRIVATE_KEY=SLASHDOCS_CLI_SIGNING_PRIVATE_KEY
           cache-from: type=gha
           cache-to: type=gha,mode=max

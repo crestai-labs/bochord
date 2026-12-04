@@ -47,8 +47,6 @@ func TestUsageErrorsFailBeforeTheAction(t *testing.T) {
 		{[]string{"folders", "grants", "update", "fld_1", "gr_1"}, `required flag(s) "role" not set`},
 		{[]string{"folders", "create"}, "--title is required"},
 		{[]string{"sa", "update", "sa_1", "--enable", "--disable"}, "[disable enable] were all set"},
-		{[]string{"local", "status", "--port", "-1"}, "invalid --port -1"},
-		{[]string{"local", "status", "--port", "65536"}, "invalid --port 65536"},
 		{[]string{"context", "use", "https://"}, `invalid server "https://"`},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {

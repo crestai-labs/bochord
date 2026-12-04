@@ -114,19 +114,19 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 	list := simplePath(g, out, "list <folder_id>", "GET", "/v1/folders/%s/access")
 	list.Short = "List effective folder access"
 
-	var address, group, principal, role string
+	var address, principal, role string
 	var everyone bool
-	add := &cobra.Command{Use: "add <folder_id>", Short: "Share a folder", Long: "Share a folder with a person, bot, verified Google Group, or everyone.\n\nExamples:\n  slashdocs folders grants add fld_… --to user@org.example --role editor\n  slashdocs folders grants add fld_… --group tech-infra@org.example --role viewer\n  slashdocs folders grants add fld_… --everyone --role viewer", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	add := &cobra.Command{Use: "add <folder_id>", Short: "Share a folder", Long: "Share a folder with a person, bot, or everyone.\n\nExamples:\n  slashdocs folders grants add fld_… --to user@org.example --role editor\n  slashdocs folders grants add fld_… --everyone --role viewer", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		body := map[string]any{"role": role}
 		var target string
 		selected := 0
-		for _, set := range []bool{address != "", group != "", everyone, principal != ""} {
+		for _, set := range []bool{address != "", everyone, principal != ""} {
 			if set {
 				selected++
 			}
 		}
 		if selected > 1 {
-			return usageError{errors.New("--group, --to, --everyone, and --principal are mutually exclusive")}
+			return usageError{errors.New("--to, --everyone, and --principal are mutually exclusive")}
 		}
 		switch {
 		case everyone:
@@ -135,14 +135,11 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 		case address != "":
 			body["address"] = address
 			target = address
-		case group != "":
-			body["principal"] = map[string]any{"type": "google_group", "email": group}
-			target = group
 		case principal != "":
 			body["principal"] = parsePrincipal(principal)
 			target = principal
 		default:
-			return usageError{errors.New("pass --to <email-or-bot-address>, --group <email>, or --everyone")}
+			return usageError{errors.New("pass --to <email-or-bot-address> or --everyone")}
 		}
 		return action(g, out, func(c *Client) ([]byte, error) {
 			return c.doJSON("POST", apiPath("/v1/folders/%s/grants", args[0]), body)
@@ -151,7 +148,6 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 		})
 	}}
 	add.Flags().StringVar(&address, "to", "", "email or bot address")
-	add.Flags().StringVar(&group, "group", "", "verified organization Google Group email")
 	add.Flags().BoolVar(&everyone, "everyone", false, "share with everyone")
 	add.Flags().StringVar(&principal, "principal", "", "legacy: sa:<id> or user:<email>")
 	add.Flags().StringVar(&role, "role", "viewer", "viewer, commenter, or editor")

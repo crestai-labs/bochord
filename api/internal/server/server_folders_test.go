@@ -595,9 +595,8 @@ func TestFolderSearchMinRoleAndHiddenAncestors(t *testing.T) {
 	rr := do(t, e.h, http.MethodGet, "/v1/folders?min_role=admin", "", map[string]string{"X-Test-Principal": owner})
 	assertStatus(t, rr, http.StatusBadRequest)
 
-	// A grant to anyone counts for the role, as it does for access. But this
-	// deployment is public, so a folder that only anyone can open is not
-	// listed.
+	// A grant to anyone counts for the role, as it does for access, and a
+	// folder that only anyone in the org can open is listed.
 	anyone := func(folderID string) {
 		rr := do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/grants", `{"principal":{"type":"anyone"},"role":"editor"}`,
 			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
@@ -605,8 +604,8 @@ func TestFolderSearchMinRoleAndHiddenAncestors(t *testing.T) {
 	}
 	anyone(readOnly)
 	anyone(createFolder(t, e, `{"title":"Team open"}`, owner))
-	if got := search(other, "q=Team&min_role=editor"); len(got) != 3 || got["Team read"] == nil {
-		t.Errorf("editor search with anyone grants = %v, want Team read and no Team open", got)
+	if got := search(other, "q=Team&min_role=editor"); len(got) != 4 || got["Team read"] == nil || got["Team open"] == nil {
+		t.Errorf("editor search with anyone grants = %v, want Team read and Team open", got)
 	}
 }
 

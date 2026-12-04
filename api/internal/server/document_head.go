@@ -66,15 +66,12 @@ func (h handlers) documentHead(r *http.Request, documentID string) []byte {
 // so access through a group gives no head but other access still does.
 func (h handlers) documentHeadData(r *http.Request, documentID string) (*documentHeadData, error) {
 	ctx := r.Context()
-	p, err := h.deps.readerAuthenticator().Authenticate(r)
+	p, err := h.deps.authenticator.Authenticate(r)
 	if errors.Is(err, auth.ErrUnauthorized) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
-	}
-	if h.deps.googleGroupResolver != nil {
-		p = h.deps.googleGroupResolver.ResolveCached(ctx, p)
 	}
 	role, err := h.deps.repository.RoleForDocument(ctx, *p, documentID)
 	if err != nil {

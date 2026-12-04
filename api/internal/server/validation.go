@@ -84,7 +84,7 @@ func requireStructuredCommentMediaType(c *gin.Context) bool {
 }
 
 func isCommentMentionsMediaType(mediaType string) bool {
-	return strings.EqualFold(mediaType, commentMentionsMediaType) || strings.EqualFold(mediaType, legacyCommentMentionsMediaType)
+	return strings.EqualFold(mediaType, commentMentionsMediaType)
 }
 
 func requestHasBody(c *gin.Context) bool {

@@ -137,7 +137,7 @@ candidates AS NOT MATERIALIZED (
     WHERE g.resource_type='document' AND g.revoked_at IS NULL
       AND ((g.principal_type= @owner_type AND g.principal_id= @owner_id)
         OR (g.principal_type='google_group' AND g.principal_id=ANY(@google_group_ids::text[]))
-        OR (@include_org_wide::boolean AND g.principal_type='anyone'))
+        OR g.principal_type='anyone')
   ) granted ON granted.resource_id=d.id
   -- The subquery finds the excluded documents in the index, once, and the
   -- planner hashes them. Without excluded words it finds none.
@@ -173,7 +173,7 @@ candidates AS NOT MATERIALIZED (
         WHERE g.resource_type='folder' AND g.revoked_at IS NULL
           AND ((g.principal_type= @owner_type AND g.principal_id= @owner_id)
             OR (g.principal_type='google_group' AND g.principal_id=ANY(@google_group_ids::text[]))
-            OR (@include_org_wide::boolean AND g.principal_type='anyone'))
+            OR g.principal_type='anyone')
         -- Folder ownership counts like an editor grant on the folder.
         UNION ALL
         SELECT f.id FROM folders f

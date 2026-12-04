@@ -225,7 +225,7 @@ func TestCLICommandsE2E(t *testing.T) {
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
 	out := filepath.Join(t.TempDir(), "out.html")
-	cmds := [][]string{{"auth", "whoami"}, {"docs", "list"}, {"docs", "list", `incident from:alice@example.com label:api,review in:"Product Specs"`}, {"docs", "labels", "list", "doc_1"}, {"docs", "labels", "set", "doc_1", "API,review"}, {"docs", "labels", "clear", "doc_1"}, {"docs", "create", html}, {"docs", "show", "doc_1"}, {"docs", "update", "doc_1", "--title", "New"}, {"docs", "versions", "list", "doc_1"}, {"docs", "versions", "show", "doc_1", "ver_1"}, {"docs", "versions", "html", "doc_1", "ver_1"}, {"docs", "pull", "doc_1", "--out", out}, {"docs", "push", "doc_1", out}, {"docs", "comments", "list", "doc_1"}, {"docs", "comments", "create", "doc_1", "--body", "hi", "--quote", "x", "--version", "ver_1"}, {"docs", "comments", "reply", "doc_1", "cmt_1", "--body", "reply"}, {"docs", "comments", "update", "doc_1", "cmt_1", "--status", "resolved"}, {"docs", "comments", "update", "doc_1", "cmt_1", "--body", "revised"}, {"docs", "comments", "delete", "doc_1", "cmt_1"}, {"docs", "comments", "resolve", "doc_1", "cmt_1"}, {"docs", "comments", "reopen", "doc_1", "cmt_1"}, {"docs", "grants", "list", "doc_1"}, {"docs", "grants", "requests", "doc_1"}, {"docs", "grants", "add", "doc_1", "--principal", "user:a@b.com", "--role", "viewer"}, {"docs", "grants", "update", "doc_1", "gr_1", "--role", "editor"}, {"docs", "grants", "revoke", "doc_1", "gr_1"}, {"sa", "list"}, {"sa", "create", "bot"}, {"sa", "update", "sa_1", "--name", "new-bot"}, {"sa", "update", "sa_1", "--disable"}, {"sa", "key", "list", "sa_1"}, {"sa", "key", "create", "sa_1"}, {"sa", "key", "revoke", "sa_1", "sak_1"}, {"sa", "transfer", "sa_1", "--to", "new@example.com"}, {"sa", "transfers", "list"}, {"sa", "transfer", "accept", "xfer_1"}, {"sa", "transfer", "decline", "xfer_1"}, {"docs", "approvers", "list", "doc_1"}, {"docs", "approvers", "add", "doc_1", "--to", "rev@example.com"}, {"docs", "approvers", "remove", "doc_1", "apr_1"}, {"docs", "approvals", "list", "doc_1"}, {"docs", "approvals", "list", "doc_1", "--version", "ver_1"}, {"docs", "approve", "doc_1", "--version", "ver_1"}, {"docs", "reject", "doc_1", "--version", "ver_1", "--note", "needs a rollback plan"}, {"docs", "revoke-approval", "doc_1", "--version", "ver_1"}, {"context", "list"}, {"context", "use", srv.URL}, {"skills", "update"}, {"open", "doc_1"}}
+	cmds := [][]string{{"auth", "whoami"}, {"docs", "list"}, {"docs", "list", `incident from:alice@example.com label:api,review in:"Product Specs"`}, {"docs", "labels", "list", "doc_1"}, {"docs", "labels", "set", "doc_1", "API,review"}, {"docs", "labels", "clear", "doc_1"}, {"docs", "create", html}, {"docs", "show", "doc_1"}, {"docs", "update", "doc_1", "--title", "New"}, {"docs", "versions", "list", "doc_1"}, {"docs", "versions", "show", "doc_1", "ver_1"}, {"docs", "versions", "html", "doc_1", "ver_1"}, {"docs", "pull", "doc_1", "--out", out}, {"docs", "push", "doc_1", out}, {"docs", "comments", "list", "doc_1"}, {"docs", "comments", "create", "doc_1", "--body", "hi", "--quote", "x", "--version", "ver_1"}, {"docs", "comments", "reply", "doc_1", "cmt_1", "--body", "reply"}, {"docs", "comments", "update", "doc_1", "cmt_1", "--status", "resolved"}, {"docs", "comments", "update", "doc_1", "cmt_1", "--body", "revised"}, {"docs", "comments", "delete", "doc_1", "cmt_1"}, {"docs", "comments", "resolve", "doc_1", "cmt_1"}, {"docs", "comments", "reopen", "doc_1", "cmt_1"}, {"docs", "grants", "list", "doc_1"}, {"docs", "grants", "requests", "doc_1"}, {"docs", "grants", "add", "doc_1", "--principal", "user:a@b.com", "--role", "viewer"}, {"docs", "grants", "update", "doc_1", "gr_1", "--role", "editor"}, {"docs", "grants", "revoke", "doc_1", "gr_1"}, {"sa", "list"}, {"sa", "create", "bot"}, {"sa", "update", "sa_1", "--name", "new-bot"}, {"sa", "update", "sa_1", "--disable"}, {"sa", "key", "list", "sa_1"}, {"sa", "key", "create", "sa_1"}, {"sa", "key", "revoke", "sa_1", "sak_1"}, {"sa", "transfer", "sa_1", "--to", "new@example.com"}, {"sa", "transfers", "list"}, {"sa", "transfer", "accept", "xfer_1"}, {"sa", "transfer", "decline", "xfer_1"}, {"docs", "approvers", "list", "doc_1"}, {"docs", "approvers", "add", "doc_1", "--to", "rev@example.com"}, {"docs", "approvers", "remove", "doc_1", "apr_1"}, {"docs", "approvals", "list", "doc_1"}, {"docs", "approvals", "list", "doc_1", "--version", "ver_1"}, {"docs", "approve", "doc_1", "--version", "ver_1"}, {"docs", "reject", "doc_1", "--version", "ver_1", "--note", "needs a rollback plan"}, {"docs", "revoke-approval", "doc_1", "--version", "ver_1"}, {"context", "list"}, {"context", "use", srv.URL}, {"open", "doc_1"}}
 	for _, c := range cmds {
 		t.Run(strings.Join(c, " "), func(t *testing.T) {
 			if _, err := Execute(c); err != nil {
@@ -397,7 +397,6 @@ func TestCreateGrantsOrgWideViewerByDefault(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
 
@@ -433,7 +432,6 @@ func TestCreateQuietSendsDefaultPermission(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	t.Setenv(defaultDocPermissionEnv, "commenter")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
@@ -467,7 +465,6 @@ func TestCreatePrivateByDefaultOptsOut(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	t.Setenv(defaultDocPermissionEnv, "private")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
@@ -530,7 +527,6 @@ func TestCreateWithoutDefaultGrantNudges(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
 
@@ -566,7 +562,6 @@ func TestCreateInvalidDefaultPermissionEnv(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	t.Setenv(defaultDocPermissionEnv, "everyone")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
@@ -589,7 +584,6 @@ func TestCreateWithoutIDDoesNotPrintBrokenURL(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	html := filepath.Join(t.TempDir(), "x.html")
 	writeTestFile(t, html, []byte("<h1>x</h1>"))
 
@@ -622,7 +616,6 @@ func TestWhoamiServiceAccountParity(t *testing.T) {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 
 	got, err := Execute([]string{"auth", "whoami"})
 	if err != nil {

@@ -25,7 +25,7 @@ What you expected to happen instead.
 ## Environment
 
 - slashdocs version (`/commit.txt` or `slashdocs version`):
-- Deployment (Docker, Helm, bare metal):
+- Deployment (Docker, bare metal):
 - Browser (for UI issues):
 - OS (for CLI issues):
 

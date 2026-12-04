@@ -28,9 +28,7 @@ who may read the document, and a generated preview card image for it.
 - Rich Slack previews on `org` deployments. Slack's unfurler has no session,
   so it is not a reader of any document there and receives the generic shell.
   That needs a Slack app that unfurls on behalf of the person who shared the
-  link (`link_shared` → access check → `chat.unfurl`). [Slack link
-  previews](../comment-notifications.md#slack-link-previews) do that, with the
-  same description as the document head.
+  link (`link_shared` → access check → `chat.unfurl`). This fork has no Slack app.
 - A per-document favicon.
 - Author-declared descriptions read from the uploaded HTML.
 

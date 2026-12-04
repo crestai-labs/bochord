@@ -244,9 +244,6 @@ func (h handlers) listComments(c *gin.Context) {
 // read. It answers the client when it fails.
 func (h handlers) markUnread(c *gin.Context, threads []commentResponse) bool {
 	reader := current(c)
-	if reader.Type == auth.PrincipalAnonymous {
-		return true
-	}
 	unread, err := h.deps.repository.UnreadCommentThreads(c.Request.Context(), c.Param("id"), *reader)
 	if err != nil {
 		internalErr(c, err)
@@ -506,10 +503,6 @@ func (h handlers) deleteComment(c *gin.Context) {
 // allowedCommentReactions is the closed set of reaction slugs. Values are
 // stable ASCII identifiers rather than literal emoji so they survive URLs,
 // logs, and font differences, and each client picks its own glyph.
-//
-// This check is load-bearing rather than cosmetic: the MCP adapter passes tool
-// arguments straight to c.Param without a router match, so nothing else stands
-// between an agent-supplied value and the database.
 var allowedCommentReactions = map[string]bool{
 	"+1": true, "-1": true, "laugh": true, "hooray": true,
 	"confused": true, "heart": true, "rocket": true, "eyes": true,
@@ -654,10 +647,6 @@ func (h handlers) canMutateComment(c *gin.Context, docID, commentID string) bool
 	}
 	if role == repo.RoleOwner || role == repo.RoleEditor {
 		return true
-	}
-	if groupMembershipUnavailable(p) {
-		groupMembershipUnavailableResponse(c)
-		return false
 	}
 	forbidden(c, "comment access required")
 	return false

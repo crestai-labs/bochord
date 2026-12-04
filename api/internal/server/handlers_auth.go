@@ -48,12 +48,10 @@ type discoveryAuth struct {
 
 // configResponse is the payload of GET /v1/config.
 type configResponse struct {
-	Deployment           string `json:"deployment"`
 	OrgName              string `json:"org_name"`
 	EveryoneLabel        string `json:"everyone_label"`
 	ProviderName         string `json:"provider_name"`
 	DefaultDocPermission string `json:"default_doc_permission"`
-	GoogleGroupsEnabled  bool   `json:"google_groups_enabled"`
 	LabelsEnabled        bool   `json:"labels_enabled"`
 }
 
@@ -133,7 +131,7 @@ func (h handlers) oauthStart(c *gin.Context) {
 	var opts []oauth2.AuthCodeOption
 	if h.deps.oidc.Issuer == auth.GoogleIssuer {
 		opts = append(opts, oauth2.AccessTypeOffline)
-		if hd := googleHostedDomain(h.deps.deployment, h.deps.allowedOAuthDomains); hd != "" {
+		if hd := googleHostedDomain(h.deps.allowedOAuthDomains); hd != "" {
 			opts = append(opts, oauth2.SetAuthURLParam("hd", hd))
 		}
 	}
@@ -157,12 +155,12 @@ func loginStateValidationError(st auth.LoginState) string {
 	return ""
 }
 
-// googleHostedDomain returns the Google `hd` login hint for org deployments
+// googleHostedDomain returns the Google `hd` login hint for an org
 // with a single allowed domain, pre-filtering the account picker to that
 // domain. It only shapes the login UX; the post-auth email-domain check in
 // oauthCallback remains the enforcement.
-func googleHostedDomain(deployment string, allowedDomains []string) string {
-	if deployment == DeploymentOrg && len(allowedDomains) == 1 {
+func googleHostedDomain(allowedDomains []string) string {
+	if len(allowedDomains) == 1 {
 		return allowedDomains[0]
 	}
 	return ""
@@ -518,20 +516,16 @@ func (h handlers) writeSessionCookie(c *gin.Context, value string, maxAge int) {
 // @Success 200 {object} discoveryResponse
 // @Router /.well-known/slashdocs.json [get]
 func (h handlers) discovery(c *gin.Context) {
-	c.JSON(http.StatusOK, discoveryResponse{Name: "slashdocs", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI, "mcp"}}})
+	c.JSON(http.StatusOK, discoveryResponse{Name: "slashdocs", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI}}})
 }
 
-// everyoneLabel is the human label for the "anyone" grant on this deployment.
-// Public servers grant anyone with the link; org servers grant the org's
-// members (scoped by the login gate, not the network).
-func everyoneLabel(deployment, orgName string) string {
-	if deployment == DeploymentOrg {
-		if orgName != "" {
-			return "Anyone in " + orgName
-		}
-		return "Anyone in the org"
+// everyoneLabel is the human label for the "anyone" grant: the org's members
+// (scoped by the login gate, not the network).
+func everyoneLabel(orgName string) string {
+	if orgName != "" {
+		return "Anyone in " + orgName
 	}
-	return "Anyone with the link"
+	return "Anyone in the org"
 }
 
 // defaultProviderName labels the login button; "SSO" is the neutral fallback
@@ -550,17 +544,11 @@ func defaultProviderName(name string) string {
 // @Success 200 {object} configResponse
 // @Router /v1/config [get]
 func (h handlers) config(c *gin.Context) {
-	deployment := h.deps.deployment
-	if deployment == "" {
-		deployment = DeploymentPublic
-	}
 	c.JSON(http.StatusOK, configResponse{
-		Deployment:           deployment,
 		OrgName:              h.deps.orgName,
-		EveryoneLabel:        everyoneLabel(deployment, h.deps.orgName),
+		EveryoneLabel:        everyoneLabel(h.deps.orgName),
 		ProviderName:         defaultProviderName(h.deps.oidcProviderName),
 		DefaultDocPermission: defaultDocPermissionLabel(h.deps.defaultDocPermission),
-		GoogleGroupsEnabled:  h.deps.googleGroupsEnabled,
 		LabelsEnabled:        h.deps.labelsEnabled,
 	})
 }

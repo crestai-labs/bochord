@@ -16,25 +16,17 @@ import { Page } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { CodeBlock, Collapse } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
-import { Segmented, tabPanel } from "@/components/ui/segmented";
-import { McpConnect } from "@/components/mcp-connect";
 import {
   onboardingProgress,
   requiredSteps,
   useOnboarding,
   type OnboardingState,
-  type SetupPath,
   type StepKey,
 } from "@/lib/onboarding";
 
-const PATHS: { value: SetupPath; label: string }[] = [
-  { value: "cli", label: "Terminal (CLI)" },
-  { value: "mcp", label: "Agent app (MCP)" },
-];
-
 export function StartPage() {
   useTitle("Get started");
-  const { state, setStep, setPath, skip, reset } = useOnboarding();
+  const { state, setStep, skip, reset } = useOnboarding();
   const loginCmd = `slashdocs auth login ${publicURL()}`;
   const { done, total } = onboardingProgress(state);
   const nav = useNavigate();
@@ -44,13 +36,13 @@ export function StartPage() {
     nav("/app/documents");
   };
   // The first incomplete step opens by default.
-  const open = [...requiredSteps[state.path], "first_doc_seen" as const].find(
+  const open = [...requiredSteps, "first_doc_seen" as const].find(
     (k) => !state.steps[k],
   );
   const step = { state, setStep, open };
 
   return (
-    <Page lane="focus" backdrop="halo">
+    <Page lane="focus">
       <div className="flex justify-end gap-1">
         {Object.values(state.steps).some(Boolean) && (
           <Button variant="ghost" size="sm" onClick={reset}>
@@ -101,16 +93,7 @@ export function StartPage() {
         </div>
       )}
 
-      <Segmented
-        label="Setup path"
-        value={state.path}
-        onChange={setPath}
-        options={PATHS}
-        panel="setup-steps"
-        className="enter mb-4"
-      />
-
-      <div {...tabPanel("setup-steps")}>
+      <div>
         <div
           className="enter mb-4 flex items-center gap-3 text-xs text-[var(--color-fg-muted)]"
           style={beat(3)}
@@ -127,59 +110,40 @@ export function StartPage() {
         </div>
 
         <ol className="enter space-y-3" style={beat(4)}>
-          {state.path === "mcp" ? (
+          <>
+            <Step n={1} title="Install the CLI" stepKey="cli_installed" {...step}>
+              <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
+                One-time, on the machine where your agent runs. This installs the
+                slashdocs CLI.
+              </p>
+              <CodeBlock>{`curl -fsSL ${publicURL()}/install.sh | sh`}</CodeBlock>
+              <p className="mt-3 text-xs text-[var(--color-fg-muted)]">
+                Works on macOS and Linux.
+              </p>
+            </Step>
+
             <Step
-              n={1}
-              title="Add slashdocs to your agent app"
-              stepKey="agent_configured"
+              n={2}
+              title="Sign in once from your terminal"
+              stepKey="cli_authed"
               {...step}
             >
-              <McpConnect />
+              <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
+                One-time. After this, your agent can publish documents on your behalf —
+                no keys or tokens to copy around.
+              </p>
+              <CodeBlock>{loginCmd}</CodeBlock>
             </Step>
-          ) : (
-            <>
-              <Step
-                n={1}
-                title="Install the CLI and slashdocs skill"
-                stepKey="cli_installed"
-                {...step}
-              >
-                <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
-                  One-time, on the machine where your agent runs. This installs the
-                  slashdocs CLI plus the bundled agent skill, so your agent knows when
-                  to publish docs to slashdocs.
-                </p>
-                <CodeBlock>{`curl -fsSL ${publicURL()}/install.sh | sh`}</CodeBlock>
-                <p className="mt-3 text-xs text-[var(--color-fg-muted)]">
-                  Works on macOS and Linux. The skill is fetched from this slashdocs
-                  server and installed into the standard agent skills directory and
-                  Claude's skills directory — no GitHub auth or npx step required.
-                </p>
-              </Step>
-
-              <Step
-                n={2}
-                title="Sign in once from your terminal"
-                stepKey="cli_authed"
-                {...step}
-              >
-                <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
-                  One-time. After this, your agent can publish documents on your behalf
-                  — no keys or tokens to copy around.
-                </p>
-                <CodeBlock>{loginCmd}</CodeBlock>
-              </Step>
-            </>
-          )}
+          </>
 
           <Step
-            n={requiredSteps[state.path].length + 1}
+            n={requiredSteps.length + 1}
             title="Try it end-to-end"
             stepKey="first_doc_seen"
             {...step}
             optional
           >
-            <TryItOut path={state.path} />
+            <TryItOut />
           </Step>
         </ol>
       </div>
@@ -297,19 +261,16 @@ These are ideas, not a checklist. Use your creative liberty and add your own tou
 
 `;
 
-const PUBLISH: Record<SetupPath, string> = {
-  cli: `Run "slashdocs guidelines" first and follow it. Then publish the explainer with the slashdocs CLI and give me the document URL.`,
-  mcp: `Read the slashdocs authoring guidelines first and follow them. Then publish the explainer to slashdocs and give me the document URL.`,
-};
+const PUBLISH = `Run "slashdocs guidelines" first and follow it. Then publish the explainer with the slashdocs CLI and give me the document URL.`;
 
-function TryItOut({ path }: { path: SetupPath }) {
+function TryItOut() {
   return (
     <div>
       <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
         Copy this prompt into your agent. It writes an illustrated explainer and
         publishes it to slashdocs.
       </p>
-      <CodeBlock wrap>{TRY_IT_PROMPT + PUBLISH[path]}</CodeBlock>
+      <CodeBlock wrap>{TRY_IT_PROMPT + PUBLISH}</CodeBlock>
     </div>
   );
 }

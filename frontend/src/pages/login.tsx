@@ -5,7 +5,6 @@ import { LoaderCircle } from "lucide-react";
 import { api } from "@/api";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/layout/site-chrome";
-import { RazorSenseBackdrop } from "@/components/razorsense-backdrop";
 import { publicURL } from "@/lib/config";
 import { useMe } from "@/lib/hooks";
 import { queryKeys } from "@/lib/queryKeys";
@@ -35,9 +34,7 @@ export function LoginPage() {
   if (me.data && !me.unauth) return <Navigate to={next} replace />;
   return (
     <div className="flex min-h-full flex-col overflow-x-clip bg-[var(--color-bg)]">
-      {/* The backdrop fills the space above the footer and fades out at it. */}
       <div className="relative isolate flex flex-1 flex-col">
-        <RazorSenseBackdrop framing="halo" className="h-full" />
         <SiteHeader />
         <main className="flex flex-1 items-center justify-center px-6 py-16">
           <div className="glass-card enter w-full max-w-sm rounded-lg p-8 text-center">

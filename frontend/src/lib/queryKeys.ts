@@ -27,7 +27,6 @@ export const queryKeys = {
   managedAccessRequests: () => ["access-requests"] as const,
   inbox: () => ["inbox"] as const,
   pins: () => ["pins"] as const,
-  featured: () => ["featured"] as const,
   // Prefix key matching every people search. Grants change who is a contact.
   userSearchAll: () => ["users", "search"] as const,
   userSearch: (query: string) => ["users", "search", query] as const,

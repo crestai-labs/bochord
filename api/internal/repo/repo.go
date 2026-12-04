@@ -384,21 +384,6 @@ type Grant struct {
 	GrantedBy    auth.Principal `json:"granted_by"`
 }
 
-type GoogleGroup struct {
-	ID             string    `json:"id"`
-	CustomerID     string    `json:"-"`
-	Email          string    `json:"email"`
-	Name           string    `json:"name"`
-	LastVerifiedAt time.Time `json:"-"`
-}
-
-type GoogleGroupMembershipSnapshot struct {
-	GroupIDs      []string
-	LastAttemptAt time.Time
-	LastSuccessAt time.Time
-	LastErrorCode string
-}
-
 type Version struct {
 	ID            string         `json:"id"`
 	Number        int            `json:"number"`
@@ -513,28 +498,6 @@ type VersionPreview struct {
 	// until the version is indexed.
 	Text      string
 	CreatedAt time.Time
-}
-
-type GitHubConnection struct {
-	UserID                string `json:"-"`
-	GitHubUserID          int64  `json:"github_user_id"`
-	Login                 string `json:"login"`
-	AvatarURL             string `json:"avatar_url,omitempty"`
-	AccessTokenCiphertext []byte `json:"-"`
-	UpdatedAt             string `json:"updated_at,omitempty"`
-}
-
-// GitHubAuthorAccess tells if one author of a document, who created a
-// version or wrote an operation, can read a GitHub repository.
-type GitHubAuthorAccess struct {
-	Author auth.Principal
-	// UserID is the user whose GitHub access counts for the author: the author,
-	// or the owner of a service account.
-	UserID string
-	// AccessTokenCiphertext is empty when that user has no GitHub connection.
-	AccessTokenCiphertext []byte
-	// CanRead is nil when no fresh answer is cached.
-	CanRead *bool
 }
 
 type Anchor struct {
@@ -738,7 +701,7 @@ type Repository interface {
 	// ListDocuments and SearchDocuments return one page of documents, and
 	// whether more documents follow it.
 	ListDocuments(ctx context.Context, principal auth.Principal, page Page, includeLabels bool) ([]Document, bool, error)
-	SearchDocuments(ctx context.Context, principal auth.Principal, search DocumentSearch, includeOrgWide bool, page Page) ([]Document, bool, error)
+	SearchDocuments(ctx context.Context, principal auth.Principal, search DocumentSearch, page Page) ([]Document, bool, error)
 	// RecordDocumentOpened notes that a principal opened a document, so a
 	// broadly-shared ("anyone") document joins their workspace listing after
 	// first open. Idempotent.
@@ -749,13 +712,6 @@ type Repository interface {
 	ListDocumentsByLabel(ctx context.Context, principal auth.Principal, label string) ([]Document, error)
 	ListDocumentLabels(ctx context.Context, documentID string) ([]string, error)
 	ReplaceDocumentLabels(ctx context.Context, documentID string, labels []string, actor auth.Principal) ([]string, error)
-	UpsertGitHubConnection(ctx context.Context, connection GitHubConnection) error
-	GetGitHubConnection(ctx context.Context, userID string) (GitHubConnection, error)
-	DeleteGitHubConnection(ctx context.Context, userID string) error
-	// ListGitHubAuthorAccess returns every principal who created a version of
-	// the document or wrote an operation of it. Cached answers older than freshAfter are not returned.
-	ListGitHubAuthorAccess(ctx context.Context, documentID, owner, repo string, freshAfter time.Time) ([]GitHubAuthorAccess, error)
-	RecordGitHubRepoAccess(ctx context.Context, userID, owner, repo string, canRead bool) error
 	CreateServiceAccount(ctx context.Context, owner auth.Principal, name string) (ServiceAccount, error)
 	ListServiceAccounts(ctx context.Context, owner auth.Principal) ([]ServiceAccount, error)
 	GetServiceAccount(ctx context.Context, id string) (ServiceAccount, error)
@@ -771,12 +727,7 @@ type Repository interface {
 	PrincipalExists(ctx context.Context, principal auth.Principal) (bool, error)
 	UserByEmail(ctx context.Context, email string) (auth.Principal, error)
 	SearchUsersByEmail(ctx context.Context, query string) ([]auth.Principal, error)
-	SearchContacts(ctx context.Context, caller auth.Principal, query string) ([]auth.Principal, error)
 	EnsureUserByEmail(ctx context.Context, email string) (auth.Principal, error)
-	GoogleGroupMembershipSnapshot(ctx context.Context, userID string) (GoogleGroupMembershipSnapshot, error)
-	ReplaceGoogleGroupMemberships(ctx context.Context, userID string, groups []GoogleGroup, syncedAt time.Time) error
-	RecordGoogleGroupMembershipFailure(ctx context.Context, userID, errorCode string, attemptedAt time.Time) error
-	UpsertGoogleGroup(ctx context.Context, group GoogleGroup) error
 	CreateGrant(ctx context.Context, resourceType, resourceID string, principal auth.Principal, role Role, grantedBy auth.Principal) (Grant, error)
 	ListGrants(ctx context.Context, documentID string) ([]Grant, error)
 	UpdateGrant(ctx context.Context, documentID, grantID string, role Role, updatedBy auth.Principal) (Grant, error)
@@ -877,7 +828,7 @@ type Repository interface {
 	ListDocumentPresence(ctx context.Context, documentID string, maxAge time.Duration) ([]DocumentKVEvent, error)
 	CreateFolder(ctx context.Context, owner auth.Principal, title, parentFolderID string) (Folder, error)
 	ListFolder(ctx context.Context, principal auth.Principal, folderID, path string) ([]FolderEntry, bool, *Folder, error)
-	SearchFoldersByTitle(ctx context.Context, principal auth.Principal, query string, includeOrgWide bool, minRole Role, limit int32) ([]Folder, error)
+	SearchFoldersByTitle(ctx context.Context, principal auth.Principal, query string, minRole Role, limit int32) ([]Folder, error)
 	RecordFolderOpened(ctx context.Context, folderID string, principal auth.Principal) error
 	GetFolder(ctx context.Context, id string) (Folder, error)
 	UpdateFolder(ctx context.Context, id, title string, parentFolderID *string) (Folder, error)
@@ -893,8 +844,6 @@ type Repository interface {
 	ListPins(ctx context.Context, principal auth.Principal) ([]Pin, error)
 	PutPin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
 	DeletePin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
-	ListHiddenFeaturedItems(ctx context.Context, principal auth.Principal) ([]string, error)
-	HideFeaturedItem(ctx context.Context, principal auth.Principal, resourceID string) error
 	// CreateApprovalRequest assigns an approver. It returns ErrConflict when
 	// the approver is already assigned. It seals no version.
 	// DeleteApprovalRequest removes the assignment and revokes all of that

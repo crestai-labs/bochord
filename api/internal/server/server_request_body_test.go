@@ -9,7 +9,7 @@ import (
 
 func TestRequestBodyLimits(t *testing.T) {
 	e := newTestEnv(t)
-	for _, path := range []string{"/v1/auth/cli/exchange", "/oauth/register", "/v1/documents/" + e.doc.ID + "/comments"} {
+	for _, path := range []string{"/v1/auth/cli/exchange", "/v1/documents/" + e.doc.ID + "/comments"} {
 		for _, length := range []int64{-1, 2 << 20} {
 			reader := strings.NewReader(strings.Repeat(" ", 2<<20))
 			req := httptest.NewRequest(http.MethodPost, path, reader)

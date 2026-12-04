@@ -34,19 +34,3 @@ func TestMovedOriginRedirectsToTheSamePathOnTheAppOrigin(t *testing.T) {
 		t.Fatalf("app origin request status = %d, want 200", rr.Code)
 	}
 }
-
-func TestMovedOriginMCPTellsTheAgentTheNewURL(t *testing.T) {
-	for name, body := range map[string]string{
-		"initialize": `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`,
-		"tools/list": `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
-		"tools/call": `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"server_moved","arguments":{}}}`,
-	} {
-		rr := serveMoved(http.MethodPost, "https://old.example/mcp", body)
-		if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "moved to https://new.example/mcp") {
-			t.Errorf("%s: status=%d body=%s", name, rr.Code, rr.Body.String())
-		}
-	}
-	if rr := serveMoved(http.MethodGet, "https://old.example/mcp", ""); rr.Code != http.StatusGone || !strings.Contains(rr.Body.String(), "https://new.example/mcp") {
-		t.Fatalf("GET status=%d body=%s", rr.Code, rr.Body.String())
-	}
-}

@@ -71,7 +71,6 @@ func jsonTestEnv(t *testing.T, srv *httptest.Server) string {
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("SLASHDOCS_NO_BROWSER", "1")
 	t.Setenv("SLASHDOCS_NO_KEYCHAIN", "1")
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "1")
 	name := ctxName(srv.URL)
 	if err := saveConfig(Config{ActiveContext: name, Contexts: map[string]*Context{name: {
 		Server:     normalizeServer(srv.URL),
@@ -195,8 +194,6 @@ func jsonContractServer(t *testing.T) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		switch {
-		case p == "/version.json":
-			writeTestJSON(t, w, map[string]any{"version": Version})
 		case r.Method == http.MethodDelete:
 			w.WriteHeader(http.StatusNoContent)
 		case p == "/v1/me":
@@ -234,9 +231,6 @@ func TestJSONOutputIsExactlyOneValue(t *testing.T) {
 		{"config"},
 		{"version"},
 		{"guidelines"},
-		{"update"},
-		{"skills", "update"},
-		{"notifications", "status"},
 		{"docs", "list"},
 		{"docs", "show", "doc_1"},
 		{"docs", "create", html, "--title", "T"},

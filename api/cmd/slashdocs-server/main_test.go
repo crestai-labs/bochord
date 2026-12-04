@@ -54,8 +54,9 @@ func TestLoadDeploymentSettingsDefaultDocPermission(t *testing.T) {
 		{name: "explicit private", deployment: "org", orgDomains: "example.com", value: "private", want: repo.RoleNone},
 		{name: "viewer on org", deployment: "org", orgDomains: "example.com", value: "viewer", want: repo.RoleViewer},
 		{name: "editor on org warns but loads", deployment: "org", orgDomains: "example.com", value: "editor", want: repo.RoleEditor},
-		{name: "private allowed on public", deployment: "public", value: "private", want: repo.RoleNone},
-		{name: "non-private requires org", deployment: "public", value: "viewer", wantErr: "requires SLASHDOCS_DEPLOYMENT=org"},
+		{name: "unset deployment is org", orgDomains: "example.com", value: "viewer", want: repo.RoleViewer},
+		{name: "public is not supported", deployment: "public", orgDomains: "example.com", wantErr: "SLASHDOCS_DEPLOYMENT=\"public\" is not supported"},
+		{name: "org domains are required", deployment: "org", wantErr: "SLASHDOCS_ORG_DOMAINS is required"},
 		{name: "invalid value", deployment: "org", orgDomains: "example.com", value: "everyone", wantErr: "SLASHDOCS_DEFAULT_DOC_PERMISSION must be"},
 	}
 	for _, tc := range cases {

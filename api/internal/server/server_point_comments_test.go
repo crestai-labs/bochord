@@ -241,38 +241,6 @@ func TestPresenceDropsPointAnchorFields(t *testing.T) {
 	}
 }
 
-func TestMCPCreatePointComment(t *testing.T) {
-	e := newMCPOAuthTestEnv(t)
-	token := auth.NewMCPAccessToken(fixtureUser.ID, e.resource, oauthTestSigningMaterial, time.Minute)
-	created := mustMCPObject(t, assertMCPToolOK(t, callMCPToolHTTP(t, e, token, "create_document", map[string]any{
-		"title": "MCP points", "html": `<html><body><svg id="chart"></svg></body></html>`,
-	}), "current_version_id"))
-	docID := requiredMCPString(t, created, "id")
-	versionID := requiredMCPString(t, created, "current_version_id")
-
-	pinned := mustMCPObject(t, assertMCPToolOK(t, callMCPToolHTTP(t, e, token, "create_point_comment", map[string]any{
-		"document_id": docID, "version_id": versionID, "body": "Label this axis", "target": "chart", "label": "Revenue chart", "x": 0, "y": 0.2,
-	}), "Label this axis"))
-	point, _ := pinned["anchor"].(map[string]any)["point"].(map[string]any)
-	if point["target"] != "chart" || point["label"] != "Revenue chart" || point["x"] != float64(0) || point["y"] != 0.2 {
-		t.Fatalf("point = %v, want chart at 0,0.2", point)
-	}
-
-	assertMCPToolOK(t, callMCPToolHTTP(t, e, token, "list_comments", map[string]any{"document_id": docID}), "Revenue chart")
-	assertMCPToolOK(t, callMCPToolHTTP(t, e, token, "create_point_comment", map[string]any{
-		"document_id": docID, "version_id": versionID, "body": "Beside the element", "target": "chart", "x": 1.5, "y": 0.2,
-	}), "Beside the element")
-	assertMCPToolError(t, callMCPToolHTTP(t, e, token, "create_point_comment", map[string]any{
-		"document_id": docID, "version_id": versionID, "body": "Far off the element", "target": "chart", "x": 1001, "y": 0.2,
-	}), "invalid comment")
-	assertMCPToolError(t, callMCPToolHTTP(t, e, token, "create_point_comment", map[string]any{
-		"document_id": docID, "version_id": versionID, "body": "No target", "x": 0.5, "y": 0.5,
-	}), "target")
-	assertMCPToolError(t, callMCPToolHTTP(t, e, token, "create_point_comment", map[string]any{
-		"document_id": docID, "version_id": versionID, "body": "No y", "target": "chart", "x": 0.5,
-	}), "y")
-}
-
 func TestMovePointComment(t *testing.T) {
 	e := newTestEnv(t)
 	rr := postComment(t, e, fixtureCommenter, `{"point":{"target":"t_mob","x":0.25,"y":0.75}}`)

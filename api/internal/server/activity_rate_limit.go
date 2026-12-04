@@ -1,14 +1,11 @@
 package server
 
 import (
-	"net"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
-
-	"github.com/razorpay/slashdocs/api/internal/auth"
 )
 
 // activityLimit gives each principal a budget of requests for each minute.
@@ -48,17 +45,7 @@ func (l *activityLimit) handle(c *gin.Context) {
 // activityKey names the budget of the caller.
 func activityKey(c *gin.Context) string {
 	p := current(c)
-	key := string(p.Type) + ":" + p.ID
-	if p.Type == auth.PrincipalAnonymous {
-		// Anonymous readers have no id, so each address has a budget. The
-		// address of the connection is used, because a caller can set the
-		// forwarding headers. Nothing that the caller chooses is in the
-		// key: this check runs before the role check, and one address
-		// with many keys would fill the table for all principals.
-		host, _, _ := net.SplitHostPort(c.Request.RemoteAddr)
-		key += host
-	}
-	return key
+	return string(p.Type) + ":" + p.ID
 }
 
 // allow counts one request against the budget of key, and reports whether

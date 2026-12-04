@@ -11,32 +11,6 @@ import (
 	"github.com/razorpay/slashdocs/api/internal/repo"
 )
 
-func TestNotificationPreferencesArePersonalAndRequireDocumentAccess(t *testing.T) {
-	e := newTestEnv(t)
-	path := "/v1/documents/" + e.doc.ID + "/notifications"
-	for _, tc := range []struct {
-		principal string
-		status    int
-	}{{"", http.StatusUnauthorized}, {"user:attacker", http.StatusForbidden}, {"user:" + fixtureViewer.ID, http.StatusOK}} {
-		res := do(t, e.h, "PUT", path, `{"enabled":false}`, map[string]string{"X-Test-Principal": tc.principal})
-		if res.Code != tc.status {
-			t.Fatalf("status=%d body=%s", res.Code, res.Body)
-		}
-	}
-	res := do(t, e.h, "GET", path, "", map[string]string{"X-Test-Principal": "user:" + fixtureOwner.ID})
-	var p repo.NotificationPreferences
-	if err := json.Unmarshal(res.Body.Bytes(), &p); err != nil {
-		t.Fatal(err)
-	}
-	if !p.Enabled {
-		t.Fatal("viewer mute affected owner")
-	}
-	res = do(t, e.h, "PUT", "/v1/me/notifications", `{}`, map[string]string{"X-Test-Principal": "user:" + fixtureViewer.ID})
-	if res.Code != http.StatusBadRequest {
-		t.Fatal("missing preference must fail")
-	}
-}
-
 // The server records an access request also when no notification channel is
 // set, and the people who manage access can read it until they grant access.
 func TestAccessRequestsAreRecordedWithoutNotifications(t *testing.T) {

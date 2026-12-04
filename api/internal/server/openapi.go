@@ -12,7 +12,7 @@ import (
 
 func registerAPIDocsRoutes(r *gin.Engine, deps dependencies) {
 	docs.SwaggerInfo.BasePath = "/"
-	require := requireAuth(deps.authenticator, deps.appOrigin, deps.googleGroupResolver)
+	require := requireAuth(deps.authenticator, deps.appOrigin)
 	apiDocs := r.Group("", require)
 	apiDocs.GET("/api-docs", func(c *gin.Context) { c.Redirect(http.StatusFound, "/api-docs/index.html") })
 	apiDocs.GET("/api-docs/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))

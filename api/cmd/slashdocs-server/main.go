@@ -15,12 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"golang.org/x/oauth2/google"
-
 	"github.com/razorpay/slashdocs/api/internal/auth"
 	"github.com/razorpay/slashdocs/api/internal/blob"
 	"github.com/razorpay/slashdocs/api/internal/db"
-	"github.com/razorpay/slashdocs/api/internal/googlegroups"
 	"github.com/razorpay/slashdocs/api/internal/kvevents"
 	"github.com/razorpay/slashdocs/api/internal/repo"
 	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
@@ -121,7 +118,6 @@ func run() error {
 	}
 	workerCtx, cancelWorkers := context.WithCancel(ctx)
 	var workers sync.WaitGroup
-	workers.Go(func() { srv.RunCommentNotifications(workerCtx) })
 	workers.Go(func() { srv.RunApprovalWebhooks(workerCtx) })
 	workers.Go(func() {
 		indexSearch(workerCtx, "versions", store.IndexVersions)
@@ -245,31 +241,26 @@ func loadOriginSettings() (originSettings, error) {
 }
 
 type deploymentSettings struct {
-	name                 string
 	orgName              string
 	allowedOAuthDomains  []string
 	defaultDocPermission repo.Role
 }
 
+// loadDeploymentSettings reads the org of the deployment. Sign-in is gated to
+// the email domains of the org: there is no mode that lets other accounts in.
 func loadDeploymentSettings() (deploymentSettings, error) {
-	deployment := envOrDefault("SLASHDOCS_DEPLOYMENT", server.DeploymentPublic)
-	allowedOAuthDomains := splitCSV(os.Getenv("ALLOWED_OAUTH_DOMAINS"))
-	switch deployment {
-	case server.DeploymentPublic:
-	case server.DeploymentOrg:
-		allowedOAuthDomains = splitCSV(os.Getenv("SLASHDOCS_ORG_DOMAINS"))
-		if len(allowedOAuthDomains) == 0 {
-			return deploymentSettings{}, errors.New("SLASHDOCS_ORG_DOMAINS is required when SLASHDOCS_DEPLOYMENT=org")
-		}
-	default:
-		return deploymentSettings{}, fmt.Errorf("SLASHDOCS_DEPLOYMENT must be %q or %q (got %q)", server.DeploymentPublic, server.DeploymentOrg, deployment)
+	if mode := os.Getenv("SLASHDOCS_DEPLOYMENT"); mode != "" && mode != "org" {
+		return deploymentSettings{}, fmt.Errorf("SLASHDOCS_DEPLOYMENT=%q is not supported: this server is always an org deployment", mode)
 	}
-	defaultDocPermission, err := loadDefaultDocPermission(deployment)
+	allowedOAuthDomains := splitCSV(os.Getenv("SLASHDOCS_ORG_DOMAINS"))
+	if len(allowedOAuthDomains) == 0 {
+		return deploymentSettings{}, errors.New("SLASHDOCS_ORG_DOMAINS is required")
+	}
+	defaultDocPermission, err := loadDefaultDocPermission()
 	if err != nil {
 		return deploymentSettings{}, err
 	}
 	return deploymentSettings{
-		name:                 deployment,
 		orgName:              os.Getenv("SLASHDOCS_ORG_NAME"),
 		allowedOAuthDomains:  allowedOAuthDomains,
 		defaultDocPermission: defaultDocPermission,
@@ -278,9 +269,8 @@ func loadDeploymentSettings() (deploymentSettings, error) {
 
 // loadDefaultDocPermission parses SLASHDOCS_DEFAULT_DOC_PERMISSION, the
 // server-wide default sharing applied at document create. Unset means
-// private. Non-private defaults are only meaningful behind an org login
-// gate, so they require SLASHDOCS_DEPLOYMENT=org.
-func loadDefaultDocPermission(deployment string) (repo.Role, error) {
+// private.
+func loadDefaultDocPermission() (repo.Role, error) {
 	raw := os.Getenv("SLASHDOCS_DEFAULT_DOC_PERMISSION")
 	if raw == "" {
 		return repo.RoleNone, nil
@@ -288,9 +278,6 @@ func loadDefaultDocPermission(deployment string) (repo.Role, error) {
 	role, ok := server.ParseDefaultDocPermission(raw)
 	if !ok {
 		return repo.RoleNone, fmt.Errorf("SLASHDOCS_DEFAULT_DOC_PERMISSION must be %q, %q, %q or %q (got %q)", repo.RoleViewer, repo.RoleCommenter, repo.RoleEditor, "private", raw)
-	}
-	if role != repo.RoleNone && deployment != server.DeploymentOrg {
-		return repo.RoleNone, fmt.Errorf("SLASHDOCS_DEFAULT_DOC_PERMISSION=%s requires SLASHDOCS_DEPLOYMENT=org: on a public server the default \"anyone\" grant admits anyone with the link, not just your org", role)
 	}
 	if role == repo.RoleEditor {
 		slog.Warn("SLASHDOCS_DEFAULT_DOC_PERMISSION=editor grants org-wide write access to every newly created document")
@@ -326,14 +313,6 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 	if err != nil {
 		return nil, err
 	}
-	featured, err := server.ParseFeatured(os.Getenv("SLASHDOCS_FEATURED"))
-	if err != nil {
-		return nil, fmt.Errorf("SLASHDOCS_FEATURED: %w", err)
-	}
-	googleGroups, err := loadGoogleGroupsConfig(ctx, deployment.name)
-	if err != nil {
-		return nil, err
-	}
 	labelsEnabled, err := boolEnv("SLASHDOCS_LABELS_ENABLED", false)
 	if err != nil {
 		return nil, err
@@ -346,13 +325,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 	if err != nil {
 		return nil, err
 	}
-	senders, err := loadNotificationSenders(os.Getenv)
-	if err != nil {
-		return nil, err
-	}
-	store.SetNotificationsEnabled(len(senders) > 0)
 	options := []server.Option{
-		server.WithNotificationSenders(senders),
 		server.WithRepository(store),
 		server.WithDocumentKVEvents(kvEvents),
 		server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: origins.sessionSecret, SessionCookieName: server.SessionCookieName(origins.appOrigin)}),
@@ -362,41 +335,25 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 	if pinger, ok := blobs.(blob.Pinger); ok {
 		options = append(options, server.WithReadinessCheck("blob", pinger.Ping))
 	}
-	if googleGroups.directory != nil {
-		options = append(options, server.WithGoogleGroupDirectory(googleGroups.directory))
-	}
-	slackLinkPreviews, err := loadSlackLinkPreviews()
-	if err != nil {
-		return nil, err
-	}
-	if slackLinkPreviews != nil {
-		options = append(options, slackLinkPreviews)
-	}
 	if approvalWebhook != nil {
 		store.EnableApprovalEvents(origins.appOrigin)
 		options = append(options, server.WithApprovalWebhook(*approvalWebhook))
 	}
 	return server.New(server.Config{
-		Environment:               server.EnvProduction,
-		AppOrigin:                 origins.appOrigin,
-		RenderOrigin:              origins.renderOrigin,
-		PreviousOrigins:           splitCSV(os.Getenv("SLASHDOCS_PREVIOUS_ORIGINS")),
-		RenderAllowedHosts:        origins.renderAllowedHosts,
-		RenderScriptsPerDocument:  origins.renderScriptsPerDocument,
-		OIDC:                      oidcProvider,
-		PreviousOIDCIssuers:       splitCSV(os.Getenv("SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS")),
-		OIDCProviderName:          providerName,
-		SessionSecret:             origins.sessionSecret,
-		AllowedOAuthDomains:       deployment.allowedOAuthDomains,
-		Deployment:                deployment.name,
-		OrgName:                   deployment.orgName,
-		DefaultDocPermission:      deployment.defaultDocPermission,
-		Featured:                  featured,
-		GitHubClientID:            os.Getenv("SLASHDOCS_GITHUB_CLIENT_ID"),
-		GitHubClientSecret:        os.Getenv("SLASHDOCS_GITHUB_CLIENT_SECRET"),
-		GoogleGroupsEnabled:       googleGroups.enabled,
-		GoogleGroupsMembershipTTL: googleGroups.membershipTTL,
-		DisableLabels:             !labelsEnabled,
+		Environment:              server.EnvProduction,
+		AppOrigin:                origins.appOrigin,
+		RenderOrigin:             origins.renderOrigin,
+		PreviousOrigins:          splitCSV(os.Getenv("SLASHDOCS_PREVIOUS_ORIGINS")),
+		RenderAllowedHosts:       origins.renderAllowedHosts,
+		RenderScriptsPerDocument: origins.renderScriptsPerDocument,
+		OIDC:                     oidcProvider,
+		PreviousOIDCIssuers:      splitCSV(os.Getenv("SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS")),
+		OIDCProviderName:         providerName,
+		SessionSecret:            origins.sessionSecret,
+		AllowedOAuthDomains:      deployment.allowedOAuthDomains,
+		OrgName:                  deployment.orgName,
+		DefaultDocPermission:     deployment.defaultDocPermission,
+		DisableLabels:            !labelsEnabled,
 	}, options...), nil
 }
 
@@ -497,102 +454,6 @@ func boolEnv(name string, fallback bool) (bool, error) {
 		return false, fmt.Errorf("%s must be true or false", name)
 	}
 	return raw == "true", nil
-}
-
-type googleGroupsConfig struct {
-	enabled       bool
-	membershipTTL time.Duration
-	directory     googlegroups.GoogleGroupDirectory
-}
-
-// googleGroupsWorkspace is the validated Workspace identity that group
-// sharing needs once it is switched on.
-type googleGroupsWorkspace struct {
-	customerID      string
-	adminEmail      string
-	credentialsFile string
-}
-
-// readGoogleGroupsWorkspaceEnv validates the three Workspace settings that
-// become mandatory when SLASHDOCS_GOOGLE_GROUPS_ENABLED is true.
-func readGoogleGroupsWorkspaceEnv() (googleGroupsWorkspace, error) {
-	workspace := googleGroupsWorkspace{
-		customerID:      os.Getenv("GOOGLE_GROUPS_CUSTOMER_ID"),
-		adminEmail:      strings.TrimSpace(os.Getenv("GOOGLE_GROUPS_ADMIN_EMAIL")),
-		credentialsFile: os.Getenv("GOOGLE_GROUPS_CREDENTIALS_FILE"),
-	}
-	if !strings.HasPrefix(workspace.customerID, "C") || strings.ContainsAny(workspace.customerID, " /\\\t\r\n") {
-		return workspace, fmt.Errorf("GOOGLE_GROUPS_CUSTOMER_ID must be a Workspace customer ID beginning with C")
-	}
-	if workspace.adminEmail == "" || !strings.Contains(workspace.adminEmail, "@") {
-		return workspace, fmt.Errorf("GOOGLE_GROUPS_ADMIN_EMAIL must be a valid delegated administrator email")
-	}
-	if workspace.credentialsFile == "" {
-		return workspace, fmt.Errorf("GOOGLE_GROUPS_CREDENTIALS_FILE is required when Google Groups are enabled")
-	}
-	return workspace, nil
-}
-
-func loadGoogleGroupsConfig(ctx context.Context, deployment string) (googleGroupsConfig, error) {
-	var cfg googleGroupsConfig
-	enabledRaw := os.Getenv("SLASHDOCS_GOOGLE_GROUPS_ENABLED")
-	if enabledRaw == "" {
-		enabledRaw = "false"
-	}
-	if enabledRaw != "true" && enabledRaw != "false" {
-		return cfg, fmt.Errorf("SLASHDOCS_GOOGLE_GROUPS_ENABLED must be true or false")
-	}
-	enabled := enabledRaw == "true"
-	cfg.enabled = enabled
-	if !enabled {
-		return cfg, nil
-	}
-	if deployment != server.DeploymentOrg {
-		return cfg, fmt.Errorf("SLASHDOCS_GOOGLE_GROUPS_ENABLED requires SLASHDOCS_DEPLOYMENT=org")
-	}
-	workspace, err := readGoogleGroupsWorkspaceEnv()
-	if err != nil {
-		return cfg, err
-	}
-	credentials, err := os.ReadFile(workspace.credentialsFile)
-	if err != nil {
-		return cfg, fmt.Errorf("GOOGLE_GROUPS_CREDENTIALS_FILE must be present and readable")
-	}
-	ttl, err := positiveDurationEnv("GOOGLE_GROUPS_MEMBERSHIP_TTL", time.Minute)
-	if err != nil {
-		return cfg, err
-	}
-	requestTimeout, err := positiveDurationEnv("GOOGLE_GROUPS_REQUEST_TIMEOUT", 5*time.Second)
-	if err != nil {
-		return cfg, err
-	}
-	jwtConfig, err := google.JWTConfigFromJSON(credentials, googlegroups.ReadOnlyScope)
-	if err != nil {
-		return cfg, fmt.Errorf("GOOGLE_GROUPS_CREDENTIALS_FILE does not contain valid service-account credentials")
-	}
-	jwtConfig.Subject = workspace.adminEmail
-	directory, err := googlegroups.NewHTTPDirectory(googlegroups.HTTPDirectoryConfig{
-		Client: jwtConfig.Client(ctx), CustomerID: workspace.customerID, Timeout: requestTimeout,
-		Observer: server.ObserveGoogleGroupRequest,
-	})
-	if err != nil {
-		return cfg, err
-	}
-	cfg.membershipTTL = ttl
-	cfg.directory = directory
-	return cfg, nil
-}
-
-func positiveDurationEnv(name string, fallback time.Duration) (time.Duration, error) {
-	raw := os.Getenv(name)
-	if raw == "" {
-		return fallback, nil
-	}
-	duration, err := time.ParseDuration(raw)
-	if err != nil || duration <= 0 {
-		return 0, fmt.Errorf("%s must be a positive Go duration", name)
-	}
-	return duration, nil
 }
 
 func validateOrigin(name, value string) error {

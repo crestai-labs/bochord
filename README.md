@@ -34,11 +34,9 @@ Instead of pasting giant reports into chat, give the work a shared home where yo
 - An inbox in the header for approval requests and threads that wait on you
 - `slashdocs docs wait`, which returns the review feedback to an agent when the reviewer stops writing
 - Search with `title:`, `from:`, `in:`, `label:` and date modifiers, folders with sharing, and labels
-- [Slack or Google Chat notifications, personal mute controls, and comment/heading links](docs/comment-notifications.md)
-- [Slack link previews](docs/comment-notifications.md#slack-link-previews) and a signed [webhook for approval events](docs/self-hosting.md#approval-events)
+- Comment and heading links, and a signed [webhook for approval events](docs/self-hosting.md#approval-events)
 - OpenID Connect for human users (Google, Okta, Entra ID, Keycloak, Dex, ...)
 - Native service accounts for headless/agent workflows
-- Remote MCP endpoint with browser OAuth—no local MCP process or CLI required
 - Go CLI with compact default output and JSON mode
 - Generated OpenAPI/Swagger docs
 - Self-hostable Go server with embedded React frontend
@@ -129,42 +127,10 @@ docker run --rm -p 8080:8080 --env-file .env razorpay/slashdocs:latest
 ```
 
 Each [GitHub Release](https://github.com/razorpay/slashdocs/releases) also carries
-standalone CLI archives and the packaged Helm chart. See
+standalone CLI archives. See
 [docs/releasing.md](docs/releasing.md) for how releases are cut.
 
-See [Self-hosting](docs/self-hosting.md) for production setup and all environment variables. A Kubernetes Helm chart is available in [`charts/slashdocs`](charts/slashdocs).
-
-## Connect an MCP client
-
-The application server exposes Streamable HTTP directly at:
-
-```text
-https://your-slashdocs-host.example/mcp
-```
-
-The same URL serves MCP revisions 2024-11-05 through 2026-07-28: clients on
-2026-07-28 connect statelessly with `server/discover`, and older clients with
-the `initialize` handshake.
-
-Add that URL to a remote MCP client. Standards-based clients discover the
-server's OAuth metadata, open the normal slashdocs sign-in and consent flow, and
-receive a short-lived, audience-bound token using authorization code + PKCE.
-No slashdocs CLI or local MCP bridge is involved. Unattended agents can instead
-send a slashdocs service-account key as a bearer token.
-
-The MCP surface covers document, version, comment, sharing, approval, and
-folder workflows, plus management of existing service accounts. Creating service
-accounts or bearer keys is intentionally not exposed over MCP; mint those
-credentials in the web application or CLI. Client-local operations such as
-installing or updating the CLI, switching local contexts, or opening a browser
-are also not MCP tools.
-
-MCP mirrors the CLI's authoring conventions: `get_authoring_guidelines`
-serves the same sectioned guidelines as `slashdocs guidelines` (index first,
-then per-section detail). Default sharing of new documents is
-server-controlled: org deployments can set `SLASHDOCS_DEFAULT_DOC_PERMISSION`
-to `viewer`, `commenter`, or `editor` (default `private`), and both MCP and
-CLI creates report the applied `default_grant` so the share can be revoked.
+See [Self-hosting](docs/self-hosting.md) for production setup and all environment variables.
 
 ## CLI quickstart
 
@@ -224,7 +190,7 @@ Everything ships as one Go binary, `slashdocs-server`. It serves the REST API, t
 ```mermaid
 flowchart LR
     browser["Browser<br/>(React review UI)"]
-    clients["slashdocs CLI / remote MCP agents"]
+    clients["slashdocs CLI / agents"]
 
     subgraph server["slashdocs-server (single Go binary)"]
         api["REST API"]
@@ -239,7 +205,7 @@ flowchart LR
     browser -- "app origin" --> api
     browser -- "app origin" --> fe
     browser -- "render origin" --> render
-    clients -- "REST or /mcp" --> api
+    clients -- "REST" --> api
     clients -- "CLI install / update" --> dl
     api --> pg
     api --> s3
@@ -271,7 +237,7 @@ Uploaded HTML should be treated as untrusted content. `slashdocs` renders docume
 
 ## Telemetry
 
-None. `slashdocs` collects no telemetry, analytics, or usage data, and phones home to no one. The only outbound calls the server makes are to your Postgres, your blob storage, your configured OpenID Connect provider during login, and the integrations that you turn on: Slack, Google Chat, GitHub, Google Groups, and the approval webhook.
+None. `slashdocs` collects no telemetry, analytics, or usage data, and phones home to no one. The only outbound calls the server makes are to your Postgres, your blob storage, your configured OpenID Connect provider during login, and the approval webhook, if you turn it on.
 
 ## License
 

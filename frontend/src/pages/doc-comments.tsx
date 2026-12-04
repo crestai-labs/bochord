@@ -14,7 +14,6 @@ import {
   type RetryQuery,
 } from "@/components/ui/misc";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { NotificationToggle } from "@/components/notification-toggle";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errors";
 import { principalLabel, samePrincipal } from "@/lib/principals";
@@ -467,11 +466,9 @@ export function CommentsList({
   onClose: () => void;
 }) {
   const {
-    docId,
     comments,
     commentsLoading,
     commentsError,
-    notifications,
     principal,
     signIn,
     unanchoredComments,
@@ -530,7 +527,6 @@ export function CommentsList({
             </span>
           )}
           <span className="ml-auto flex items-center gap-1">
-            {notifications && <NotificationToggle documentId={docId} />}
             {signIn ? (
               <Button type="button" variant="outline" size="sm" onClick={onPlacePin}>
                 Sign in to comment

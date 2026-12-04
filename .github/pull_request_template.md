@@ -9,7 +9,7 @@ Closes #
 ### Checklist
 - [ ] `make lint` and `make test` pass locally
 - [ ] Tests added or updated for the change
-- [ ] Docs updated (`README.md`, `docs/`, `.env.example`, chart `values.yaml`) if behaviour or configuration changed
+- [ ] Docs updated (`README.md`, `docs/`, `.env.example`) if behaviour or configuration changed
 - [ ] No breaking change, or the migration path is described below
 
 ### Breaking changes

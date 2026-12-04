@@ -5,11 +5,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const frontendRoot = resolve(here, "..");
 
-// Each Vite build goes to the Go package that embeds it: the app to the
-// server, and the `slashdocs local` app to the CLI.
+// The Vite build goes to the Go package that embeds it.
 const targets = {
   dist: "../api/internal/server/frontend_dist",
-  "dist-local": "../cli/internal/cli/local_dist",
 };
 
 for (const [from, to] of Object.entries(targets)) {

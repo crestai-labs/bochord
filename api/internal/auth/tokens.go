@@ -8,6 +8,9 @@ import (
 	"strings"
 )
 
+// ServiceAccountPrefix is a public token type marker, not a credential.
+const ServiceAccountPrefix = "slashdocs_sa_"
+
 func NewBearerToken(prefix string) (string, string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {

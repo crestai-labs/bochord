@@ -73,7 +73,7 @@ type commentResponse struct {
 	CurrentPlacement   *commentPlacementResponse `json:"current_placement,omitempty"`
 	Replies            *[]commentResponse        `json:"replies,omitempty"`
 	// Unread is set on a thread with a message by someone else that the
-	// signed-in reader did not read. Anonymous readers get no read state.
+	// reader did not read.
 	Unread bool `json:"unread,omitempty"`
 }
 

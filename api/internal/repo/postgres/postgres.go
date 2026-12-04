@@ -168,18 +168,6 @@ func (s *Store) SearchUsersByEmail(ctx context.Context, query string) ([]auth.Pr
 	return out, nil
 }
 
-func (s *Store) SearchContacts(ctx context.Context, caller auth.Principal, query string) ([]auth.Principal, error) {
-	rows, err := s.q.SearchContacts(ctx, dbsqlc.SearchContactsParams{Query: query, CallerType: string(caller.Type), CallerID: caller.ID})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]auth.Principal, 0, len(rows))
-	for _, u := range rows {
-		out = append(out, auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl})
-	}
-	return out, nil
-}
-
 func (s *Store) EnsureUserByEmail(ctx context.Context, email string) (auth.Principal, error) {
 	u, err := s.UserByEmail(ctx, email)
 	if err == nil {
@@ -195,96 +183,6 @@ func (s *Store) EnsureUserByEmail(ctx context.Context, email string) (auth.Princ
 	return auth.Principal{Type: auth.PrincipalUser, ID: id, Email: email}, nil
 }
 
-func (s *Store) GoogleGroupMembershipSnapshot(ctx context.Context, userID string) (repo.GoogleGroupMembershipSnapshot, error) {
-	var snapshot repo.GoogleGroupMembershipSnapshot
-	var lastSuccess pgtype.Timestamptz
-	err := s.db.QueryRow(ctx, `
-		SELECT last_attempt_at, last_success_at, last_error_code
-		FROM google_group_sync_state WHERE user_id=$1`, userID).
-		Scan(&snapshot.LastAttemptAt, &lastSuccess, &snapshot.LastErrorCode)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return snapshot, nil
-	}
-	if err != nil {
-		return snapshot, err
-	}
-	if lastSuccess.Valid {
-		snapshot.LastSuccessAt = lastSuccess.Time
-	}
-	rows, err := s.db.Query(ctx, `SELECT group_id FROM google_group_memberships WHERE user_id=$1 ORDER BY group_id`, userID)
-	if err != nil {
-		return snapshot, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var groupID string
-		if err := rows.Scan(&groupID); err != nil {
-			return snapshot, err
-		}
-		snapshot.GroupIDs = append(snapshot.GroupIDs, groupID)
-	}
-	return snapshot, rows.Err()
-}
-
-func (s *Store) ReplaceGoogleGroupMemberships(ctx context.Context, userID string, groups []repo.GoogleGroup, syncedAt time.Time) error {
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer rollback(ctx, tx)
-	for _, group := range groups {
-		// ACL rows reference the immutable groups/{id}; mutable addresses and
-		// display names are refreshed metadata only.
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO google_groups(id,customer_id,email,display_name,last_verified_at)
-			VALUES($1,$2,$3,$4,$5)
-			ON CONFLICT(id) DO UPDATE SET customer_id=EXCLUDED.customer_id,
-			  email=EXCLUDED.email, display_name=EXCLUDED.display_name,
-			  last_verified_at=EXCLUDED.last_verified_at, updated_at=now()`,
-			group.ID, group.CustomerID, group.Email, group.Name, syncedAt); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM google_group_memberships WHERE user_id=$1`, userID); err != nil {
-		return err
-	}
-	for _, group := range groups {
-		if _, err := tx.Exec(ctx, `INSERT INTO google_group_memberships(user_id,group_id,synced_at) VALUES($1,$2,$3)`, userID, group.ID, syncedAt); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO google_group_sync_state(user_id,last_attempt_at,last_success_at,last_error_code)
-		VALUES($1,$2,$2,'')
-		ON CONFLICT(user_id) DO UPDATE SET last_attempt_at=EXCLUDED.last_attempt_at,
-		  last_success_at=EXCLUDED.last_success_at, last_error_code=''`, userID, syncedAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-func (s *Store) RecordGoogleGroupMembershipFailure(ctx context.Context, userID, errorCode string, attemptedAt time.Time) error {
-	// Failed refreshes deliberately retain the old membership rows for
-	// diagnostics. Authorization separately ignores them once last_success_at
-	// is outside the configured freshness window.
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO google_group_sync_state(user_id,last_attempt_at,last_error_code)
-		VALUES($1,$2,$3)
-		ON CONFLICT(user_id) DO UPDATE SET last_attempt_at=EXCLUDED.last_attempt_at,
-		  last_error_code=EXCLUDED.last_error_code`, userID, attemptedAt, errorCode)
-	return err
-}
-
-func (s *Store) UpsertGoogleGroup(ctx context.Context, group repo.GoogleGroup) error {
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO google_groups(id,customer_id,email,display_name,last_verified_at)
-		VALUES($1,$2,$3,$4,$5)
-		ON CONFLICT(id) DO UPDATE SET customer_id=EXCLUDED.customer_id,
-		  email=EXCLUDED.email, display_name=EXCLUDED.display_name,
-		  last_verified_at=EXCLUDED.last_verified_at, updated_at=now()`,
-		group.ID, group.CustomerID, group.Email, group.Name, group.LastVerifiedAt)
-	return err
-}
 func (s *Store) CreateCLICredential(ctx context.Context, userID, name, tokenHash string) (string, error) {
 	id := newID("cred")
 	err := s.q.CreateCLICredential(ctx, dbsqlc.CreateCLICredentialParams{ID: id, UserID: userID, Name: name, TokenHash: tokenHash})
@@ -875,7 +773,7 @@ func (s *Store) ListDocuments(ctx context.Context, p auth.Principal, page repo.P
 	}
 	return out, more, err
 }
-func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search repo.DocumentSearch, includeOrgWide bool, page repo.Page) ([]repo.Document, bool, error) {
+func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search repo.DocumentSearch, page repo.Page) ([]repo.Document, bool, error) {
 	queries := searchQueries(search)
 	rows, err := s.q.SearchDocuments(ctx, dbsqlc.SearchDocumentsParams{
 		MatchQuery:     queries.match,
@@ -891,7 +789,6 @@ func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search re
 		OwnerID:        p.ID,
 		OwnerType:      string(p.Type),
 		GoogleGroupIds: p.GoogleGroupIDs,
-		IncludeOrgWide: includeOrgWide,
 		RowLimit:       page.Limit + 1,
 		RowOffset:      page.Offset,
 	})
@@ -1008,50 +905,6 @@ func (s *Store) ReplaceDocumentLabels(ctx context.Context, documentID string, la
 		return nil, err
 	}
 	return append([]string(nil), labels...), nil
-}
-
-func (s *Store) UpsertGitHubConnection(ctx context.Context, c repo.GitHubConnection) error {
-	return s.q.UpsertGitHubConnection(ctx, dbsqlc.UpsertGitHubConnectionParams{UserID: c.UserID, GithubUserID: c.GitHubUserID, Login: c.Login, AvatarUrl: c.AvatarURL, AccessTokenCiphertext: c.AccessTokenCiphertext})
-}
-
-func (s *Store) GetGitHubConnection(ctx context.Context, userID string) (repo.GitHubConnection, error) {
-	r, err := s.q.GetGitHubConnection(ctx, userID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return repo.GitHubConnection{}, repo.ErrNotFound
-	}
-	if err != nil {
-		return repo.GitHubConnection{}, err
-	}
-	return repo.GitHubConnection{UserID: r.UserID, GitHubUserID: r.GithubUserID, Login: r.Login, AvatarURL: r.AvatarUrl, AccessTokenCiphertext: r.AccessTokenCiphertext, UpdatedAt: pgTimeRFC3339(r.UpdatedAt)}, nil
-}
-
-func (s *Store) DeleteGitHubConnection(ctx context.Context, userID string) error {
-	n, err := s.q.DeleteGitHubConnection(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return repo.ErrNotFound
-	}
-	return nil
-}
-func (s *Store) ListGitHubAuthorAccess(ctx context.Context, documentID, owner, repoName string, freshAfter time.Time) ([]repo.GitHubAuthorAccess, error) {
-	rows, err := s.q.ListGitHubAuthorAccess(ctx, dbsqlc.ListGitHubAuthorAccessParams{DocumentID: documentID, Owner: owner, Repo: repoName, FreshAfter: pgtype.Timestamptz{Time: freshAfter, Valid: true}})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]repo.GitHubAuthorAccess, len(rows))
-	for i, r := range rows {
-		out[i] = repo.GitHubAuthorAccess{Author: auth.Principal{Type: auth.PrincipalType(r.CreatedByType), ID: r.CreatedByID}, UserID: r.UserID.String, AccessTokenCiphertext: r.AccessTokenCiphertext}
-		if r.CanRead.Valid {
-			out[i].CanRead = &r.CanRead.Bool
-		}
-	}
-	return out, nil
-}
-
-func (s *Store) RecordGitHubRepoAccess(ctx context.Context, userID, owner, repoName string, canRead bool) error {
-	return s.q.UpsertGitHubRepoAccess(ctx, dbsqlc.UpsertGitHubRepoAccessParams{UserID: userID, Owner: owner, Repo: repoName, CanRead: canRead})
 }
 
 func (s *Store) ListServiceAccounts(ctx context.Context, owner auth.Principal) ([]repo.ServiceAccount, error) {
@@ -2018,10 +1871,4 @@ func (s *Store) PutPin(ctx context.Context, p auth.Principal, rt, rid string) er
 }
 func (s *Store) DeletePin(ctx context.Context, p auth.Principal, rt, rid string) error {
 	return s.q.DeletePin(ctx, dbsqlc.DeletePinParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
-}
-func (s *Store) ListHiddenFeaturedItems(ctx context.Context, p auth.Principal) ([]string, error) {
-	return s.q.ListHiddenFeaturedItems(ctx, dbsqlc.ListHiddenFeaturedItemsParams{PrincipalType: string(p.Type), PrincipalID: p.ID})
-}
-func (s *Store) HideFeaturedItem(ctx context.Context, p auth.Principal, rid string) error {
-	return s.q.HideFeaturedItem(ctx, dbsqlc.HideFeaturedItemParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceID: rid})
 }

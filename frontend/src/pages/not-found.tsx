@@ -5,7 +5,7 @@ import { useTitle } from "@/lib/use-title";
 export function NotFoundPage() {
   useTitle("Page not found");
   return (
-    <Page lane="focus" backdrop={false}>
+    <Page lane="focus">
       <ErrorState
         title="Page not found"
         description="The link is not correct, or the page moved."

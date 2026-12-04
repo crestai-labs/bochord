@@ -7,10 +7,7 @@ name: Release
 # Produces:
 #   - Docker Hub image razorpay/slashdocs:<version>, :<major>.<minor>, and
 #     :latest (latest is skipped for pre-releases), for linux/amd64 and arm64.
-#     The image serves CLI binaries signed with the
-#     SLASHDOCS_CLI_SIGNING_PRIVATE_KEY secret. All CLI builds trust the
-#     SLASHDOCS_CLI_SIGNING_PUBLIC_KEY variable.
-#   - A GitHub Release with CLI archives, checksums, the packaged Helm chart,
+#   - A GitHub Release with CLI archives, checksums,
 #     and a changelog generated from the commits since the previous tag.
 
 on:
@@ -31,17 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
-    env:
-      SLASHDOCS_CLI_SIGNING_PRIVATE_KEY: ${{ secrets.SLASHDOCS_CLI_SIGNING_PRIVATE_KEY }}
-      SLASHDOCS_CLI_SIGNING_PUBLIC_KEY: ${{ vars.SLASHDOCS_CLI_SIGNING_PUBLIC_KEY }}
     steps:
-      # Without the keys, the image serves unsigned CLI binaries or builds
-      # CLIs that install no updates.
-      - name: Require the CLI signing keys
-        run: |
-          test -n "$SLASHDOCS_CLI_SIGNING_PRIVATE_KEY" || { echo "::error::The SLASHDOCS_CLI_SIGNING_PRIVATE_KEY secret is not set; see docs/releasing.md"; exit 1; }
-          test -n "$SLASHDOCS_CLI_SIGNING_PUBLIC_KEY" || { echo "::error::The SLASHDOCS_CLI_SIGNING_PUBLIC_KEY variable is not set; see docs/releasing.md"; exit 1; }
-
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -83,9 +70,6 @@ jobs:
           build-args: |
             SLASHDOCS_VERSION=${{ github.ref_name }}
             SLASHDOCS_COMMIT_SHA=${{ github.sha }}
-            SLASHDOCS_CLI_SIGNING_PUBLIC_KEY=${{ vars.SLASHDOCS_CLI_SIGNING_PUBLIC_KEY }}
-          secret-envs: |
-            SLASHDOCS_CLI_SIGNING_PRIVATE_KEY=SLASHDOCS_CLI_SIGNING_PRIVATE_KEY
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -108,36 +92,6 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      # The CLI embeds the `slashdocs local` app, which the frontend build makes.
-      - name: Build frontend
-        run: |
-          npm ci --prefix frontend
-          npm run build --prefix frontend
-
-      - name: Set up Helm
-        uses: azure/setup-helm@v5
-
-      # The chart's version and appVersion follow the git tag, so the packaged
-      # chart always points at the image this run just pushed.
-      - name: Package Helm chart
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          mkdir -p dist-chart
-          helm lint charts/slashdocs
-          helm package charts/slashdocs \
-            --version "$version" \
-            --app-version "$version" \
-            --destination dist-chart
-          ls -l dist-chart
-
       - name: Build CLI archives and publish the release
         uses: goreleaser/goreleaser-action@v7
         with:
@@ -146,4 +100,3 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SLASHDOCS_CLI_SIGNING_PUBLIC_KEY: ${{ vars.SLASHDOCS_CLI_SIGNING_PUBLIC_KEY }}

@@ -401,12 +401,11 @@ func (s *Store) resolveFolderPath(ctx context.Context, p auth.Principal, folderI
 	return parent, nil
 }
 
-func (s *Store) SearchFoldersByTitle(ctx context.Context, p auth.Principal, query string, includeOrgWide bool, minRole repo.Role, limit int32) ([]repo.Folder, error) {
+func (s *Store) SearchFoldersByTitle(ctx context.Context, p auth.Principal, query string, minRole repo.Role, limit int32) ([]repo.Folder, error) {
 	rows, err := s.q.SearchFoldersByTitle(ctx, dbsqlc.SearchFoldersByTitleParams{
 		PrincipalType:  string(p.Type),
 		PrincipalID:    p.ID,
 		GoogleGroupIds: p.GoogleGroupIDs,
-		IncludeOrgWide: includeOrgWide,
 		Query:          query,
 		MinRole:        string(minRole),
 		RowLimit:       limit,

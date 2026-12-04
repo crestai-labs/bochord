@@ -9,7 +9,6 @@ import "./styles.css";
 import { errorMessage } from "@/lib/errors";
 import { ThemeProvider } from "@/lib/theme";
 import { AppShell } from "@/components/layout/app-shell";
-import { LandingPage } from "@/pages/landing";
 import { LoginPage } from "@/pages/login";
 import { DocumentsPage } from "@/pages/documents";
 import { DocumentPage } from "@/pages/document";
@@ -20,7 +19,6 @@ import { ProfilePage } from "@/pages/profile";
 import { StartPage } from "@/pages/start";
 import { NotFoundPage } from "@/pages/not-found";
 import { retryQuery, toastQueryError } from "@/lib/query-retry";
-import { migrateLegacyStorage } from "@/lib/legacy-storage";
 import { finishLegacySignOut } from "@/lib/auth-state";
 
 // A failed refresh of shown data (other than auth, handled by route guards)
@@ -42,7 +40,7 @@ function App() {
         <TooltipProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<LandingPage />} />
+              <Route path="/" element={<Navigate to="/app/documents" replace />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/app" element={<AppShell />}>
                 <Route index element={<Navigate to="documents" replace />} />
@@ -83,8 +81,6 @@ function LegacyDocRedirect() {
   const { id = "" } = useParams();
   return <Navigate to={`/app/d/${id}`} replace />;
 }
-
-migrateLegacyStorage();
 
 void finishLegacySignOut().then(() =>
   createRoot(document.getElementById("root")!).render(

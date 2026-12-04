@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { beat } from "@/lib/enter";
 import { SegmentedNav } from "@/components/ui/segmented";
-import { RazorSenseBackdrop } from "@/components/razorsense-backdrop";
 import { cn } from "@/lib/cn";
 
 // Slash's two content lanes: "app" for lists and grids, "focus" for one task
@@ -11,18 +10,15 @@ const LANE = { app: "max-w-[1136px]", focus: "max-w-[760px]" };
 
 export function Page({
   lane = "app",
-  backdrop = "page",
   className,
   children,
 }: {
   lane?: keyof typeof LANE;
-  backdrop?: "page" | "halo" | false;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className="relative isolate min-h-full bg-[var(--color-bg)]">
-      {backdrop && <RazorSenseBackdrop framing={backdrop} />}
       <div
         className={cn(
           // The top padding clears the floating app bar (h-14).

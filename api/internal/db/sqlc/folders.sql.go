@@ -742,11 +742,11 @@ WITH RECURSIVE ranks(role, rank) AS (
 ), accessible(id, rank, listed, depth) AS (
   SELECT f.id, 4, true, 1 FROM folders f WHERE f.owner_type= $4 AND f.owner_id= $5
   UNION
-  SELECT g.resource_id, r.rank, g.principal_type <> 'anyone' OR $6::boolean, 1
+  SELECT g.resource_id, r.rank, true, 1
   FROM resource_grants g JOIN ranks r ON r.role=g.role
   WHERE g.resource_type='folder' AND g.revoked_at IS NULL
     AND ((g.principal_type= $4 AND g.principal_id= $5)
-      OR (g.principal_type='google_group' AND g.principal_id=ANY($7::text[]))
+      OR (g.principal_type='google_group' AND g.principal_id=ANY($6::text[]))
       OR g.principal_type='anyone')
   UNION ALL
   SELECT c.id, LEAST(a.rank, 3), a.listed, a.depth+1 FROM folders c JOIN accessible a ON c.parent_folder_id = a.id WHERE a.depth < 20
@@ -772,7 +772,6 @@ type SearchFoldersByTitleParams struct {
 	RowLimit       int32
 	PrincipalType  string
 	PrincipalID    string
-	IncludeOrgWide bool
 	GoogleGroupIds []string
 }
 
@@ -789,8 +788,7 @@ type SearchFoldersByTitleRow struct {
 // The folders whose title matches, where the principal has at least min_role
 // (” is any role). The role is the one of ListFolderAccessChain: a role on a
 // folder cascades to its subfolders, ownership cascades as editor, and a grant
-// to anyone counts. But a folder that only anyone can open is listed in an org
-// deployment only, as it is not shared with the principal.
+// to anyone counts.
 // nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 func (q *Queries) SearchFoldersByTitle(ctx context.Context, arg SearchFoldersByTitleParams) ([]SearchFoldersByTitleRow, error) {
 	rows, err := q.db.Query(ctx, searchFoldersByTitle,
@@ -799,7 +797,6 @@ func (q *Queries) SearchFoldersByTitle(ctx context.Context, arg SearchFoldersByT
 		arg.RowLimit,
 		arg.PrincipalType,
 		arg.PrincipalID,
-		arg.IncludeOrgWide,
 		arg.GoogleGroupIds,
 	)
 	if err != nil {

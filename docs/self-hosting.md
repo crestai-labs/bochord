@@ -7,7 +7,6 @@ provider (Google, Okta, Entra ID, Keycloak, Dex, ...).
 This guide covers three deployment paths:
 
 - [Docker](#docker)
-- [Kubernetes with Helm](#kubernetes-with-helm)
 - [Bare metal / systemd](#bare-metal--systemd)
 
 It also documents [every environment variable](#environment-variables)
@@ -75,7 +74,7 @@ slashdocs-server docs deny-scripts doc_abc
 The `docs` commands connect to `DATABASE_URL` directly, like the `users`
 commands below. An allowed document renders under the rules of the paragraph
 above this one. `SLASHDOCS_RENDER_SCRIPTS=allow` runs the scripts of every
-document. The document KV and GitHub APIs (`window.slashdocs`) and editing of
+document. The document KV API (`window.slashdocs`) and editing of
 text that a script draws need the scripts of the document.
 
 Direct visits to frontend pages on the render hostname redirect to the app
@@ -147,12 +146,9 @@ federation), and configure it as a generic OIDC provider.
 
 5. **Copy the credentials.** After creating the client, copy the **Client ID**
    and **Client secret** into `GOOGLE_OAUTH_CLIENT_ID` and
-   `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store / Helm secret ref).
+   `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store).
 
-Optionally restrict logins to specific email domains with
-`ALLOWED_OAUTH_DOMAINS=example.com,company.com` (public deployments only).
-
-> On an `org` deployment with a single org domain, slashdocs automatically adds
+> With a single org domain, slashdocs automatically adds
 > Google's `hd=<domain>` parameter to the sign-in URL so the account picker is
 > pre-filtered to your Workspace domain. The email-domain check after login
 > remains the actual gate.
@@ -248,83 +244,29 @@ SLASHDOCS_OIDC_CLIENT_SECRET=dex-client-secret
 SLASHDOCS_OIDC_PROVIDER_NAME=Dex
 ```
 
-### Deployment type: public vs org
+### The org and its login gate
 
-slashdocs runs in one of two modes, set by `SLASHDOCS_DEPLOYMENT`:
+Login is gated to your organization's domains (`SLASHDOCS_ORG_DOMAINS`, a
+comma-separated list that supports multiple domains for acquisitions). The
+server does not start without it. Sharing with "everyone" means _anyone in the
+org_, because only org members can authenticate, and every reader must sign
+in. Set `SLASHDOCS_ORG_NAME` to label the org in the UI (e.g. "Anyone in
+Acme"). People search finds every user who has signed in.
 
-- **`public`** (default) — anyone who can authenticate with the identity
-  provider can sign in. Sharing a document with "everyone" means _anyone with
-  the link_, and that includes readers who are not signed in: they can read
-  the document, its versions, and its comments. To comment or edit, the app
-  sends them to sign in first, whatever role the link gives. People search
-  finds only your contacts: the people you share with and the people who
-  share with you. Other users appear only when you type their full email
-  address.
-- **`org`** — login is gated to your organization's domains
-  (`SLASHDOCS_ORG_DOMAINS`, a comma-separated list that supports multiple domains
-  for acquisitions). Sharing with "everyone" then means _anyone in the org_,
-  because only org members can authenticate. Set `SLASHDOCS_ORG_NAME` to label the
-  org in the UI (e.g. "Anyone in Razorpay"). People search finds every user
-  who has signed in.
-
-On an org deployment the org domains are the login gate, so you do not also
-need `ALLOWED_OAUTH_DOMAINS`. The document permission model is identical in both
-modes; only the login gate, people search, and the wording differ.
-
-> For an `org` deployment, set the OAuth consent screen to **Internal** so
-> Google itself restricts sign-in to your Workspace organization, and set
+> With Google, set the OAuth consent screen to **Internal** so Google itself
+> restricts sign-in to your Workspace organization, and set
 > `SLASHDOCS_ORG_DOMAINS` to the same email domain(s). The two together ensure
 > only org members can authenticate.
 
 ```text
-SLASHDOCS_DEPLOYMENT=org
 SLASHDOCS_ORG_DOMAINS=acme.com,acme-labs.io
 SLASHDOCS_ORG_NAME=Acme
 ```
 
-Org deployments can also set a server-wide sharing default applied to every
+You can also set a server-wide sharing default applied to every
 created document (`SLASHDOCS_DEFAULT_DOC_PERMISSION`: `viewer`, `commenter`,
 `editor`, or `private`, the default). Users can set a different preference on the CLI by
 setting the same env variable on their system while using the CLI.
-
-### Featured sections
-
-The Documents page can show sections of documents and folders above each
-user's own items, for example team tutorials on an org deployment or examples
-on a public one. Set `SLASHDOCS_FEATURED` to a JSON object. Each key is a section
-title, and the key order is the page order:
-
-```json
-{
-  "Dev tutorials": {
-    "description": "Guides for every engineer.",
-    "permanent": true,
-    "items": ["fld_abc", "doc_def"]
-  },
-  "Examples": { "items": ["doc_ghi"] }
-}
-```
-
-- `items` holds document (`doc_`) and folder (`fld_`) IDs. Users only see
-  the items that they can open, so share each item with everyone.
-- Users can hide each item, unless `permanent` is `true`.
-- `description` is optional.
-
-The server does not start if the JSON is not valid.
-
-### MCP Server
-
-Although the preferred usage method is via the CLI, every deployment serves
-a remote Streamable HTTP MCP endpoint at `$SLASHDOCS_APP_ORIGIN/mcp`.
-The idea is to allow agents that might not have access to a shell environment
-to still use Slashdocs. It can also be used for operating systems with weird installation processes like windows.
-The server publishes OAuth protected-resource and authorization-server
-metadata under `/.well-known/`, so compatible clients can register, open the
-normal slashdocs OIDC sign-in, show an explicit consent page, and complete an
-authorization-code flow with S256 PKCE.
-
-For unattended automation, a slashdocs service-account key can be supplied as the
-Bearer token instead of using browser OAuth.
 
 ## Local dev stack (docker compose)
 
@@ -360,11 +302,6 @@ the KV events stream. `scripts/e2e.sh down` removes the stack and its volumes.
 
 ### Use your own Postgres and object storage
 
-The Helm chart bundles no database or object storage: set `database.*` and
-`blob.*` in your values (see [Kubernetes with Helm](#kubernetes-with-helm)).
-For S3-compatible storage other than AWS, also set `blob.endpoint` and
-`blob.forcePathStyle: true`.
-
 To point the compose stack at external services, put a
 `docker-compose.external.yml` next to `docker-compose.yml`. Git ignores this
 file, so its credentials stay out of commits:
@@ -389,7 +326,7 @@ Then run
 `docker compose -f docker-compose.yml -f docker-compose.external.yml up slashdocs`.
 Compose starts only slashdocs and Dex, not the bundled Postgres and versitygw.
 Other `docker compose` commands, such as `make e2e`, do not read this file.
-For production, also replace Dex and the dev secrets, or use [Docker](#docker) or [Helm](#kubernetes-with-helm).
+For production, also replace Dex and the dev secrets, or use [Docker](#docker).
 
 ## Docker
 
@@ -423,158 +360,6 @@ reference tables below document them too.
 For production, sit slashdocs behind a TLS-terminating reverse proxy (nginx,
 Caddy, Cloudflare, ALB, etc.) and set `SLASHDOCS_APP_ORIGIN` / `SLASHDOCS_RENDER_ORIGIN` to
 the public HTTPS URLs.
-
-## Kubernetes with Helm
-
-A Helm chart lives at [`charts/slashdocs/`](../charts/slashdocs/). It deploys
-one Deployment, a Service, optional Ingress, and a PodDisruptionBudget.
-You bring your own Postgres and S3.
-
-### Quick start
-
-```bash
-helm upgrade --install slashdocs ./charts/slashdocs \
-  --namespace slashdocs \
-  --create-namespace \
-  -f my-values.yaml
-```
-
-Start by copying the bundled values file:
-
-```bash
-cp charts/slashdocs/values.yaml my-values.yaml
-```
-
-### Minimal `my-values.yaml`
-
-```yaml
-image:
-  repository: razorpay/slashdocs
-  tag: "0.1.0"
-
-# `public` (the chart default, stated here explicitly) accepts any account
-# your OIDC provider allows. To gate login to a company domain instead:
-#
-#   deployment:
-#     mode: org
-#     orgDomains: "acme.com"   # comma-separated; required when mode=org
-#     orgName: "Acme"          # share UI copy, e.g. "Anyone in Acme"
-#     defaultDocPermission: "commenter"  # optional org-wide sharing default
-deployment:
-  mode: public
-
-origins:
-  app: https://slashdocs.example.com
-  render: https://render.slashdocs.example.com
-
-googleOAuth:
-  clientID: "your-google-client-id"
-  clientSecret: "your-google-client-secret"
-
-# Or any other OIDC provider instead of googleOAuth (setting oidc.issuerURL
-# switches the chart over):
-# oidc:
-#   issuerURL: https://sso.example.com
-#   providerName: Okta
-#   clientID: slashdocs
-#   clientSecret: "..."
-
-session:
-  # At least 32 random bytes. Generate with: openssl rand -hex 32
-  secret: "replace-with-at-least-32-random-bytes"
-
-database:
-  host: postgres.slashdocs.svc
-  user: slashdocs
-  password: replace-me
-  name: slashdocs
-  sslMode: require
-
-blob:
-  bucket: "slashdocs-prod"
-  region: "us-east-1"
-  accessKeyID: "AKIA..."
-  secretAccessKey: "..."
-
-ingress:
-  enabled: true
-  className: "nginx"
-  hosts:
-    - host: slashdocs.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-    - host: render.slashdocs.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: slashdocs-tls
-      hosts:
-        - slashdocs.example.com
-        - render.slashdocs.example.com
-```
-
-### Using existing Secrets
-
-To avoid putting credentials in `values.yaml`, reference pre-created
-Kubernetes Secrets via the `existingSecret` fields:
-
-```yaml
-googleOAuth:
-  existingSecret: slashdocs-google-oauth
-  clientIDKey: client-id
-  clientSecretKey: client-secret
-
-session:
-  existingSecret: slashdocs-session
-  secretKey: secret
-
-database:
-  existingSecret: slashdocs-db
-  hostKey: DATABASE_HOST
-  userKey: DATABASE_USER
-  passwordKey: DATABASE_PASSWORD
-  nameKey: DATABASE_NAME
-
-blob:
-  bucket: slashdocs-prod
-  region: us-east-1
-  existingSecret: slashdocs-blob
-  accessKeyIDKey: access-key-id
-  secretAccessKeyKey: secret-access-key
-```
-
-Then create those Secrets in your cluster with `kubectl create secret`
-or your preferred secrets manager (External Secrets Operator, SOPS,
-Sealed Secrets, etc.).
-
-### Useful chart values
-
-| Path                                                                       | Purpose                                                                                                                         |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `replicaCount`                                                             | Number of pod replicas.                                                                                                         |
-| `image.{repository,tag,pullPolicy}`                                        | Container image.                                                                                                                |
-| `origins.{app,render}`                                                     | Public URLs. `app` is injected into the served frontend.                                                                        |
-| `database.{host,user,password,name,port,sslMode,migrate}`                  | Postgres connection pieces (composed into a DSN at runtime); `migrate: false` skips startup migrations.                         |
-| `blob.{bucket,region,endpoint,forcePathStyle,accessKeyID,secretAccessKey}` | S3 settings.                                                                                                                    |
-| `googleOAuth.{clientID,clientSecret}`                                      | Google OAuth credentials.                                                                                                       |
-| `oidc.{issuerURL,providerName,internalIssuerURL,clientID,clientSecret}`    | Generic OIDC provider; used instead of `googleOAuth` when `issuerURL` is set.                                                   |
-| `session.secret`                                                           | At least 32 random bytes.                                                                                                       |
-| `deployment.{mode,orgDomains,orgName,defaultDocPermission}`                | `public` (default) or `org`; org mode gates login to `orgDomains` and may set a sharing default for new documents.              |
-| `allowedOAuthDomains`                                                      | Comma-separated email domain allowlist (public mode); empty = no gate.                                                          |
-| `kvEvents.{mode,listenerDatabaseURL,existingSecret}`                       | Realtime KV events: `SLASHDOCS_KV_EVENTS_MODE` and the dedicated LISTEN connection URL (secret-backed). Rendered only when set. |
-| `approvalWebhook.{url,secret,existingSecret}`                              | Webhook for [approval events](#approval-events) (secret-backed). Rendered only when set.                                        |
-| `commitSha`                                                                | Optional revision surfaced at `/commit.txt`.                                                                                    |
-| `ingress`                                                                  | Standard ingress block; supports multiple hosts.                                                                                |
-| `googleChat.{webhookSecret,webhookKey}`                                    | Google Chat webhook notifications: Secret holding the webhook URL.                                                              |
-| `extraEnv` / `extraEnvFrom`                                                | Append arbitrary env vars / envFrom sources.                                                                                    |
-| `resources`                                                                | CPU/memory requests and limits.                                                                                                 |
-| `livenessProbe` / `readinessProbe`                                         | HTTP probes against `/livez` and `/readyz`.                                                                                     |
-| `podDisruptionBudget`                                                      | Optional PDB for safer upgrades.                                                                                                |
-
-See [`charts/slashdocs/values.yaml`](../charts/slashdocs/values.yaml) for the
-full schema with defaults.
 
 ## Bare metal / systemd
 
@@ -652,21 +437,6 @@ both. The redirect URI to register is
 `<SLASHDOCS_APP_ORIGIN>/v1/auth/google/callback` for Google and
 `<SLASHDOCS_APP_ORIGIN>/v1/auth/oidc/callback` for everything else.
 
-### Notifications
-
-Comment and access notifications are off unless one of these is set. When both
-are set, each provider delivers every notification. See
-[Comment notifications](comment-notifications.md) for provider setup.
-
-| Variable                            | Purpose                                                                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `SLASHDOCS_SLACK_BOT_TOKEN`         | Slack bot token; DMs each recipient.                                                                                        |
-| `SLASHDOCS_GOOGLE_CHAT_WEBHOOK_URL` | Google Chat incoming webhook (`https://chat.googleapis.com/v1/spaces/…/messages?…`); posts every notification to one space. |
-
-The webhook URL and the Slack token both grant posting rights, so keep them in
-a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
-`slack.com`.
-
 ### Optional
 
 | Variable                                    | Default     | Purpose                                                                                                                                                                                                                                                                                             |
@@ -674,22 +444,17 @@ a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
 | `SLASHDOCS_PORT`                            | `8080`      | Public app/API listen port.                                                                                                                                                                                                                                                                         |
 | `SLASHDOCS_METRICS_PORT`                    | `9090`      | Port for the separate listener that serves `/metrics`. Keep private (scrape over internal networking); never give it a public domain.                                                                                                                                                               |
 | `SLASHDOCS_MIGRATE`                         | `true`      | Run database migrations on boot. Set `false` to skip.                                                                                                                                                                                                                                               |
-| `SLASHDOCS_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Non-private values require `SLASHDOCS_DEPLOYMENT=org`; requests may override per document via the `default_permission` form field.                                        |
-| `SLASHDOCS_FEATURED`                        | unset       | JSON object of sections that the Documents page shows above each user's own items. See [Featured sections](#featured-sections).                                                                                                                                                                     |
+| `SLASHDOCS_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Requests may override per document via the `default_permission` form field.                                        |
 | `SLASHDOCS_LABELS_ENABLED`                  | `false`     | Set `true` to turn on document labels: the labels API, `label:` in search, and labels in the UI.                                                                                                                                                                                                    |
 | `SLASHDOCS_KV_EVENTS_MODE`                  | `auto`      | `auto`, `notify`, or `poll`; controls how document KV streams discover persisted events.                                                                                                                                                                                                            |
 | `SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL` | unset       | Direct or session-pooled URL to the same database for the dedicated LISTEN connection. Never use a transaction-pooling endpoint.                                                                                                                                                                    |
 | `SLASHDOCS_APPROVAL_WEBHOOK_URL`            | unset       | Webhook that receives [approval events](#approval-events). Unset turns them off.                                                                                                                                                                                                                    |
 | `SLASHDOCS_APPROVAL_WEBHOOK_SECRET`         | unset       | At least 32 random bytes that sign each approval event. Required with the URL.                                                                                                                                                                                                                      |
-| `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. MCP clients on an old origin get one tool that tells the agent the new MCP URL. Route these hosts to the server. |
+| `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. Route these hosts to the server. |
 | `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`      | `false`     | Set `true` to allow app and render origins on the same hostname. Unsafe: documents can script against the app. Never in prod.                                                                                                                                                                       |
 | `SLASHDOCS_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                                                                                                            |
-| `ALLOWED_OAUTH_DOMAINS`                     | unset       | Comma-separated email-domain allowlist for OAuth logins (public deployments).                                                                                                                                                                                                                       |
-| `SLASHDOCS_DEPLOYMENT`                      | `public`    | `public` or `org`. An org deployment gates login to `SLASHDOCS_ORG_DOMAINS`.                                                                                                                                                                                                                        |
-| `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required when `SLASHDOCS_DEPLOYMENT=org`; also the login gate.                                                                                                                                                                                                         |
+| `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                                                                         |
 | `SLASHDOCS_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Razorpay").                                                                                                                                                                                                                                 |
-| `SLASHDOCS_SLACK_LINK_PREVIEWS`             | `false`     | Set `true` to unfurl document links in Slack. Requires `SLASHDOCS_SLACK_BOT_TOKEN` and `SLASHDOCS_SLACK_SIGNING_SECRET`; startup fails without them. See [Slack link previews](comment-notifications.md#slack-link-previews).                                                                       |
-| `SLASHDOCS_SLACK_SIGNING_SECRET`            | unset       | Slack app signing secret, used to verify `/v1/slack/events` requests. Keep it in your secret store.                                                                                                                                                                                                 |
 | `BLOB_REGION`                               | `us-east-1` | AWS region for the S3 client.                                                                                                                                                                                                                                                                       |
 | `BLOB_ENDPOINT`                             | unset       | Custom S3 endpoint (MinIO, R2, etc.).                                                                                                                                                                                                                                                               |
 | `BLOB_ACCESS_KEY_ID`                        | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                                                                                                          |
@@ -710,8 +475,7 @@ after ten minutes, so the event table does not grow with viewing time.
 Live cursors use the same stream but are never stored. Each cursor also
 carries the center of its viewer's view, so another viewer can follow them, and
 a cursor chat message of at most 100 characters, which the viewer types after /.
-A signed-out reader of a public document sees the cursors and their chat, but
-sends neither. In `notify` mode, each
+In `notify` mode, each
 batch of pointer positions goes to every replica as a notification. In `poll`
 mode, a viewer sees only the cursors of viewers that the same replica serves.
 Thus, use `notify` when you run more than one replica.
@@ -731,11 +495,6 @@ and otherwise uses `DATABASE_URL`, which is an explicit assertion by the
 operator that the connection preserves session state. `poll` never opens a
 listener. If PgBouncer transaction pooling is the only available database
 route, use `poll`.
-
-On Kubernetes, set these through the chart's `kvEvents` block
-(`kvEvents.mode` and `kvEvents.listenerDatabaseURL`, or
-`kvEvents.existingSecret` + `kvEvents.listenerDatabaseURLKey` to keep the
-URL in a pre-created Secret) instead of `extraEnv`.
 
 If `BLOB_ACCESS_KEY_ID` and `BLOB_SECRET_ACCESS_KEY` are omitted, the
 AWS SDK default credential chain is used (IRSA, instance profile,
@@ -853,19 +612,13 @@ the last version when the text is not indexed yet. Sensitive values such as
 one-time codes are redacted from the description.
 
 Only a caller who may read the document gets them. Everyone else, including a
-chat app that fetches the link to preview it, gets the generic page. On a
-`public` deployment, a document shared with everyone therefore previews in any
-chat app; on an `org` deployment, link previews stay generic, because the app
-that fetches the link is not signed in. There, the Slack app can still preview
-documents that everyone in the organization can open (see [Slack link
-previews](comment-notifications.md#slack-link-previews)). `og:url` needs
+chat app that fetches the link to preview it, gets the generic page: the app
+that fetches the link is not signed in. `og:url` needs
 `SLASHDOCS_APP_ORIGIN`.
 
 Document pages are sent with `Cache-Control: private, no-cache`, because their
 content depends on who asks. If the lookups take longer than a second, the
-server sends the generic page. With Google Groups enabled, a reader whose access
-comes from a group gets the document's head only while their memberships are
-cached; the page never asks the directory.
+server sends the generic page.
 
 ## Storage notes
 
@@ -912,9 +665,9 @@ slashdocs-server users revoke-sessions alice@acme.com
 
 `revoke-sessions` ends, at once:
 
-- the browser sessions and MCP access tokens issued before the command,
+- the browser sessions issued before the command,
 - every CLI token of the user,
-- the MCP refresh tokens, and the CLI and MCP sign-ins not yet completed.
+- the CLI sign-ins not yet completed.
 
 The user can sign in again and gets new credentials.
 
@@ -932,7 +685,7 @@ so the previous owner cannot keep using them. The new owner creates new keys.
 ## Upgrading
 
 Postgres migrations are applied automatically at startup unless
-`SLASHDOCS_MIGRATE=false`. The chart and Docker image both honor this. To
+`SLASHDOCS_MIGRATE=false`. The Docker image honors this. To
 roll back, deploy the previous image tag and pre-apply any matching
 down-migration manually if needed; the binary does not auto-rollback.
 
@@ -974,17 +727,12 @@ after its last edit, so apply it when nobody edited for that time.
 - [ ] `SESSION_SECRET` rotated to a fresh 32+ byte value, stored in a
       secret manager.
 - [ ] OAuth/OIDC redirect URIs registered at the IdP match `SLASHDOCS_APP_ORIGIN`.
-- [ ] `ALLOWED_OAUTH_DOMAINS` set if you don't want public sign-ups.
 - [ ] Postgres backups configured.
-- [ ] If notifications are on: each provider's secret in a secret manager, and
-      outbound HTTPS to each configured provider allowed.
 - [ ] Blob storage versioning / lifecycle rules configured.
 - [ ] `SLASHDOCS_COMMIT_SHA` baked into your image so `/commit.txt`
       reports the running build.
 - [ ] Monitoring scraping `/metrics` on the metrics port (`SLASHDOCS_METRICS_PORT`,
       default `9090`). Keep this port private — do not expose it publicly.
-- [ ] PodDisruptionBudget enabled (`podDisruptionBudget.enabled: true`)
-      for at least 1 minAvailable.
 
 ## CLI installation for users
 

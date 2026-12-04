@@ -60,7 +60,6 @@ describe("DocumentsPage search", () => {
       }) as unknown as MediaQueryList;
     vi.spyOn(api, "me").mockResolvedValue({} as Awaited<ReturnType<typeof api.me>>);
     vi.spyOn(api, "listPins").mockResolvedValue({ items: [] });
-    vi.spyOn(api, "listFeatured").mockResolvedValue({ items: [] });
     vi.spyOn(api, "listFolders").mockResolvedValue({ items: [], has_more: false });
     vi.spyOn(api, "listDocuments").mockImplementation(async (q) => ({
       items: q ? [{ ...plan, snippet: "the \u0002plan\u0003" }] : [plan],

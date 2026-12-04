@@ -377,7 +377,7 @@ candidates AS NOT MATERIALIZED (
     WHERE g.resource_type='document' AND g.revoked_at IS NULL
       AND ((g.principal_type= $7 AND g.principal_id= $8)
         OR (g.principal_type='google_group' AND g.principal_id=ANY($9::text[]))
-        OR ($10::boolean AND g.principal_type='anyone'))
+        OR g.principal_type='anyone')
   ) granted ON granted.resource_id=d.id
   -- The subquery finds the excluded documents in the index, once, and the
   -- planner hashes them. Without excluded words it finds none.
@@ -388,22 +388,22 @@ candidates AS NOT MATERIALIZED (
     OR (d.owner_type, d.owner_id) IN (SELECT owner_type, id FROM named_owners)
   )
   AND (
-    COALESCE(cardinality($11::text[]), 0) = 0
+    COALESCE(cardinality($10::text[]), 0) = 0
     OR d.parent_folder_id IN (
       SELECT subtree.id FROM folder_subtrees(ARRAY(
         SELECT f.id FROM folders f
-        WHERE f.id = ANY($11::text[]) OR lower(f.title) = ANY($11::text[]))) AS subtree(id)
+        WHERE f.id = ANY($10::text[]) OR lower(f.title) = ANY($10::text[]))) AS subtree(id)
     )
   )
   AND NOT EXISTS (
-    SELECT 1 FROM unnest($12::text[]) AS requested_label
+    SELECT 1 FROM unnest($11::text[]) AS requested_label
     WHERE NOT EXISTS (
       SELECT 1 FROM document_labels dl
       WHERE dl.document_id=d.id AND dl.label = requested_label
     )
   )
-  AND ($13::timestamptz IS NULL OR d.updated_at >= $13)
-  AND ($14::timestamptz IS NULL OR d.updated_at < $14)
+  AND ($12::timestamptz IS NULL OR d.updated_at >= $12)
+  AND ($13::timestamptz IS NULL OR d.updated_at < $13)
   AND (
     (d.owner_type= $7 AND d.owner_id= $8)
     OR granted.resource_id IS NOT NULL
@@ -413,7 +413,7 @@ candidates AS NOT MATERIALIZED (
         WHERE g.resource_type='folder' AND g.revoked_at IS NULL
           AND ((g.principal_type= $7 AND g.principal_id= $8)
             OR (g.principal_type='google_group' AND g.principal_id=ANY($9::text[]))
-            OR ($10::boolean AND g.principal_type='anyone'))
+            OR g.principal_type='anyone')
         -- Folder ownership counts like an editor grant on the folder.
         UNION ALL
         SELECT f.id FROM folders f
@@ -441,7 +441,7 @@ matches AS MATERIALIZED (
     CROSS JOIN search
     WHERE o.search_vector @@ search.match
     ORDER BY o.rank DESC, o.updated_at DESC, o.title, o.id
-    LIMIT $16 OFFSET $15
+    LIMIT $15 OFFSET $14
   )
   UNION ALL
   (
@@ -451,7 +451,7 @@ matches AS MATERIALIZED (
     CROSS JOIN search
     WHERE COALESCE(numnode(search.match), 0) = 0
     ORDER BY c.updated_at DESC, c.title, c.id
-    LIMIT $16 OFFSET $15
+    LIMIT $15 OFFSET $14
   )
 )
 SELECT d.id, d.title, d.current_version_id, d.owner_type, d.owner_id,
@@ -486,7 +486,6 @@ type SearchDocumentsParams struct {
 	OwnerType      string
 	OwnerID        string
 	GoogleGroupIds []string
-	IncludeOrgWide bool
 	Folders        []string
 	Labels         []string
 	UpdatedSince   pgtype.Timestamptz
@@ -544,7 +543,6 @@ func (q *Queries) SearchDocuments(ctx context.Context, arg SearchDocumentsParams
 		arg.OwnerType,
 		arg.OwnerID,
 		arg.GoogleGroupIds,
-		arg.IncludeOrgWide,
 		arg.Folders,
 		arg.Labels,
 		arg.UpdatedSince,

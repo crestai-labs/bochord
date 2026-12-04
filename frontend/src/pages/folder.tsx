@@ -146,7 +146,7 @@ function FolderView({ id }: { id: string }) {
 
   if (folder.isLoading || contents.isLoading) {
     return (
-      <Page backdrop={false}>
+      <Page>
         <Skeleton className="mb-3 h-9 w-48" />
         <Skeleton className="h-64 w-full" />
       </Page>
@@ -154,7 +154,7 @@ function FolderView({ id }: { id: string }) {
   }
   if (folder.error)
     return (
-      <Page backdrop={false}>
+      <Page>
         <PageError
           error={folder.error}
           what="folder"

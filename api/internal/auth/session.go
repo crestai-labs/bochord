@@ -34,8 +34,7 @@ func (s SessionCodec) Sign(userID string) string {
 }
 
 // SignForAudience signs a token without iat. Only user sessions carry iat,
-// which revocation checks; other tokens, such as MCP client registrations,
-// keep their size.
+// which revocation checks; other tokens keep their size.
 func (s SessionCodec) SignForAudience(userID, audience string, ttl time.Duration) string {
 	return s.sign(userID, audience, ttl, false)
 }

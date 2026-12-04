@@ -49,7 +49,6 @@ function renderList(over: Partial<DocContextValue> = {}, showsLatest = true) {
     comments,
     commentsLoading: false,
     commentsError: false,
-    notifications: false,
     principal: reader,
     unanchoredComments: new Set<string>(),
     movedPins: new Set<string>(),

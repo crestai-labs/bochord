@@ -6,13 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/googlegroups"
 	"github.com/razorpay/slashdocs/api/internal/repo"
 	"github.com/razorpay/slashdocs/api/internal/server"
 )
@@ -91,67 +89,14 @@ func TestDocumentPageHeadUsesAnExcerpt(t *testing.T) {
 	}
 }
 
-func TestDocumentPageHeadForAnonymousReaderOfDocumentSharedWithAnyone(t *testing.T) {
-	e := newShellTestEnv(t, server.Config{Environment: "test"})
-	e.shareWithAnyone("viewer")
-	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, nil).Body.String(), "<title>fixture · slashdocs</title>")
-}
-
 func TestDocumentPageHeadForReaderOnAnOrgDeployment(t *testing.T) {
-	e := newShellTestEnv(t, server.Config{Environment: "test", Deployment: server.DeploymentOrg, OrgName: "Acme"})
+	e := newShellTestEnv(t, server.Config{Environment: "test", OrgName: "Acme"})
 	e.shareWithAnyone("viewer")
 	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
 }
 
-// blockingGroupDirectory answers like postgresGroupDirectory, except that
-// while it is blocked it waits until the caller gives up.
-type blockingGroupDirectory struct {
-	*postgresGroupDirectory
-	blocked atomic.Bool
-}
-
-func (d *blockingGroupDirectory) TransitiveGroupsForMember(ctx context.Context, email string) ([]googlegroups.GoogleGroup, error) {
-	if d.blocked.Load() {
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
-	return d.postgresGroupDirectory.TransitiveGroupsForMember(ctx, email)
-}
-
-// The head uses Google Group memberships that are already cached and never
-// asks the directory. A directory call that the page gave up on would count
-// as a failure and make the app's next requests fail during the retry
-// cooldown.
-func TestDocumentPageHeadUsesCachedGroupMemberships(t *testing.T) {
-	group := googlegroups.GoogleGroup{ID: "groups/platform", CustomerID: "C123", Email: "platform@example.com", Name: "Platform"}
-	directory := &blockingGroupDirectory{postgresGroupDirectory: &postgresGroupDirectory{
-		group:       group,
-		memberships: map[string][]googlegroups.GoogleGroup{fixtureStranger.Email: {group}},
-	}}
-	e := newShellTestEnv(t, server.Config{
-		Environment:         server.EnvProduction,
-		Deployment:          server.DeploymentOrg,
-		GoogleGroupsEnabled: true,
-	}, server.WithGoogleGroupDirectory(directory))
-	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants",
-		`{"principal":{"type":"google_group","email":"platform@example.com"},"role":"viewer"}`,
-		map[string]string{"Content-Type": "application/json", "X-Test-Principal": principalHeader(fixtureOwner)})
-	assertStatus(t, rr, http.StatusCreated)
-
-	directory.blocked.Store(true)
-	assertGenericShell(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger))
-	// Access that does not come from a group needs no memberships.
-	for _, p := range []*auth.Principal{&fixtureOwner, &fixtureViewer} {
-		assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, p).Body.String(), "<title>fixture · slashdocs</title>")
-	}
-	directory.blocked.Store(false)
-	rr = do(t, e.h, http.MethodGet, "/v1/documents/"+e.doc.ID, "", map[string]string{"X-Test-Principal": principalHeader(fixtureStranger)})
-	assertStatus(t, rr, http.StatusOK)
-	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
-}
-
-// A CLI or an agent with an expired token must not read a document as
-// anonymous. The page stays generic for it, as the API refuses it.
+// The page stays generic for a CLI or an agent with an expired token, as the
+// API refuses it.
 func TestDocumentPageKeepsTheGenericShellForAnInvalidBearerToken(t *testing.T) {
 	e := newShellTestEnv(t, server.Config{Environment: "test"})
 	e.shareWithAnyone("viewer")
@@ -199,8 +144,7 @@ func TestDocumentPageHeadRecordsNothing(t *testing.T) {
 }
 
 func TestDocumentPageKeepsTheGenericShell(t *testing.T) {
-	public := server.Config{Environment: "test"}
-	org := server.Config{Environment: "test", Deployment: server.DeploymentOrg, OrgName: "Acme"}
+	org := server.Config{Environment: "test", OrgName: "Acme"}
 	for _, tc := range []struct {
 		name   string
 		cfg    server.Config
@@ -208,10 +152,10 @@ func TestDocumentPageKeepsTheGenericShell(t *testing.T) {
 		doc    string
 		caller *auth.Principal
 	}{
-		{"signed-in reader without a role", public, false, "", &fixtureStranger},
-		{"anonymous, not shared with anyone", public, false, "", nil},
-		{"anonymous on an org deployment", org, true, "", nil},
-		{"missing document", public, false, "doc_missing", &fixtureOwner},
+		{"signed-in reader without a role", org, false, "", &fixtureStranger},
+		{"no session, not shared with anyone", org, false, "", nil},
+		{"no session, shared with anyone", org, true, "", nil},
+		{"missing document", org, false, "doc_missing", &fixtureOwner},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newShellTestEnv(t, tc.cfg)

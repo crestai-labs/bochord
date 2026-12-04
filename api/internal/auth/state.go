@@ -21,13 +21,6 @@ type LoginState struct {
 	ExpiresAt                                  time.Time
 	User                                       OIDCUser
 	UserID                                     string
-	// MCP OAuth authorization codes reuse the same one-time, persisted code
-	// store as CLI login while carrying the audience and public-client binding
-	// required by OAuth 2.1.
-	OAuthClientID    string
-	OAuthRedirectURI string
-	OAuthResource    string
-	OAuthScope       string
 	// WebBindingRequired marks web login states created after browser binding
 	// was introduced. Its zero value preserves callbacks for states created by
 	// older instances during a rolling deployment.
@@ -47,10 +40,6 @@ type loginStateJSON struct {
 	User               *OIDCUser `json:",omitempty"`
 	UserID             string
 	WebBindingRequired bool
-	OAuthClientID      string
-	OAuthRedirectURI   string
-	OAuthResource      string
-	OAuthScope         string
 }
 
 func (s LoginState) MarshalJSON() ([]byte, error) {
@@ -63,10 +52,6 @@ func (s LoginState) MarshalJSON() ([]byte, error) {
 		GoogleUser:         &s.User,
 		UserID:             s.UserID,
 		WebBindingRequired: s.WebBindingRequired,
-		OAuthClientID:      s.OAuthClientID,
-		OAuthRedirectURI:   s.OAuthRedirectURI,
-		OAuthResource:      s.OAuthResource,
-		OAuthScope:         s.OAuthScope,
 	})
 }
 
@@ -90,10 +75,6 @@ func (s *LoginState) UnmarshalJSON(data []byte) error {
 		User:               user,
 		UserID:             wire.UserID,
 		WebBindingRequired: wire.WebBindingRequired,
-		OAuthClientID:      wire.OAuthClientID,
-		OAuthRedirectURI:   wire.OAuthRedirectURI,
-		OAuthResource:      wire.OAuthResource,
-		OAuthScope:         wire.OAuthScope,
 	}
 	return nil
 }

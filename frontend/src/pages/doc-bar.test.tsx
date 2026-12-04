@@ -18,7 +18,6 @@ const mockDocContext: DocContextValue = {
   comments: [],
   commentsLoading: false,
   commentsError: false,
-  notifications: false,
   drafts: [],
   startDraft: vi.fn(),
   saveDraft: vi.fn(),
@@ -96,7 +95,6 @@ function renderDocBar(
       if (url === "/v1/config") {
         return new Response(
           JSON.stringify({
-            deployment: "org",
             labels_enabled: labelsEnabled,
           }),
           { headers: { "Content-Type": "application/json" } },

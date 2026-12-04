@@ -33,7 +33,7 @@ func TestPostgresSearchDocumentText(t *testing.T) {
 	budget := create("Budget plan", "<p>Planning notes.</p>")
 	search := func(terms, excluded []string) []repo.Document {
 		t.Helper()
-		results, _, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: terms, ExcludedTerms: excluded}, false, repo.Page{Limit: 25})
+		results, _, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: terms, ExcludedTerms: excluded}, repo.Page{Limit: 25})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -153,7 +153,7 @@ func TestPostgresSearchRanksTitlesThenLatest(t *testing.T) {
 	latest := create("Status", "<p>One rollout.</p>")
 	partialTitle := create("Rollout checklist", "<p>Steps.</p>")
 
-	results, _, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: []string{"rollout"}}, false, repo.Page{Limit: 25})
+	results, _, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: []string{"rollout"}}, repo.Page{Limit: 25})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestPostgresSearchRanksTitlesThenLatest(t *testing.T) {
 
 	// With several words, a title that has more of them ranks higher than a
 	// title that has one, and both rank above text-only matches.
-	results, _, err = store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: []string{"rollout", "plan"}}, false, repo.Page{Limit: 25})
+	results, _, err = store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: []string{"rollout", "plan"}}, repo.Page{Limit: 25})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestPostgresSearchRanksTitlesThenLatest(t *testing.T) {
 		{repo.DocumentSearch{TitleTerms: []string{"plan rollout"}}, nil},
 		{repo.DocumentSearch{Terms: []string{"steps"}, TitleTerms: []string{"rollout"}}, []string{partialTitle.ID}},
 	} {
-		results, _, err = store.SearchDocuments(ctx, owner, tc.search, false, repo.Page{Limit: 25})
+		results, _, err = store.SearchDocuments(ctx, owner, tc.search, repo.Page{Limit: 25})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -224,7 +224,7 @@ func TestPostgresSearchPages(t *testing.T) {
 	}
 	search := func(terms []string, page repo.Page) ([]string, bool) {
 		t.Helper()
-		results, more, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: terms}, false, page)
+		results, more, err := store.SearchDocuments(ctx, owner, repo.DocumentSearch{Terms: terms}, page)
 		if err != nil {
 			t.Fatal(err)
 		}

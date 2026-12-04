@@ -11,7 +11,6 @@ import { errorMessage } from "@/lib/errors";
 import { Check, ChevronDown, Copy, LockKeyhole, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-import { Segmented, tabPanel } from "@/components/ui/segmented";
 import { DraftNotice } from "@/components/draft-notice";
 import { Notice, NoticeAction } from "@/components/ui/notice";
 import { Skeleton, useCopy } from "@/components/ui/misc";
@@ -32,11 +31,9 @@ import {
 } from "@/components/ui/sheet";
 import {
   api,
-  APIError,
   type AccessRequest,
   type AccessSource,
   type EffectiveAccessItem,
-  type GoogleGroup,
   type Principal,
 } from "@/api";
 import { cn } from "@/lib/cn";
@@ -58,15 +55,8 @@ const GENERAL_ACCESS_OPTIONS = [
   ...ROLES,
 ];
 
-type ShareMode = "people" | "groups";
-
-// What a share sends: the mode, recipient and role that the reader chose.
-type Share = {
-  mode: ShareMode;
-  address: string;
-  group: GoogleGroup | null;
-  role: string;
-};
+// What a share sends: the recipient and role that the reader chose.
+type Share = { address: string; role: string };
 
 type PendingChange = {
   label: string;
@@ -112,19 +102,10 @@ export function ShareSheet({
     queryFn: () => api.getConfig(),
     staleTime: Infinity,
   });
-  // Each target type keeps its own words, as a draft of the resource, so a
-  // change of type, a close and a reload lose nothing. A picked group counts
-  // only while the field holds its address, and only in its own type.
-  const [shareMode, setShareMode] = useState<ShareMode>("people");
-  const drafts = {
-    people: useEditDraft(`share:${resourceType}:${id}`, ""),
-    groups: useEditDraft(`share-group:${resourceType}:${id}`, ""),
-  };
-  const draft = drafts[shareMode];
+  // The field keeps its words, as a draft of the resource, so a close and a
+  // reload lose nothing.
+  const draft = useEditDraft(`share:${resourceType}:${id}`, "");
   const address = draft.value;
-  const [picked, setPicked] = useState<GoogleGroup | null>(null);
-  const selectedGroup =
-    shareMode === "groups" && picked?.email === address ? picked : null;
   const [debouncedAddress, setDebouncedAddress] = useState("");
   const [role, setRole] = useState(DEFAULT_ROLE);
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
@@ -140,24 +121,11 @@ export function ShareSheet({
     queryFn: () => api.searchUsers(debouncedAddress),
     enabled:
       canManageAccess &&
-      shareMode === "people" &&
       debouncedAddress.length >= 2 &&
       !debouncedAddress.includes(BOT_DOMAIN_SUFFIX),
     staleTime: 30_000,
   });
   const userSuggestions = userSearch.data?.items || [];
-  const groupSearch = useQuery({
-    queryKey: ["google-groups", "search", debouncedAddress],
-    queryFn: () => api.searchGoogleGroups(debouncedAddress),
-    enabled:
-      canManageAccess &&
-      shareMode === "groups" &&
-      !!config.data?.google_groups_enabled &&
-      debouncedAddress.length >= 2,
-    staleTime: 30_000,
-    retry: false,
-  });
-  const groupSuggestions = groupSearch.data?.items || [];
 
   const items = access.data?.items || [];
   const anyoneItem = items.find((i) => i.principal?.type === "anyone");
@@ -205,21 +173,14 @@ export function ShareSheet({
   // after the sheet closed says so in a toast, as the form cannot.
   const form = useRef<HTMLFormElement>(null);
   const m = useMutation({
-    mutationFn: ({ mode, address, group, role }: Share) => {
-      if (mode === "groups") {
-        if (!group) throw new Error("Select a verified Google Group.");
-        return isFolder
-          ? api.createFolderGoogleGroupGrant(id, group.email, role)
-          : api.createGoogleGroupGrant(id, group.email, role);
-      }
-      return isFolder
+    mutationFn: ({ address, role }: Share) =>
+      isFolder
         ? api.createFolderGrant(id, address, role)
-        : api.createGrant(id, address, role);
-    },
+        : api.createGrant(id, address, role),
     // Only the words that were sent go from their field.
-    onSuccess: (_, { mode, address, group }) => {
-      if (!form.current) toast.success(`Shared with ${group?.name || address}.`);
-      drafts[mode].sent(address);
+    onSuccess: (_, { address }) => {
+      if (!form.current) toast.success(`Shared with ${address}.`);
+      draft.sent(address);
       invalidateAccess();
     },
     // The error shows under the field while the sheet is open.
@@ -362,66 +323,34 @@ export function ShareSheet({
     }
   };
 
-  // The people or groups that match the field. A user whose email is
-  // already in the field was picked, so it shows no more. One who already
-  // has access shows, but cannot be picked.
+  // The people that match the field. A user whose email is already in the
+  // field was picked, so it shows no more. One who already has access shows,
+  // but cannot be picked.
   const grantees = new Set(namedItems.map((i) => i.principal.email));
-  const suggestions = (
-    shareMode === "groups"
-      ? selectedGroup
-        ? []
-        : groupSuggestions.map((g) => ({
-            key: g.id,
-            name: g.name || g.email,
-            detail: g.email,
-            address: g.email,
-            group: g,
-            icon: <GrantAvatar principal={{ type: "google_group", id: g.id }} />,
-          }))
-      : userSuggestions
-          .filter((u) => u.email !== address.trim())
-          .map((u) => ({
-            key: u.id,
-            name: u.name || u.email || u.id,
-            detail: u.name ? u.email : undefined,
-            address: u.email || "",
-            group: null,
-            icon: <GrantAvatar principal={u} />,
-          }))
-  ).map((s) => ({
-    ...s,
-    disabledNote: grantees.has(s.address) ? "Has access" : undefined,
-  }));
+  const suggestions = userSuggestions
+    .filter((u) => u.email !== address.trim())
+    .map((u) => ({
+      key: u.id,
+      name: u.name || u.email || u.id,
+      detail: u.name ? u.email : undefined,
+      address: u.email || "",
+      icon: <GrantAvatar principal={u} />,
+      disabledNote: grantees.has(u.email || "") ? "Has access" : undefined,
+    }));
 
   const everyoneLabel = config.data?.everyone_label || "Everyone on this server";
-  const isPublic = config.data?.deployment === "public";
   const resourceLabel = isFolder ? "folder" : "document";
-  // No user matches the field. On a public server the search finds only
-  // contacts, so a share can still work. On an org server it finds every user,
-  // so the share would fail.
-  const noUserMatch =
-    shareMode === "people" &&
+  // No user matches the field. The search finds every user, so the share
+  // would fail.
+  const noAccount =
     debouncedAddress.length >= 2 &&
     !debouncedAddress.includes(BOT_DOMAIN_SUFFIX) &&
     userSearch.isSuccess &&
     !userSearch.isFetching &&
     userSuggestions.length === 0;
-  const noAccount = noUserMatch && !isPublic;
-  const hint =
-    shareMode === "groups"
-      ? "Select a server-verified organization group before sharing."
-      : noUserMatch
-        ? isPublic
-          ? "None of your contacts match. You can share with anyone who signed in once."
-          : "No slashdocs user matches. They need to sign in once before you can share with them."
-        : isPublic
-          ? "Enter a full email, or add a bot by its address. People you share with appear as you type."
-          : "Search existing slashdocs users by email, or add a bot by its address.";
-  const changeMode = (mode: ShareMode) => {
-    setShareMode(mode);
-    setPicked(null);
-    m.reset();
-  };
+  const hint = noAccount
+    ? "No slashdocs user matches. They need to sign in once before you can share with them."
+    : "Search existing slashdocs users by email, or add a bot by its address.";
 
   return (
     <SheetContent
@@ -505,53 +434,25 @@ export function ShareSheet({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!canManageAccess || m.isPending) return;
-                m.mutate({
-                  mode: shareMode,
-                  address: address.trim(),
-                  group: selectedGroup,
-                  role,
-                });
+                m.mutate({ address: address.trim(), role });
               }}
             >
               <fieldset
                 disabled={!canManageAccess || m.isPending}
                 className="space-y-3"
               >
-                {config.data?.google_groups_enabled ? (
-                  <Segmented
-                    label="Share target type"
-                    value={shareMode}
-                    options={[
-                      { value: "people", label: "People and bots" },
-                      { value: "groups", label: "Google Groups" },
-                    ]}
-                    onChange={changeMode}
-                    panel="share-target"
-                  />
-                ) : null}
-                <div
-                  {...(config.data?.google_groups_enabled && tabPanel("share-target"))}
-                >
+                <div>
                   <Combobox
-                    aria-label={
-                      shareMode === "groups" ? "Google Group" : "Person or bot"
-                    }
+                    aria-label="Person or bot"
                     aria-invalid={!!m.error || undefined}
-                    placeholder={
-                      shareMode === "groups"
-                        ? "Search group name or email"
-                        : "Email or bot address"
-                    }
+                    placeholder="Email or bot address"
                     value={address}
                     onValueChange={(next) => {
                       draft.setValue(next);
                       m.reset();
                     }}
                     options={suggestions}
-                    onPick={(s) => {
-                      setPicked(s.group);
-                      draft.setValue(s.address);
-                    }}
+                    onPick={(s) => draft.setValue(s.address)}
                   />
                   {m.error ? (
                     <div className="mt-1.5 flex items-start gap-2">
@@ -559,7 +460,7 @@ export function ShareSheet({
                         {errorMessage(m.error, "Couldn't share.")}
                       </p>
                       {/* With no account to share with, the link is the next step. */}
-                      {noUserMatch ? (
+                      {noAccount ? (
                         <Button
                           type="button"
                           variant="outline"
@@ -580,31 +481,6 @@ export function ShareSheet({
                       {hint}
                     </p>
                   )}
-                  {shareMode === "people" ? null : selectedGroup ? (
-                    <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-                      <UsersRound className="h-4 w-4 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">
-                          {selectedGroup.name || selectedGroup.email}
-                        </div>
-                        <div className="truncate text-xs text-[var(--color-fg-muted)]">
-                          {selectedGroup.email}
-                        </div>
-                      </div>
-                    </div>
-                  ) : groupSuggestions.length > 0 ? null : groupSearch.isFetching ? (
-                    <div className="mt-2 text-xs text-[var(--color-fg-muted)]">
-                      Searching Google Groups…
-                    </div>
-                  ) : groupSearch.error ? (
-                    <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-danger)] dark:border-red-900/60 dark:bg-red-950/30">
-                      Google Group search is temporarily unavailable. Try again shortly.
-                    </div>
-                  ) : debouncedAddress.length >= 2 ? (
-                    <div className="mt-2 text-xs text-[var(--color-fg-muted)]">
-                      No verified organization groups matched that search.
-                    </div>
-                  ) : null}
                   <DraftNotice
                     draft={draft}
                     cameBack="Your words from earlier came back. Nothing is shared yet."
@@ -622,9 +498,8 @@ export function ShareSheet({
                   type="submit"
                   disabled={
                     !canManageAccess ||
-                    (shareMode === "groups"
-                      ? !selectedGroup
-                      : !ADDRESS_PATTERN.test(address.trim()) || noAccount)
+                    !ADDRESS_PATTERN.test(address.trim()) ||
+                    noAccount
                   }
                   busy={m.isPending}
                 >
@@ -666,10 +541,7 @@ export function ShareSheet({
                   </>
                 ) : access.error && !access.data ? (
                   <LoadErrorLine query={access}>
-                    {access.error instanceof APIError &&
-                    access.error.code === "group_membership_unavailable"
-                      ? "Google Group membership is temporarily unavailable. Access was not evaluated from stale data."
-                      : "Could not load who has access. Access changes wait until it loads."}
+                    Could not load who has access. Access changes wait until it loads.
                   </LoadErrorLine>
                 ) : namedItems.length === 0 ? (
                   <div className="text-xs text-[var(--color-fg-muted)]">

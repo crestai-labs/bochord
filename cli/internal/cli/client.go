@@ -57,13 +57,8 @@ func localhostAddr(addr string) string {
 	return addr
 }
 
-var (
-	// apiHTTPClient serves user-initiated API calls.
-	apiHTTPClient = newHTTPClient(30 * time.Second)
-	// updateHTTPClient serves the best-effort update check that runs after
-	// commands; it stays short so it never noticeably delays the CLI.
-	updateHTTPClient = newHTTPClient(5 * time.Second)
-)
+// apiHTTPClient serves user-initiated API calls.
+var apiHTTPClient = newHTTPClient(30 * time.Second)
 
 // keepCredentialsOnMove follows redirects like the default policy. A server
 // that moved permanently keeps the caller's credentials: Go removes them on a
@@ -99,10 +94,6 @@ type Client struct {
 func client(g *globals) (*Client, error) {
 	srv := first(g.server, env("SLASHDOCS_SERVER"))
 	tok := first(g.token, env("SLASHDOCS_TOKEN"))
-	if g.local {
-		// slashdocs local needs no token, so no token goes to it.
-		return &Client{Base: srv, HTTP: apiHTTPClient}, nil
-	}
 	cfg, err := loadConfig()
 	if err != nil {
 		return nil, err

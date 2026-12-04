@@ -28,17 +28,6 @@ type commentWire struct {
 	Replies  []commentWire        `json:"replies"`
 }
 
-func TestStructuredCommentMentionsAcceptPreRenameMediaType(t *testing.T) {
-	e := newTestEnv(t)
-	body := "ping @owner@example.com"
-	created := createMentionCommentAs(t, e, "application/vnd.aidocs.comment-mentions+json", body, []map[string]any{
-		mentionRequest(t, body, "@owner@example.com", map[string]any{"type": "user", "id": fixtureOwner.ID}),
-	})
-	if len(created.Mentions) != 1 || created.Mentions[0].Principal.ID != fixtureOwner.ID {
-		t.Fatalf("mentions = %#v", created.Mentions)
-	}
-}
-
 func TestStructuredCommentMentionsRoundTripRootReplyAndList(t *testing.T) {
 	e := newTestEnv(t)
 	body := "🙂 ping @owner@example.com"

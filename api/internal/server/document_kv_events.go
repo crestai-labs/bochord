@@ -267,10 +267,6 @@ func (h handlers) openDocumentStream(c *gin.Context) (*documentKVStream, <-chan 
 		return nil, nil, false
 	}
 	session := c.Query("session")
-	if current(c).Type == auth.PrincipalAnonymous {
-		// Other viewers do not see an anonymous reader.
-		session = ""
-	}
 	if session != "" && !presenceSessionPattern.MatchString(session) {
 		badRequest(c, "invalid presence session")
 		return nil, nil, false
@@ -318,7 +314,7 @@ func (h handlers) openDocumentStream(c *gin.Context) (*documentKVStream, <-chan 
 		ctx:        ctx,
 		repository: h.deps.repository,
 		authenticate: func(ctx context.Context) (*auth.Principal, error) {
-			return h.deps.readerAuthenticator().Authenticate(authRequest.Clone(ctx))
+			return h.deps.authenticator.Authenticate(authRequest.Clone(ctx))
 		},
 		principal:  *current(c),
 		documentID: docID,

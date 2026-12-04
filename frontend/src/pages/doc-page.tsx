@@ -347,7 +347,7 @@ export function DocumentPage() {
     return (
       <>
         <AppBar />
-        <Page lane="focus" backdrop={false}>
+        <Page lane="focus">
           <PageError
             error={doc.error}
             what="document"
@@ -366,7 +366,6 @@ export function DocumentPage() {
       version={current}
       principal={me.data?.principal}
       home="/app/documents"
-      notifications={!signIn}
       signIn={signIn}
       stream={stream}
       followedCursor={followedCursor}

@@ -176,7 +176,12 @@ func moveContext(oldServer, newServer string) error {
 	return saveConfig(cfg)
 }
 
+const cliName = "slashdocs"
+
 const keychainService = cliName
+
+// env reads an environment variable of the CLI.
+func env(name string) string { return os.Getenv(name) }
 
 func keychainDisabled() bool             { return env("SLASHDOCS_NO_KEYCHAIN") != "" }
 func tokenRef(contextName string) string { return contextName + ":token" }
@@ -195,16 +200,9 @@ func credentialToken(contextName string, cred map[string]any) string {
 	if keychainDisabled() {
 		return ""
 	}
-	if t, err := keyring.Get(keychainService, ref); err == nil {
-		return t
-	}
-	// Tokens saved before the rename live under the aidocs service. Move them.
-	t, err := keyring.Get(legacyName, ref)
+	t, err := keyring.Get(keychainService, ref)
 	if err != nil {
 		return ""
-	}
-	if keyring.Set(keychainService, ref, t) == nil {
-		_ = keyring.Delete(legacyName, ref)
 	}
 	return t
 }
@@ -239,8 +237,5 @@ func deleteCredentialToken(contextName string, cred map[string]any) {
 			ref = r
 		}
 	}
-	// A token saved before the rename may still be under the aidocs service.
-	for _, service := range []string{keychainService, legacyName} {
-		_ = keyring.Delete(service, ref)
-	}
+	_ = keyring.Delete(keychainService, ref)
 }

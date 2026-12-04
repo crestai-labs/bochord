@@ -7,7 +7,7 @@ import { errorMessage } from "@/lib/errors";
 // useBridgeHost is the app side of the render bridge that every embedded
 // document needs, wherever it is shown. It passes the theme and the pointer
 // (a finger or a mouse, which a frame does not always know), answers the
-// document's KV and GitHub requests, and forwards KV changes to the frame.
+// document's KV requests, and forwards KV changes to the frame.
 // Message origins are checked on both ends. A signed-out reader who writes
 // KV data goes to signIn instead.
 //
@@ -144,15 +144,15 @@ export function useBridgeHost(
       if (data?.type === "slashdocs:kv-request") {
         void answerKV(docId, data, reply, kvRevision, signInRef.current);
       }
+      // This server has no GitHub integration. The document gets an answer,
+      // so its request does not wait forever.
       if (data?.type === "slashdocs:github-request") {
-        void answerGitHub(docId, data, reply);
-      }
-      if (data?.type === "slashdocs:github-connect") {
-        window.location.assign(
-          api.githubConnectURL(
-            window.location.pathname + window.location.search + window.location.hash,
-          ),
-        );
+        reply({
+          type: "slashdocs:github-response",
+          requestId: String(data.requestId || ""),
+          ok: false,
+          error: { message: "GitHub is not available on this server" },
+        });
       }
     };
     window.addEventListener("message", onMessage);
@@ -247,31 +247,6 @@ async function answerKV(
       requestId,
       ok: false,
       error: failure(err, "KV request failed"),
-    });
-  }
-}
-
-async function answerGitHub(
-  docId: string,
-  data: Record<string, unknown>,
-  reply: Reply,
-) {
-  const requestId = String(data.requestId || "");
-  try {
-    if (data.operation !== "raw") throw new Error("unknown GitHub operation");
-    const result = await api.githubRawContent(docId, {
-      owner: String(data.owner || ""),
-      repo: String(data.repo || ""),
-      path: String(data.path || ""),
-      ref: String(data.ref || ""),
-    });
-    reply({ type: "slashdocs:github-response", requestId, ok: true, result });
-  } catch (err) {
-    reply({
-      type: "slashdocs:github-response",
-      requestId,
-      ok: false,
-      error: failure(err, "GitHub request failed"),
     });
   }
 }

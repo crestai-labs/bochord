@@ -55,37 +55,6 @@ test("the settings pages are links that mark the current page, not tabs", async 
   );
 });
 
-test("the setup path is one tab stop, and the arrow keys, Home and End pick a path", async ({
-  page,
-}) => {
-  await page.goto("/app/start");
-  const tabs = page.getByRole("tablist", { name: "Setup path" });
-  const cli = tabs.getByRole("tab", { name: "Terminal (CLI)" });
-  const mcp = tabs.getByRole("tab", { name: "Agent app (MCP)" });
-  await cli.click();
-  await expect(cli).toHaveAttribute("tabindex", "0");
-  await expect(mcp).toHaveAttribute("tabindex", "-1");
-
-  await page.keyboard.press("ArrowRight");
-  await expect(mcp).toBeFocused();
-  await expect(mcp).toHaveAttribute("aria-selected", "true");
-  await expect(mcp).toHaveAttribute("tabindex", "0");
-  const panel = page.getByRole("tabpanel", { name: "Agent app (MCP)" });
-  await expect(panel).toContainText("Add slashdocs to your agent app");
-  await expect(mcp).toHaveAttribute("aria-controls", (await panel.getAttribute("id"))!);
-  await page.keyboard.press("ArrowRight");
-  await expect(cli).toBeFocused();
-  await expect(cli).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("End");
-  await expect(mcp).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("Home");
-  await expect(cli).toHaveAttribute("aria-selected", "true");
-  await expect(cli).toBeFocused();
-  // The focus ring shows on the tab.
-  const outline = await cli.evaluate((el) => getComputedStyle(el).outlineStyle);
-  expect(outline).toBe("solid");
-});
-
 test("Documents search: Tab leaves an empty list, Escape closes it, and Down opens it again", async ({
   page,
 }) => {

@@ -253,14 +253,13 @@ LIMIT 51;
 -- The folders whose title matches, where the principal has at least min_role
 -- ('' is any role). The role is the one of ListFolderAccessChain: a role on a
 -- folder cascades to its subfolders, ownership cascades as editor, and a grant
--- to anyone counts. But a folder that only anyone can open is listed in an org
--- deployment only, as it is not shared with the principal.
+-- to anyone counts.
 WITH RECURSIVE ranks(role, rank) AS (
   VALUES ('viewer', 1), ('commenter', 2), ('editor', 3), ('owner', 4)
 ), accessible(id, rank, listed, depth) AS (
   SELECT f.id, 4, true, 1 FROM folders f WHERE f.owner_type= @principal_type AND f.owner_id= @principal_id
   UNION
-  SELECT g.resource_id, r.rank, g.principal_type <> 'anyone' OR @include_org_wide::boolean, 1
+  SELECT g.resource_id, r.rank, true, 1
   FROM resource_grants g JOIN ranks r ON r.role=g.role
   WHERE g.resource_type='folder' AND g.revoked_at IS NULL
     AND ((g.principal_type= @principal_type AND g.principal_id= @principal_id)

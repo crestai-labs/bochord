@@ -1,47 +1,21 @@
 package server
 
 import (
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
 	"net/http"
 	"path"
 	"strings"
-	"sync"
 
 	"github.com/gin-gonic/gin"
-
-	"github.com/razorpay/slashdocs/skills"
 )
 
-// BuildVersion and BuildCommit are set with -ldflags in release builds.
-var (
-	BuildVersion = "dev"
-	BuildCommit  = ""
-)
+// BuildCommit is set with -ldflags in release builds.
+var BuildCommit = ""
 
-// download_dist holds the CLI binaries and, in release builds, a .sig file
-// for each binary. See the Dockerfile for the signed message.
+// download_dist holds the CLI binaries.
 //
 //go:embed download_dist/*
 var downloadDist embed.FS
-
-type cliAsset struct {
-	OS        string `json:"os"`
-	Arch      string `json:"arch"`
-	URL       string `json:"url"`
-	SHA256    string `json:"sha256,omitempty"`
-	Size      int    `json:"size,omitempty"`
-	Signature []byte `json:"signature,omitempty"`
-}
-
-// versionResponse is the payload of GET /version.json.
-type versionResponse struct {
-	Version string     `json:"version"`
-	Commit  string     `json:"commit"`
-	Install string     `json:"install"`
-	Assets  []cliAsset `json:"assets"`
-}
 
 var cliPlatforms = []struct{ os, arch string }{
 	{"darwin", "arm64"},
@@ -53,43 +27,8 @@ var cliPlatforms = []struct{ os, arch string }{
 func cliAssetName(goos, goarch string) string { return "slashdocs-" + goos + "-" + goarch }
 
 func embeddedCLIAsset(goos, goarch string) ([]byte, bool) {
-	return embeddedDownload(cliAssetName(goos, goarch))
-}
-
-func embeddedDownload(name string) ([]byte, bool) {
-	b, err := downloadDist.ReadFile(path.Join("download_dist", name))
+	b, err := downloadDist.ReadFile(path.Join("download_dist", cliAssetName(goos, goarch)))
 	return b, err == nil && len(b) > 0
-}
-
-var cachedCLIAssets = sync.OnceValue(func() []cliAsset {
-	assets := make([]cliAsset, 0, len(cliPlatforms))
-	for _, p := range cliPlatforms {
-		asset := cliAsset{OS: p.os, Arch: p.arch, URL: "/cli/" + p.os + "/" + p.arch}
-		if b, ok := embeddedCLIAsset(p.os, p.arch); ok {
-			sum := sha256.Sum256(b)
-			asset.SHA256 = hex.EncodeToString(sum[:])
-			asset.Size = len(b)
-		}
-		asset.Signature, _ = embeddedDownload(cliAssetName(p.os, p.arch) + ".sig")
-		assets = append(assets, asset)
-	}
-	return assets
-})
-
-func (h handlers) versionJSON(c *gin.Context) {
-	c.JSON(http.StatusOK, versionResponse{Version: releaseVersion(), Commit: releaseCommit(), Install: "/install.sh", Assets: cachedCLIAssets()})
-}
-
-func (h handlers) downloadSkill(c *gin.Context) {
-	// CLIs released before the rename from aidocs still fetch the skill by
-	// its old name. They get the current skill.
-	name := strings.TrimSpace(c.Param("name"))
-	if name != "slashdocs" && name != "aidocs" {
-		c.JSON(http.StatusNotFound, errorResponse("not_found", "skill is not available", nil))
-		return
-	}
-	c.Header("Content-Disposition", `attachment; filename="SKILL.md"`)
-	c.Data(http.StatusOK, "text/markdown; charset=utf-8", skills.Slashdocs)
 }
 
 func (h handlers) downloadCLI(c *gin.Context) {
@@ -143,13 +82,6 @@ func (h handlers) installBase(c *gin.Context) (string, bool) {
 	return "", false
 }
 
-func releaseVersion() string {
-	if BuildVersion != "" {
-		return BuildVersion
-	}
-	return "dev"
-}
-
 func releaseCommit() string {
 	if BuildCommit != "" {
 		return BuildCommit
@@ -183,13 +115,7 @@ case "$arch" in
   *) echo "unsupported arch: $arch" >&2; exit 1 ;;
 esac
 
-if command -v brew >/dev/null 2>&1 && brew list aidocs >/dev/null 2>&1; then
-  echo "Removing Homebrew aidocs..."
-  brew uninstall aidocs
-fi
-
-# The CLI was named aidocs before. An install under either name counts.
-old_path="$(command -v slashdocs 2>/dev/null || command -v aidocs 2>/dev/null || true)"
+old_path="$(command -v slashdocs 2>/dev/null || true)"
 
 # Replace an existing install in place. Otherwise prefer a writable dir that
 # is already on PATH, so slashdocs works in this terminal with no extra step.
@@ -221,16 +147,11 @@ if [ -n "$old_path" ] && [ "$(dirname "$old_path")" != "$BIN_DIR" ]; then
 fi
 
 bin_tmp="$(mktemp)"
-skill_tmp="$(mktemp)"
-trap 'rm -f "$bin_tmp" "$skill_tmp"' EXIT
+trap 'rm -f "$bin_tmp"' EXIT
 url="$BASE_URL/cli/$os/$arch"
 echo "Downloading slashdocs from $url"
 curl -fsSL "$url" -o "$bin_tmp"
 chmod +x "$bin_tmp"
-
-skill_url="$BASE_URL/skills/slashdocs/SKILL.md"
-echo "Downloading slashdocs skill from $skill_url"
-curl -fsSL "$skill_url" -o "$skill_tmp"
 
 if [ ! -d "$BIN_DIR" ]; then
   if [ "$INSTALL_MODE" = "system" ]; then
@@ -250,22 +171,8 @@ else
   exit 1
 fi
 $sudo mv "$bin_tmp" "$BIN_PATH"
-# The old aidocs name runs the same binary, which tells callers about the rename.
-$sudo ln -sf slashdocs "$BIN_DIR/aidocs"
 
 echo "Installed $($BIN_PATH version 2>/dev/null || echo slashdocs) at $BIN_PATH"
-
-install_skill_dir() {
-  skill_dir="$1"
-  mkdir -p "$skill_dir"
-  cp "$skill_tmp" "$skill_dir/SKILL.md"
-}
-
-install_skill_dir "$HOME/.agents/skills/slashdocs"
-install_skill_dir "$HOME/.claude/skills/slashdocs"
-echo "Installed slashdocs skill at:"
-echo "  $HOME/.agents/skills/slashdocs/SKILL.md"
-echo "  $HOME/.claude/skills/slashdocs/SKILL.md"
 
 # Point a fresh CLI at the server this installer came from, so
 # "curl <server>/install.sh | sh" ends with slashdocs already configured.

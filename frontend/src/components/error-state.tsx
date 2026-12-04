@@ -52,14 +52,6 @@ export function PageError({
         description={`This ${what} may have been deleted, or the link may be incorrect.`}
       />
     );
-  if (apiError?.code === "group_membership_unavailable")
-    return (
-      <ErrorState
-        title="Group access is temporarily unavailable"
-        description="Google Group membership could not be refreshed. Try again shortly; stale group access has not been used."
-        retry={retry}
-      />
-    );
   return (
     <ErrorState
       title={`Could not load ${what}`}

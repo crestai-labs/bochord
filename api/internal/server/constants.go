@@ -13,15 +13,6 @@ const (
 	authModeCLI = "cli"
 )
 
-// Deployment types. A public deployment lets anyone who can authenticate with
-// the identity provider in; an org deployment gates login to the org's
-// domains. The only authz difference is the login gate — the document ACL is
-// identical.
-const (
-	DeploymentPublic = "public"
-	DeploymentOrg    = "org"
-)
-
 // Comment / transfer statuses
 const (
 	commentStatusOpen     = "open"
@@ -29,9 +20,6 @@ const (
 	// commentMentionsMediaType is a rolling-upgrade sentinel: old servers reject
 	// it before writing, so structured metadata can never be silently dropped.
 	commentMentionsMediaType = "application/vnd.slashdocs.comment-mentions+json"
-	// legacyCommentMentionsMediaType is the same sentinel as sent by clients
-	// released before the rename from aidocs.
-	legacyCommentMentionsMediaType = "application/vnd.aidocs.comment-mentions+json"
 )
 
 // Comment placement statuses relative to the rendered version.
