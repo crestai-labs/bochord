@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // TestPostgresDecisionWaitsForAConcurrentPush queues a version push and then a
@@ -108,7 +108,7 @@ func TestPostgresApproverWhoEditsStaysAnApprover(t *testing.T) {
 func TestPostgresConcurrentDecisionsTakeTurns(t *testing.T) {
 	ctx := context.Background()
 	store := newStore(t)
-	store.EnableApprovalEvents("https://slashdocs.example.com")
+	store.EnableApprovalEvents("https://bochord.example.com")
 	owner := auth.Principal{Type: auth.PrincipalUser, ID: "usr_turns_owner", Email: "turns-owner@example.com"}
 	approvers := []auth.Principal{
 		{Type: auth.PrincipalUser, ID: "usr_turns_a", Email: "turns-a@example.com"},

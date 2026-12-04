@@ -9,11 +9,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
-	"github.com/razorpay/slashdocs/api/internal/testdb"
-	"github.com/razorpay/slashdocs/api/internal/webhooks"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
+	"github.com/crestai-labs/bochord/api/internal/webhooks"
 )
 
 var secret = []byte("0123456789abcdef0123456789abcdef")
@@ -103,7 +103,7 @@ func TestApprovalEventsReachTheWebhook(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store.EnableApprovalEvents("https://slashdocs.example.com/")
+	store.EnableApprovalEvents("https://bochord.example.com/")
 	if _, err := store.CreateApprovalRequest(ctx, doc.ID, reviewer, owner); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestApprovalEventsReachTheWebhook(t *testing.T) {
 		byType[e.Type] = e
 	}
 	requested, rejected, created := byType[repo.ApprovalEventRequested], byType[repo.ApprovalEventRejected], byType[repo.ApprovalEventVersionCreated]
-	if requested.Document.URL != "https://slashdocs.example.com/app/d/"+doc.ID || requested.Document.Title != "Launch plan" ||
+	if requested.Document.URL != "https://bochord.example.com/app/d/"+doc.ID || requested.Document.Title != "Launch plan" ||
 		requested.Approver == nil || requested.Approver.Email != reviewer.Email || requested.Actor.Email != owner.Email ||
 		requested.Status != repo.StatusPending || requested.Summary.Total != 1 {
 		t.Fatalf("requested event = %+v", requested)

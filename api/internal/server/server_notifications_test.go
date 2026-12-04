@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // The server records an access request also when no notification channel is

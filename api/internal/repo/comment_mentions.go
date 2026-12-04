@@ -9,7 +9,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 // MaxCommentMentions bounds validation, principal lookups, and inserts for one

@@ -12,7 +12,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // minContextScoreForAmbiguousQuote is the least prefix/suffix agreement that
@@ -26,7 +26,7 @@ const minContextScoreForAmbiguousQuote = 0.65
 // needs them. The requests that use one doc at one time share the work.
 type placementDoc struct {
 	renderedText func() renderedText
-	// targets gives the data-slashdocs-target values and ids of the
+	// targets gives the data-bochord-target values and ids of the
 	// version's elements, for point comments.
 	targets func() map[string]bool
 }
@@ -96,7 +96,7 @@ func (h handlers) placementOf(ctx context.Context, versionID string) *placementD
 	return h.deps.placements.get(fmt.Sprintf("%s@%d", versionID, seq), placementHTML)
 }
 
-// elementTargets returns the data-slashdocs-target values and ids of the
+// elementTargets returns the data-bochord-target values and ids of the
 // elements in doc, the names that a point comment gives its element.
 func elementTargets(doc string) map[string]bool {
 	out := map[string]bool{}
@@ -106,7 +106,7 @@ func elementTargets(doc string) map[string]bool {
 	}
 	for n := range root.Descendants() {
 		for _, a := range n.Attr {
-			if a.Namespace == "" && (a.Key == "data-slashdocs-target" || a.Key == "id") {
+			if a.Namespace == "" && (a.Key == "data-bochord-target" || a.Key == "id") {
 				out[a.Val] = true
 			}
 		}

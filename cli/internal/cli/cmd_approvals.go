@@ -17,11 +17,11 @@ func approversCmd(g *globals, out io.Writer) *cobra.Command {
 		Use:   "add <doc_id>",
 		Short: "Assign an approver",
 		Long: "Assign a person or bot as an approver. Approvers must already have at\n" +
-			"least viewer access on the document (share it first with 'slashdocs docs\n" +
+			"least viewer access on the document (share it first with 'bochord docs\n" +
 			"grants add').\n\n" +
 			"Examples:\n" +
-			"  slashdocs docs approvers add doc_… --to reviewer@org.example\n" +
-			"  slashdocs docs approvers add doc_… --to qa-bot@brave.otter.bot",
+			"  bochord docs approvers add doc_… --to reviewer@org.example\n" +
+			"  bochord docs approvers add doc_… --to qa-bot@brave.otter.bot",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if address == "" {

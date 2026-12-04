@@ -116,7 +116,7 @@ describe.each([
 
 describe("versionSource", () => {
   it("gives the source of the current version, with its byte order mark, and the seq of the document", async () => {
-    const fetch = answer("\uFEFF<p>Hi</p>", { "X-Slashdocs-Seq": "41" });
+    const fetch = answer("\uFEFF<p>Hi</p>", { "X-Bochord-Seq": "41" });
     vi.stubGlobal("fetch", fetch);
 
     expect(await api.versionSource("doc_1", "ver_2")).toEqual({
@@ -127,7 +127,7 @@ describe("versionSource", () => {
   });
 
   it("gives the source of the document at a seq that the version holds", async () => {
-    const fetch = answer("<p>Hi</p>", { "X-Slashdocs-Seq": "7" });
+    const fetch = answer("<p>Hi</p>", { "X-Bochord-Seq": "7" });
     vi.stubGlobal("fetch", fetch);
 
     expect(await api.versionSource("doc_1", "ver_2", 7)).toEqual({
@@ -142,7 +142,7 @@ describe("versionSource", () => {
   it.each([undefined, "", "soon", "-1", "1.5"])(
     "gives no seq when the server names %j",
     async (seq) => {
-      const headers = seq === undefined ? undefined : { "X-Slashdocs-Seq": seq };
+      const headers = seq === undefined ? undefined : { "X-Bochord-Seq": seq };
       vi.stubGlobal("fetch", answer("<p>Hi</p>", headers));
       expect((await api.versionSource("doc_1", "ver_2")).seq).toBeUndefined();
     },

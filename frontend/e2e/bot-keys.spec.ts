@@ -123,9 +123,9 @@ test("a new key shows under the bot and name that it was made for", async ({
 
 test("a key shows on the page the reader went to, and on the next", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Late key"),
     "<!doctype html><title>Late</title><h1>Late key</h1>",
   );

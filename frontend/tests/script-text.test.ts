@@ -45,7 +45,7 @@ function render(html: string) {
 
 test("a locator counts element children from the nearest original element, without bridge elements", () => {
   const el = render(
-    `<div ${SOURCE_ATTR}="10"><mark class="slashdocs-mark">x</mark><p></p><p><span id="t">Save</span></p></div><b id="b"></b>`,
+    `<div ${SOURCE_ATTR}="10"><mark class="bochord-mark">x</mark><p></p><p><span id="t">Save</span></p></div><b id="b"></b>`,
   );
   const locator = locate(el("t"), source.offsetOf);
   expect(locator).toEqual({ at: 10, path: [1, 0] });
@@ -88,7 +88,7 @@ test("a click on script text asks the app, and its answer lets the reader type t
   const post = start();
   el("t").click();
   expect(post).toHaveBeenCalledWith({
-    type: "slashdocs:script-text",
+    type: "bochord:script-text",
     requestId: "script-1",
     text: "Try it.",
     locator: { at: 20, path: [0] },
@@ -126,15 +126,15 @@ test("script text that no one string holds shows a hint that asks an agent", () 
   const post = start();
   el("t").click();
   scriptText!.answer("script-1", false);
-  const hint = document.querySelector(".slashdocs-script-hint")!;
+  const hint = document.querySelector(".bochord-script-hint")!;
   expect(hint.getAttribute("contenteditable")).toBe("false");
   expect(hint.textContent).toContain("A script on the page writes this text.");
   hint.querySelector("button")!.click();
   expect(post).toHaveBeenLastCalledWith({
-    type: "slashdocs:ask-agent",
+    type: "bochord:ask-agent",
     anchor: expect.objectContaining({ quote: "Total: 7" }),
   });
-  expect(document.querySelector(".slashdocs-script-hint")).toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).toBeNull();
 });
 
 test("the hint goes on Esc, on scroll and on a click elsewhere", () => {
@@ -145,18 +145,18 @@ test("the hint goes on Esc, on scroll and on a click elsewhere", () => {
   const showHint = (n: number) => {
     el("t").click();
     scriptText!.answer(`script-${n}`, false);
-    return document.querySelector(".slashdocs-script-hint")!;
+    return document.querySelector(".bochord-script-hint")!;
   };
   showHint(1).dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  expect(document.querySelector(".slashdocs-script-hint")).not.toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).not.toBeNull();
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-  expect(document.querySelector(".slashdocs-script-hint")).toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).toBeNull();
   showHint(2);
   document.dispatchEvent(new Event("scroll"));
-  expect(document.querySelector(".slashdocs-script-hint")).toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).toBeNull();
   showHint(3);
   el("p").dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  expect(document.querySelector(".slashdocs-script-hint")).toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).toBeNull();
 });
 
 test("script text that shows in several places says so before the first key", () => {
@@ -166,7 +166,7 @@ test("script text that shows in several places says so before the first key", ()
   start();
   el("t").click();
   scriptText!.answer("script-1", true);
-  const note = document.querySelector(".slashdocs-script-hint")!;
+  const note = document.querySelector(".bochord-script-hint")!;
   expect(note.textContent).toBe(
     "This text shows in 3 places. Your change goes to all of them.",
   );
@@ -184,11 +184,11 @@ test("each entry into a place of a string that shows in several places says so a
   await Promise.resolve();
   scriptText!.replace("Needs review", "Needs reviewx");
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-  expect(document.querySelector(".slashdocs-script-hint")).toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).toBeNull();
 
   // The other place takes keys already, and says where they go.
   el("a").click();
-  const note = document.querySelector(".slashdocs-script-hint")!;
+  const note = document.querySelector(".bochord-script-hint")!;
   expect(note.textContent).toBe(
     "This text shows in 3 places. Your change goes to all of them.",
   );
@@ -202,11 +202,11 @@ test("a failed check offers to try again", () => {
   const post = start();
   el("t").click();
   scriptText!.answer("script-1", false, true);
-  const hint = document.querySelector(".slashdocs-script-hint")!;
+  const hint = document.querySelector(".bochord-script-hint")!;
   expect(hint.textContent).toContain("Could not check this text.");
   hint.querySelector("button")!.click();
   expect(post).toHaveBeenLastCalledWith(
-    expect.objectContaining({ type: "slashdocs:script-text", requestId: "script-2" }),
+    expect.objectContaining({ type: "bochord:script-text", requestId: "script-2" }),
   );
 });
 
@@ -268,7 +268,7 @@ test("script text with elements in it shows the hint without a question", () => 
   const post = start();
   el("t").click();
   expect(post).not.toHaveBeenCalled();
-  expect(document.querySelector(".slashdocs-script-hint")).not.toBeNull();
+  expect(document.querySelector(".bochord-script-hint")).not.toBeNull();
 });
 
 test("fixed content shows its own hint without a question", () => {
@@ -278,7 +278,7 @@ test("fixed content shows its own hint without a question", () => {
   const post = start();
   el("t").dispatchEvent(new MouseEvent("click", { bubbles: true }));
   expect(post).not.toHaveBeenCalled();
-  expect(document.querySelector(".slashdocs-script-hint")).toHaveTextContent(
+  expect(document.querySelector(".bochord-script-hint")).toHaveTextContent(
     "You cannot change this part of the page here.",
   );
 });
@@ -298,7 +298,7 @@ test("the prelude goes where the server puts it", () => {
 test("a probe renders the html with the live prelude, measures it, and removes the frame", async () => {
   const live = document.createElement("iframe");
   live.setAttribute("sandbox", "allow-scripts allow-same-origin");
-  live.srcdoc = `<!doctype html><html><head><script id="slashdocs-bootstrap">window.slashdocs={kv:{}}</script></head><body ${SOURCE_ATTR}="9"></body></html>`;
+  live.srcdoc = `<!doctype html><html><head><script id="bochord-bootstrap">window.bochord={kv:{}}</script></head><body ${SOURCE_ATTR}="9"></body></html>`;
   document.body.append(live);
   const frames: HTMLIFrameElement[] = [];
   const observer = new MutationObserver((records) => {
@@ -316,7 +316,7 @@ test("a probe renders the html with the live prelude, measures it, and removes t
   });
   observer.observe(document.body, { childList: true });
   const html = `<!doctype html><html><head></head><body ${SOURCE_ATTR}="30"><ul ${SOURCE_ATTR}="40"></ul><script>
-    const label = window.slashdocs ? "Run it." : "No prelude";
+    const label = window.bochord ? "Run it." : "No prelude";
     for (let i = 0; i < 2; i++) document.querySelector("ul").append(Object.assign(document.createElement("li"), { textContent: label }));
     setTimeout(() => document.body.append(" Later "), 10);
   </script><script>missing.call();</script></body></html>`;
@@ -330,6 +330,6 @@ test("a probe renders the html with the live prelude, measures it, and removes t
   expect(result).toEqual({ text: "Run it.", counts: [2, 1, 0], texts: 5, errors: 1 });
   expect(frames).toHaveLength(1);
   expect(frames[0].getAttribute("sandbox")).toBe("allow-scripts allow-same-origin");
-  expect(frames[0].srcdoc).toContain(`window.slashdocs={kv:{}}</script></head>`);
+  expect(frames[0].srcdoc).toContain(`window.bochord={kv:{}}</script></head>`);
   expect(frames[0].isConnected).toBe(false);
 });

@@ -12,7 +12,7 @@ import (
 
 func saRoot(g *globals, out io.Writer) *cobra.Command {
 	c := &cobra.Command{Use: "sa", Short: "Manage service accounts", PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-		if env("SLASHDOCS_DISABLE_SA_COMMANDS") != "" {
+		if env("BOCHORD_DISABLE_SA_COMMANDS") != "" {
 			return errSADisabled
 		}
 		return nil
@@ -67,9 +67,9 @@ func serviceAccountCreateCmd(g *globals, out io.Writer) *cobra.Command {
 			"  <address>   Optional. Must end in .bot. If you skip it, we'll\n" +
 			"              pick something memorable for you.\n\n" +
 			"Examples:\n" +
-			"  slashdocs sa create n8n-prod\n" +
-			"  slashdocs sa create ci-runner@ops.team.bot\n" +
-			"  slashdocs sa create nightly@crew.bot",
+			"  bochord sa create n8n-prod\n" +
+			"  bochord sa create ci-runner@ops.team.bot\n" +
+			"  bochord sa create nightly@crew.bot",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cl, err := client(g)
@@ -82,7 +82,7 @@ func serviceAccountCreateCmd(g *globals, out io.Writer) *cobra.Command {
 				domain := label[at+1:]
 				label = label[:at]
 				if !strings.HasSuffix(domain, ".bot") {
-					return usageError{errors.New("addresses must end in .bot; that's how slashdocs tells bots apart from people")}
+					return usageError{errors.New("addresses must end in .bot; that's how bochord tells bots apart from people")}
 				}
 				body["domain"] = domain
 			}
@@ -176,7 +176,7 @@ func transferCmd(g *globals, out io.Writer) *cobra.Command {
 	c.Flags().StringVar(&to, "to", "", "email of the user to transfer ownership to")
 	c.AddCommand(
 		mutate(g, out, "accept <transfer_id>", "Accept an incoming transfer", "POST", "/v1/service-accounts/transfers/%s/accept", 1, func(a []string) string {
-			return "Accepted transfer " + a[0] + ". Its existing keys were revoked; create one with `slashdocs sa key create`."
+			return "Accepted transfer " + a[0] + ". Its existing keys were revoked; create one with `bochord sa key create`."
 		}),
 		mutate(g, out, "decline <transfer_id>", "Decline an incoming transfer", "POST", "/v1/service-accounts/transfers/%s/decline", 1, func(a []string) string { return "Declined transfer " + a[0] + "." }),
 	)

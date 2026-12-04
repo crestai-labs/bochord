@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func readPath(docID, threadID string) string {

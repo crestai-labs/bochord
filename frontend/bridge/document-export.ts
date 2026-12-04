@@ -78,7 +78,7 @@ export async function snapshotForPrint(d: Document): Promise<string> {
   }
   copy
     .querySelectorAll(
-      ".slashdocs-selection-action,.slashdocs-heading-link,.slashdocs-text-flash,script",
+      ".bochord-selection-action,.bochord-heading-link,.bochord-text-flash,script",
     )
     .forEach((node) => node.remove());
   // The source positions mean nothing outside the frame.

@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -282,7 +276,7 @@ describe("Sharing", () => {
   it("shows a failed share under the field, and clears it on a change", async () => {
     installFetch({
       userItems: [{ id: "usr_ana", email: "ana@example.com", name: "Ana" }],
-      grantError: "No slashdocs user exists for that email.",
+      grantError: "No bochord user exists for that email.",
     });
     renderShare();
     const user = userEvent.setup();
@@ -291,7 +285,7 @@ describe("Sharing", () => {
     await user.type(input, "ana@example.co");
     await user.click(screen.getByRole("button", { name: "Share" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No slashdocs user exists for that email.",
+      "No bochord user exists for that email.",
     );
     expect(input).toHaveAttribute("aria-invalid", "true");
     await user.type(input, "m");
@@ -490,7 +484,7 @@ describe("the words of a share", () => {
 describe("A share that ends after the sheet closed", () => {
   for (const [result, kind, text] of [
     ["succeeds", "success", "Shared with ana@example.com."],
-    ["fails", "error", "No slashdocs user exists for that email."],
+    ["fails", "error", "No bochord user exists for that email."],
   ] as const) {
     it(`says so in a toast when it ${result}`, async () => {
       installFetch();

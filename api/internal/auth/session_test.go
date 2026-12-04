@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 func TestSessionCodecRoundTrip(t *testing.T) {

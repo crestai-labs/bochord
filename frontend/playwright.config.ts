@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.SLASHDOCS_E2E_BASE_URL ?? "http://localhost:8080";
+const baseURL = process.env.BOCHORD_E2E_BASE_URL ?? "http://localhost:8080";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -37,8 +37,8 @@ export default defineConfig({
       },
     },
     // Safari's engine, for the tests that hold in it. Opt in with
-    // SLASHDOCS_E2E_WEBKIT=1 and --project=webkit.
-    ...(process.env.SLASHDOCS_E2E_WEBKIT
+    // BOCHORD_E2E_WEBKIT=1 and --project=webkit.
+    ...(process.env.BOCHORD_E2E_WEBKIT
       ? [
           {
             name: "webkit",

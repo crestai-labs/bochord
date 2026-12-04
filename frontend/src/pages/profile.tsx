@@ -38,7 +38,7 @@ export function ProfilePage() {
       <SettingsNav />
       <PageHeader
         title="Profile"
-        description="How you appear, and how slashdocs works for you."
+        description="How you appear, and how bochord works for you."
       />
       <div className="enter space-y-4" style={beat(2)}>
         {/* Narrow screens put Sign out under the identity. */}
@@ -70,7 +70,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>
-            <CardDescription>Choose how slashdocs looks to you.</CardDescription>
+            <CardDescription>Choose how bochord looks to you.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] dark:ring-transparent">

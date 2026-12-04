@@ -22,7 +22,7 @@ import (
 // environment, or config. There is deliberately no built-in default host: the
 // CLI only ever talks to a server the user (or the server's own install.sh)
 // pointed it at.
-var errNoServer = errors.New("no slashdocs server configured; pass --server <url> (e.g. --server https://slashdocs.example.com), set SLASHDOCS_SERVER, or run `slashdocs auth login <server>`")
+var errNoServer = errors.New("no bochord server configured; pass --server <url> (e.g. --server https://bochord.example.com), set BOCHORD_SERVER, or run `bochord auth login <server>`")
 
 // newHTTPClient builds an http.Client with explicit connection and overall
 // timeouts so a slow or unreachable server can never hang the CLI.
@@ -81,7 +81,7 @@ func movedPermanently(req *http.Request) bool {
 	return req.Response != nil && (req.Response.StatusCode == http.StatusMovedPermanently || req.Response.StatusCode == http.StatusPermanentRedirect)
 }
 
-// Client is a thin HTTP transport for the slashdocs API.
+// Client is a thin HTTP transport for the bochord API.
 type Client struct {
 	Base, Token string
 	HTTP        *http.Client
@@ -92,8 +92,8 @@ type Client struct {
 
 // client builds a Client from flags, environment, and the active config context.
 func client(g *globals) (*Client, error) {
-	srv := first(g.server, env("SLASHDOCS_SERVER"))
-	tok := first(g.token, env("SLASHDOCS_TOKEN"))
+	srv := first(g.server, env("BOCHORD_SERVER"))
+	tok := first(g.token, env("BOCHORD_TOKEN"))
 	cfg, err := loadConfig()
 	if err != nil {
 		return nil, err
@@ -211,10 +211,10 @@ func (c *Client) followMove(final *http.Request) {
 	}
 	moved := final.URL.Scheme + "://" + final.URL.Host + base.Path
 	if err := moveContext(c.Base, moved); err != nil {
-		fmt.Fprintf(os.Stderr, "The slashdocs server moved to %s, but the CLI config was not updated: %v\n", moved, err)
+		fmt.Fprintf(os.Stderr, "The bochord server moved to %s, but the CLI config was not updated: %v\n", moved, err)
 		return
 	}
-	fmt.Fprintf(os.Stderr, "The slashdocs server moved to %s. The CLI config now uses it.\n", moved)
+	fmt.Fprintf(os.Stderr, "The bochord server moved to %s. The CLI config now uses it.\n", moved)
 	c.Base = moved
 }
 

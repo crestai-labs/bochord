@@ -16,8 +16,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/oauth2"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 const webOAuthStateAudience = "oauth-state"
@@ -35,7 +35,7 @@ type cliExchangePrincipal struct {
 	Email string `json:"email"`
 }
 
-// discoveryResponse is the payload of GET /.well-known/slashdocs.json.
+// discoveryResponse is the payload of GET /.well-known/bochord.json.
 type discoveryResponse struct {
 	Name       string        `json:"name"`
 	APIVersion string        `json:"api_version"`
@@ -221,7 +221,7 @@ func (h handlers) oauthCallback(c *gin.Context) {
 	if errors.Is(err, repo.ErrUserDisabled) {
 		slog.WarnContext(c.Request.Context(), "oidc sign-in by a disabled user", slog.String("email", u.Email))
 		incAuth(metricKind, "disabled")
-		c.JSON(http.StatusForbidden, errorResponse("forbidden", "this account is disabled; ask the slashdocs administrator to enable it", nil))
+		c.JSON(http.StatusForbidden, errorResponse("forbidden", "this account is disabled; ask the bochord administrator to enable it", nil))
 		return
 	}
 	if err != nil {
@@ -260,9 +260,9 @@ func (h handlers) oauthCallback(c *gin.Context) {
 // signInOIDCUser creates or updates the user of a verified ID token.
 //
 // Generic OIDC identity keys hash the issuer URL, so a change to
-// SLASHDOCS_OIDC_ISSUER_URL gives every user a new key. When the email of the
+// BOCHORD_OIDC_ISSUER_URL gives every user a new key. When the email of the
 // token belongs to a user whose key is the same subject under one of
-// SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS, that user moves to the new key. Any
+// BOCHORD_OIDC_PREVIOUS_ISSUER_URLS, that user moves to the new key. Any
 // other key stays a conflict: a new subject with a known email can be a
 // recreated or recycled account at the IdP, which must not inherit the old
 // user's documents.
@@ -335,7 +335,7 @@ func (h handlers) previousOIDCIdentity(identity, subject string) bool {
 
 func webOAuthStateCookieName(state string, secure bool) string {
 	digest := sha256.Sum256([]byte(state))
-	prefix := "slashdocs_oauth_state_"
+	prefix := "bochord_oauth_state_"
 	if secure {
 		// Browsers only accept __Host- cookies when they are Secure, host-only,
 		// and scoped to Path=/, preventing sibling subdomains from cookie tossing.
@@ -406,7 +406,7 @@ func (h handlers) cliExchange(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, errorResponse("unauthorized", "invalid cli code", nil))
 		return
 	}
-	token, hash, err := auth.NewBearerToken("slashdocs_cli_")
+	token, hash, err := auth.NewBearerToken("bochord_cli_")
 	if err != nil {
 		internalErr(c, err)
 		return
@@ -514,9 +514,9 @@ func (h handlers) writeSessionCookie(c *gin.Context, value string, maxAge int) {
 // @Tags discovery
 // @Produce json
 // @Success 200 {object} discoveryResponse
-// @Router /.well-known/slashdocs.json [get]
+// @Router /.well-known/bochord.json [get]
 func (h handlers) discovery(c *gin.Context) {
-	c.JSON(http.StatusOK, discoveryResponse{Name: "slashdocs", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI}}})
+	c.JSON(http.StatusOK, discoveryResponse{Name: "bochord", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI}}})
 }
 
 // everyoneLabel is the human label for the "anyone" grant: the org's members
@@ -529,7 +529,7 @@ func everyoneLabel(orgName string) string {
 }
 
 // defaultProviderName labels the login button; "SSO" is the neutral fallback
-// for deployments that predate SLASHDOCS_OIDC_PROVIDER_NAME.
+// for deployments that predate BOCHORD_OIDC_PROVIDER_NAME.
 func defaultProviderName(name string) string {
 	if name == "" {
 		return "SSO"
@@ -571,7 +571,7 @@ func defaultDocPermissionLabel(role repo.Role) string {
 func (h handlers) commitTXT(c *gin.Context) {
 	sha := releaseCommit()
 	if sha == "" {
-		sha = os.Getenv("SLASHDOCS_COMMIT_SHA")
+		sha = os.Getenv("BOCHORD_COMMIT_SHA")
 	}
 	if sha == "" {
 		sha = os.Getenv("COMMIT_SHA")

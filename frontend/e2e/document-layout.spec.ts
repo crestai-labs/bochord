@@ -108,12 +108,12 @@ function columnHTML(title: string, width: string) {
 
 test("closing a long thread on the last paragraph of a phone page glides, not jumps", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Sheet end");
-  const document = await slashdocs.createDocument(title, paragraphsHTML(title));
+  const document = await bochord.createDocument(title, paragraphsHTML(title));
   const quote = `Paragraph 29. ${QUICK}`;
-  const comment = await slashdocs.createComment(document.id, `On ${quote}`, { quote });
+  const comment = await bochord.createComment(document.id, `On ${quote}`, { quote });
   await addReplies(page, document.id, comment.id, 10);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/app/d/${document.id}`);
@@ -151,14 +151,14 @@ test("closing a long thread on the last paragraph of a phone page glides, not ju
 for (const reducedMotion of ["no-preference", "reduce"] as const)
   test(`at 390px, the paragraph of an open thread stays still while its replies go and come (${reducedMotion})`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     await page.emulateMedia({ reducedMotion });
     await page.setViewportSize({ width: 390, height: 844 });
     const title = uniqueName("Sheet shrink");
-    const document = await slashdocs.createDocument(title, paragraphsHTML(title));
+    const document = await bochord.createDocument(title, paragraphsHTML(title));
     const quote = `Paragraph 29. ${QUICK}`;
-    const comment = await slashdocs.createComment(document.id, `On ${quote}`, {
+    const comment = await bochord.createComment(document.id, `On ${quote}`, {
       quote,
     });
     const replies = await addReplies(page, document.id, comment.id, 10);
@@ -205,16 +205,16 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
 
 test("a long thread opened from Comments on a phone keeps its paragraph above the sheet", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Long thread");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     paragraphsHTML(title, { paragraphs: 12 }),
   );
   const quotes = [`Paragraph 4. ${QUICK}`, `Paragraph 11. ${QUICK}`];
   for (const quote of quotes) {
-    const comment = await slashdocs.createComment(document.id, `On ${quote}`, {
+    const comment = await bochord.createComment(document.id, `On ${quote}`, {
       quote,
     });
     await addReplies(page, document.id, comment.id, 10);
@@ -249,10 +249,10 @@ test.describe("at 1440x900", () => {
 
   test("the document glides from under the comments list when it has margin", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Glide");
-    const document = await slashdocs.createDocument(title, columnHTML(title, "760px"));
+    const document = await bochord.createDocument(title, columnHTML(title, "760px"));
     await page.goto(`/app/d/${document.id}`);
     const frame = page.locator('iframe[title="Rendered document"]');
     const text = renderedDocument(page).locator("#text");
@@ -285,10 +285,10 @@ test.describe("at 1440x900", () => {
 
   test("a document with no margin to spare makes room beside the comments list", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Crowded");
-    const document = await slashdocs.createDocument(title, columnHTML(title, "none"));
+    const document = await bochord.createDocument(title, columnHTML(title, "none"));
     await page.goto(`/app/d/${document.id}`);
     const frame = page.locator('iframe[title="Rendered document"]');
     await expect(renderedDocument(page).locator("#text")).toBeVisible();
@@ -304,7 +304,7 @@ test.describe("at 1440x900", () => {
 
 test("the document stays still while the comment composer opens", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Composer");
   // Short paragraphs in the full width, so that paragraph 12 is in view.
@@ -312,7 +312,7 @@ test("the document stays still while the comment composer opens", async ({
     { length: 30 },
     (_, i) => `<p id="p${i}">Paragraph ${i}. ${QUICK}</p>`,
   ).join("");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head>
 <body><h1>${title}</h1>${paragraphs}</body></html>`,
@@ -329,13 +329,13 @@ test("the document stays still while the comment composer opens", async ({
   expect(await scrollY()).toBe(37);
 });
 
-test("a toast covers no open thread", async ({ page, slashdocs }) => {
+test("a toast covers no open thread", async ({ page, bochord }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const title = uniqueName("Toast");
   const html = paragraphsHTML(title, { paragraphs: 12 });
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   const quote = `Paragraph 11. ${QUICK}`;
-  const comment = await slashdocs.createComment(document.id, "Near the end", { quote });
+  const comment = await bochord.createComment(document.id, "Near the end", { quote });
   await addReplies(page, document.id, comment.id, 6);
   await page.goto(`/app/d/${document.id}?comment=${comment.id}`);
   const thread = page.getByRole("dialog", { name: "Comment thread" });
@@ -353,11 +353,11 @@ test("a toast covers no open thread", async ({ page, slashdocs }) => {
 
 test("at 1440px, a save says nothing, and covers no heading at the top", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const title = uniqueName("Hint");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     paragraphsHTML(title, { paragraphs: 4, margin: 12 }),
   );
@@ -377,15 +377,15 @@ test("at 1440px, a save says nothing, and covers no heading at the top", async (
 
 test("at 390px, a toast shows above an open comment sheet", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const title = uniqueName("Toast sheet");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     paragraphsHTML(title, { paragraphs: 4 }),
   );
-  const comment = await slashdocs.createComment(document.id, "On the first", {
+  const comment = await bochord.createComment(document.id, "On the first", {
     quote: `Paragraph 1. ${QUICK}`,
   });
   await page.goto(`/app/d/${document.id}?comment=${comment.id}`);

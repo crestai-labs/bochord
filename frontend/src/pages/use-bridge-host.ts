@@ -42,8 +42,8 @@ export function useBridgeHost(
   const theme = useResolvedTheme();
   const pointer = useCoarsePointer() ? "coarse" : "fine";
   // Stable handlers read the latest theme and readiness from refs. Handlers
-  // that re-register can miss a slashdocs:ready sent during the teardown.
-  const themeMessage = { type: "slashdocs:theme", theme, pointer };
+  // that re-register can miss a bochord:ready sent during the teardown.
+  const themeMessage = { type: "bochord:theme", theme, pointer };
   const themeMessageRef = useRef(themeMessage);
   themeMessageRef.current = themeMessage;
   const readyRef = useRef(ready);
@@ -91,7 +91,7 @@ export function useBridgeHost(
   const frameSrc = useMemo(() => {
     if (!renderURL) return undefined;
     const sep = renderURL.includes("?") ? "&" : "?";
-    return `${renderURL}${sep}slashdocs_theme=${themeMessageRef.current.theme}`;
+    return `${renderURL}${sep}bochord_theme=${themeMessageRef.current.theme}`;
   }, [renderURL]);
 
   useEffect(() => {
@@ -118,7 +118,7 @@ export function useBridgeHost(
       if (detail.revision <= kvRevision.current) return;
       kvRevision.current = detail.revision;
       postToFrame({
-        type: "slashdocs:kv-event",
+        type: "bochord:kv-event",
         detail: { ...detail, source: "sync", operation: "sync" },
       });
     },
@@ -137,18 +137,18 @@ export function useBridgeHost(
         requestWindow.postMessage(message, frameOrigin);
       };
       const data = e.data as Record<string, unknown> | null;
-      if (data?.type === "slashdocs:ready" && loads(data.href, renderURLRef.current)) {
+      if (data?.type === "bochord:ready" && loads(data.href, renderURLRef.current)) {
         setReadyURL(renderURLRef.current);
         reply(themeMessageRef.current);
       }
-      if (data?.type === "slashdocs:kv-request") {
+      if (data?.type === "bochord:kv-request") {
         void answerKV(docId, data, reply, kvRevision, signInRef.current);
       }
       // This server has no GitHub integration. The document gets an answer,
       // so its request does not wait forever.
-      if (data?.type === "slashdocs:github-request") {
+      if (data?.type === "bochord:github-request") {
         reply({
-          type: "slashdocs:github-response",
+          type: "bochord:github-response",
           requestId: String(data.requestId || ""),
           ok: false,
           error: { message: "GitHub is not available on this server" },
@@ -197,7 +197,7 @@ async function answerKV(
   };
   const requestId = String(data.requestId || "");
   const respond = (result: unknown) =>
-    reply({ type: "slashdocs:kv-response", requestId, ok: true, result });
+    reply({ type: "bochord:kv-response", requestId, ok: true, result });
   try {
     const operation = String(data.operation || "");
     if (operation === "all" || operation === "hydrate" || operation === "get") {
@@ -233,7 +233,7 @@ async function answerKV(
     respond(result);
     if (!delivered) {
       reply({
-        type: "slashdocs:kv-event",
+        type: "bochord:kv-event",
         detail: {
           ...result,
           source: String(data.source || "local"),
@@ -243,7 +243,7 @@ async function answerKV(
     }
   } catch (err) {
     reply({
-      type: "slashdocs:kv-response",
+      type: "bochord:kv-response",
       requestId,
       ok: false,
       error: failure(err, "KV request failed"),

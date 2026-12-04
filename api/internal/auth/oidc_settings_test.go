@@ -3,7 +3,7 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 func envmap(m map[string]string) func(string) string {
@@ -28,9 +28,9 @@ func TestResolveOIDCSettingsGoogleVarsAlias(t *testing.T) {
 
 func TestResolveOIDCSettingsGeneric(t *testing.T) {
 	s, err := auth.ResolveOIDCSettings(envmap(map[string]string{
-		"SLASHDOCS_OIDC_ISSUER_URL":    "https://sso.example",
-		"SLASHDOCS_OIDC_CLIENT_ID":     "cid",
-		"SLASHDOCS_OIDC_CLIENT_SECRET": "csecret",
+		"BOCHORD_OIDC_ISSUER_URL":    "https://sso.example",
+		"BOCHORD_OIDC_CLIENT_ID":     "cid",
+		"BOCHORD_OIDC_CLIENT_SECRET": "csecret",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -48,11 +48,11 @@ func TestResolveOIDCSettingsGeneric(t *testing.T) {
 
 func TestResolveOIDCSettingsProviderNameAndInternalIssuer(t *testing.T) {
 	s, err := auth.ResolveOIDCSettings(envmap(map[string]string{
-		"SLASHDOCS_OIDC_ISSUER_URL":          "http://localhost:5556",
-		"SLASHDOCS_OIDC_INTERNAL_ISSUER_URL": "http://dex:5556",
-		"SLASHDOCS_OIDC_CLIENT_ID":           "cid",
-		"SLASHDOCS_OIDC_CLIENT_SECRET":       "csecret",
-		"SLASHDOCS_OIDC_PROVIDER_NAME":       "Dex",
+		"BOCHORD_OIDC_ISSUER_URL":          "http://localhost:5556",
+		"BOCHORD_OIDC_INTERNAL_ISSUER_URL": "http://dex:5556",
+		"BOCHORD_OIDC_CLIENT_ID":           "cid",
+		"BOCHORD_OIDC_CLIENT_SECRET":       "csecret",
+		"BOCHORD_OIDC_PROVIDER_NAME":       "Dex",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -65,13 +65,13 @@ func TestResolveOIDCSettingsProviderNameAndInternalIssuer(t *testing.T) {
 func TestResolveOIDCSettingsRejectsMixedFamilies(t *testing.T) {
 	for name, env := range map[string]map[string]string{
 		"google id with oidc issuer": {
-			"GOOGLE_OAUTH_CLIENT_ID":    "gid",
-			"SLASHDOCS_OIDC_ISSUER_URL": "https://sso.example",
+			"GOOGLE_OAUTH_CLIENT_ID":  "gid",
+			"BOCHORD_OIDC_ISSUER_URL": "https://sso.example",
 		},
 		"google pair with internal issuer": {
-			"GOOGLE_OAUTH_CLIENT_ID":             "gid",
-			"GOOGLE_OAUTH_CLIENT_SECRET":         "gsecret",
-			"SLASHDOCS_OIDC_INTERNAL_ISSUER_URL": "http://dex:5556",
+			"GOOGLE_OAUTH_CLIENT_ID":           "gid",
+			"GOOGLE_OAUTH_CLIENT_SECRET":       "gsecret",
+			"BOCHORD_OIDC_INTERNAL_ISSUER_URL": "http://dex:5556",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -86,8 +86,8 @@ func TestResolveOIDCSettingsRejectsPartialConfig(t *testing.T) {
 	for name, env := range map[string]map[string]string{
 		"nothing set":            {},
 		"google id only":         {"GOOGLE_OAUTH_CLIENT_ID": "gid"},
-		"oidc issuer only":       {"SLASHDOCS_OIDC_ISSUER_URL": "https://sso.example"},
-		"oidc missing client id": {"SLASHDOCS_OIDC_ISSUER_URL": "https://sso.example", "SLASHDOCS_OIDC_CLIENT_SECRET": "csecret"},
+		"oidc issuer only":       {"BOCHORD_OIDC_ISSUER_URL": "https://sso.example"},
+		"oidc missing client id": {"BOCHORD_OIDC_ISSUER_URL": "https://sso.example", "BOCHORD_OIDC_CLIENT_SECRET": "csecret"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := auth.ResolveOIDCSettings(envmap(env)); err == nil {

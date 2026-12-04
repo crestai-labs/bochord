@@ -33,7 +33,7 @@ func (e usageError) Error() string { return e.err.Error() }
 func (e usageError) Unwrap() error { return e.err }
 
 // errSADisabled is returned when service-account commands are turned off.
-var errSADisabled = errors.New("service account commands are disabled by SLASHDOCS_DISABLE_SA_COMMANDS")
+var errSADisabled = errors.New("service account commands are disabled by BOCHORD_DISABLE_SA_COMMANDS")
 
 func Execute(args []string) (string, error) {
 	var out bytes.Buffer
@@ -55,7 +55,7 @@ func Run(out io.Writer, args []string) error {
 }
 
 func newRoot(g *globals, out io.Writer) *cobra.Command {
-	root := &cobra.Command{Use: "slashdocs", Short: "CLI for slashdocs HTML document review", Long: "CLI for slashdocs HTML document review.\n\nAgents: before authoring or publishing a slashdocs document, run `slashdocs guidelines` and follow that output.\n\nDefault output is compact, agent-friendly key=value text. Use --json for machine-readable JSON: stdout then holds exactly one JSON value, which is {\"ok\": true} when the server returns no body, and {\"error\": {\"code\", \"message\", \"details\"}} when the command fails.", SilenceUsage: true, SilenceErrors: true}
+	root := &cobra.Command{Use: "bochord", Short: "CLI for bochord HTML document review", Long: "CLI for bochord HTML document review.\n\nAgents: before authoring or publishing a bochord document, run `bochord guidelines` and follow that output.\n\nDefault output is compact, agent-friendly key=value text. Use --json for machine-readable JSON: stdout then holds exactly one JSON value, which is {\"ok\": true} when the server returns no body, and {\"error\": {\"code\", \"message\", \"details\"}} when the command fails.", SilenceUsage: true, SilenceErrors: true}
 	// Each command runs the hooks of all its parents.
 	cobra.EnableTraverseRunHooks = true
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
@@ -269,7 +269,7 @@ func normalizeServer(s string) string {
 func serverURL(s string) (string, error) {
 	server := normalizeServer(s)
 	if u, err := url.Parse(server); err != nil || u.Hostname() == "" {
-		return "", usageError{fmt.Errorf("invalid server %q: give a host, such as slashdocs.example.com", s)}
+		return "", usageError{fmt.Errorf("invalid server %q: give a host, such as bochord.example.com", s)}
 	}
 	return server, nil
 }
@@ -285,7 +285,7 @@ func isLoopbackHost(host string) bool {
 }
 
 // isLocalhostName reports whether host is a name under localhost, such as
-// slashdocs.localhost. RFC 6761 keeps these names for this machine.
+// bochord.localhost. RFC 6761 keeps these names for this machine.
 func isLocalhostName(host string) bool {
 	return strings.HasSuffix(strings.ToLower(host), ".localhost")
 }
@@ -314,7 +314,7 @@ func pkceChallenge(v string) string {
 func openBrowser(u string) { _ = openBrowserErr(u) }
 
 func openBrowserErr(u string) error {
-	if env("SLASHDOCS_NO_BROWSER") != "" {
+	if env("BOCHORD_NO_BROWSER") != "" {
 		return nil
 	}
 	cmds := [][]string{{"open", u}, {"xdg-open", u}, {"rundll32", "url.dll,FileProtocolHandler", u}}
@@ -332,7 +332,7 @@ func openBrowserErr(u string) error {
 
 func parsePrincipal(s string) map[string]any {
 	if strings.HasPrefix(s, "sa:") {
-		// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
+		// nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
 		return map[string]any{"type": "service_account", "id": strings.TrimPrefix(s, "sa:")}
 	}
 	v := strings.TrimPrefix(s, "user:")

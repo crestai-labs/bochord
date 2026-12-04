@@ -18,7 +18,7 @@ test.each([
 test("a block's text is its own, without its inner blocks, code or controls", () => {
   document.body.innerHTML = `<div>Intro <b>bold</b>
     <p>First  line</p><script>var x = 1</script>
-    <ul><li>One</li><li>Two<button class="slashdocs-heading-link">#</button></li></ul>
+    <ul><li>One</li><li>Two<button class="bochord-heading-link">#</button></li></ul>
     <p> </p></div>`;
   // jsdom lays out no blocks: say which elements are inline.
   for (const el of document.querySelectorAll("b,button"))

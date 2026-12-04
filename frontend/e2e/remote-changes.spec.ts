@@ -37,31 +37,31 @@ const SLOW_FOX = "A slow red fox walks around the dog that sleeps.";
 
 test("a small change made elsewhere flashes the list item that changed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Change flash");
-  const document = await slashdocs.createDocument(title, listHTML(title));
+  const document = await bochord.createDocument(title, listHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await expect(doc.locator("#step")).toBeVisible();
 
-  await slashdocs.pushVersion(document.id, listHTML(title, "Write the notes again."));
+  await bochord.pushVersion(document.id, listHTML(title, "Write the notes again."));
   await expect(doc.locator("#step")).toHaveText("Write the notes again.");
-  await expect(doc.locator(".slashdocs-text-flash")).toHaveCount(1);
+  await expect(doc.locator(".bochord-text-flash")).toHaveCount(1);
 });
 
 test("the offer of a large change made elsewhere waits for the reader", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Changed elsewhere");
-  const document = await slashdocs.createDocument(title, listHTML(title));
+  const document = await bochord.createDocument(title, listHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const step = renderedDocument(page).locator("#step");
   await expect(step).toBeVisible();
 
   const long = "Write the notes again, with each decision of the team. ".repeat(30);
-  await slashdocs.pushVersion(document.id, listHTML(title, long));
+  await bochord.pushVersion(document.id, listHTML(title, long));
   // The offer waits at the top of the document, and does not go by itself.
   const offer = page.getByRole("button", { name: "Show the latest", exact: true });
   await expect(offer).toBeVisible();
@@ -79,14 +79,14 @@ test("the offer of a large change made elsewhere waits for the reader", async ({
 
 test("a change made elsewhere flashes the changed item while a pin is open", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Flash with pin");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     listHTML(title, "Write the notes once.", CHART_BELOW),
   );
-  const pin = await slashdocs.createComment(document.id, "Look here", {
+  const pin = await bochord.createComment(document.id, "Look here", {
     point: { target: "chart", x: 0.5, y: 0.5 },
   });
   // The open pin centers itself on a load. Each change goes into the page in
@@ -98,14 +98,14 @@ test("a change made elsewhere flashes the changed item while a pin is open", asy
   await doc.locator("body").evaluate(() => window.scrollTo(0, 37));
 
   for (const step of ["once more", "a 4th time", "a 5th time"]) {
-    await slashdocs.pushVersion(
+    await bochord.pushVersion(
       document.id,
       listHTML(title, `Write the notes ${step}.`, CHART_BELOW),
     );
     await expect(doc.locator("#step")).toHaveText(`Write the notes ${step}.`);
     // Each run of changed words has a flash of its own, on the line of the
     // item.
-    const flash = doc.locator(".slashdocs-text-flash");
+    const flash = doc.locator(".bochord-text-flash");
     await expect(flash).not.toHaveCount(0);
     const [box, words] = await Promise.all([
       flash.first().boundingBox(),
@@ -120,22 +120,22 @@ test("a change made elsewhere flashes the changed item while a pin is open", asy
 
 test("a small change made elsewhere flashes the block that changed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Change flash");
   const html = paragraphsHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await expect(doc.locator("#p12")).toBeVisible();
 
   // The change goes into the page in place: the reader asks for nothing.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html.replace("Paragraph 12.", "Paragraph 12 changed."),
   );
   await expect(doc.locator("#p12")).toContainText("Paragraph 12 changed");
-  const flash = doc.locator(".slashdocs-text-flash");
+  const flash = doc.locator(".bochord-text-flash");
   await expect(flash).toHaveCount(1);
   expect(
     overlaps((await flash.boundingBox())!, (await doc.locator("#p12").boundingBox())!),
@@ -144,13 +144,13 @@ test("a small change made elsewhere flashes the block that changed", async ({
 
 test("the offer of a large change made elsewhere says nothing in a toast, and the placement hint shows", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const title = uniqueName("Offer");
   const html = paragraphsHTML(title, { paragraphs: 4, margin: 12 });
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.pushVersion(
+  const document = await bochord.createDocument(title, html);
+  await bochord.pushVersion(
     document.id,
     html.replace("Paragraph 0.", "Paragraph zero."),
   );
@@ -158,7 +158,7 @@ test("the offer of a large change made elsewhere says nothing in a toast, and th
   await expect(renderedDocument(page).locator("#p0")).toBeVisible();
   // A change of each line that the reader sees does not go into the page in
   // place.
-  await slashdocs.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
+  await bochord.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
   const offer = page.getByRole("button", { name: "Show the latest", exact: true });
   await expect(offer).toBeVisible();
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
@@ -180,11 +180,11 @@ test("the offer of a large change made elsewhere says nothing in a toast, and th
 
 test("Show the latest keeps the place of a reader in the middle of a long document", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Place");
   const html = paragraphsHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await page.goto(`/app/d/${document.id}`);
   const p15 = renderedDocument(page).locator("#p15");
   await p15.evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -196,7 +196,7 @@ test("Show the latest keeps the place of a reader in the middle of a long docume
   const before = await place();
 
   // The push writes each line again, so it waits for the reader.
-  await slashdocs.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
+  await bochord.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
   const offer = page.getByRole("button", { name: "Show the latest", exact: true });
   await expect(offer).toBeVisible();
   const room = (await page.getByRole("status").filter({ has: offer }).boundingBox())!
@@ -216,19 +216,19 @@ test("Show the latest keeps the place of a reader in the middle of a long docume
 for (const fullscreen of [false, true])
   test(`the banner pushes the document down and covers none of its lines${fullscreen ? ", in full screen" : ""}`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const title = uniqueName("Banner room");
     const html = paragraphsHTML(title);
-    const document = await slashdocs.createDocument(title, html);
+    const document = await bochord.createDocument(title, html);
     await page.goto(`/app/d/${document.id}${fullscreen ? "?fullscreen=1" : ""}`);
     // The first line of the view is a line of paragraph 15.
     const p15 = renderedDocument(page).locator("#p15");
     await p15.evaluate((el) => el.scrollIntoView({ block: "start" }));
 
     // The push writes each line again, so it waits for the reader.
-    await slashdocs.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
+    await bochord.pushVersion(document.id, html.replaceAll(QUICK, SLOW_FOX));
     const offer = page.getByRole("button", { name: "Show the latest", exact: true });
     await expect(offer).toBeVisible();
     // The banner slides up into its place as it comes (.enter).
@@ -250,17 +250,17 @@ for (const fullscreen of [false, true])
 
 test("the offer goes by itself when the reader scrolls far from the change that waited", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Away");
   const html = paragraphsHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await expect(doc.locator("#p0")).toBeVisible();
 
   // The push writes the first paragraphs again, which the reader looks at.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html.replace(
       /<p id="p([0-7])">[^<]*<\/p>/g,

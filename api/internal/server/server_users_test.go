@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 func TestSearchUsersFindsEveryoneInTheOrg(t *testing.T) {

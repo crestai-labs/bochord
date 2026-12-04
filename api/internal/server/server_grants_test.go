@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func TestGrantDocumentAccessToServiceAccount(t *testing.T) {
@@ -125,7 +125,7 @@ func TestGrantDocumentAccessRejectsUnknownUserEmail(t *testing.T) {
 	})
 
 	assertStatus(t, rr, http.StatusBadRequest)
-	if !strings.Contains(rr.Body.String(), "No slashdocs user exists") {
+	if !strings.Contains(rr.Body.String(), "No bochord user exists") {
 		t.Fatalf("response = %s", rr.Body.String())
 	}
 }

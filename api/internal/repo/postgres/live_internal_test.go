@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/testdb"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 // A server reads the row of the document, and another server writes an

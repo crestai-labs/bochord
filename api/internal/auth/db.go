@@ -45,7 +45,7 @@ type DBAuthenticator struct {
 }
 
 // DefaultSessionCookieName is the session cookie of a plain-HTTP deployment.
-const DefaultSessionCookieName = "slashdocs_session"
+const DefaultSessionCookieName = "bochord_session"
 
 // HostSessionCookieName is the session cookie of an HTTPS deployment. The
 // browser takes a __Host- cookie only from the host itself, over HTTPS, with

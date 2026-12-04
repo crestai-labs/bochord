@@ -7,11 +7,11 @@ import (
 	"io"
 	"text/tabwriter"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
 )
 
-const usersUsage = `usage: slashdocs-server users <command>
+const usersUsage = `usage: bochord-server users <command>
 
   list                    list users: email, id, status
   disable <email>         disable the user and revoke their sessions and tokens

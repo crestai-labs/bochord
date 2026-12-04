@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/razorpay/slashdocs/internal/render"
+	"github.com/crestai-labs/bochord/internal/render"
 )
 
 // ErrUnsafeRenderOrigin marks the one render-origin validation failure that
@@ -19,25 +19,25 @@ var ErrUnsafeRenderOrigin = errors.New("app and render origins are not isolated 
 // host-scoped cookies, so rendering it on the app host lets a
 // malicious document script against the app itself (session cookies, API
 // calls). Startup code may downgrade this error to a loud warning when
-// SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN=true opts into the risk (dev/demo only).
+// BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN=true opts into the risk (dev/demo only).
 func ValidateRenderOrigin(appOrigin, renderOrigin string) error {
 	if strings.Contains(renderOrigin, "*") {
 		if err := CheckRenderOriginIsolation(renderOrigin); err != nil {
 			return err
 		}
 		if appHostMatchesRenderOrigin(appOrigin, renderOrigin) {
-			return fmt.Errorf("SLASHDOCS_RENDER_ORIGIN (%q) covers the hostname of SLASHDOCS_APP_ORIGIN (%q): serve the app from a hostname outside the wildcard", renderOrigin, appOrigin)
+			return fmt.Errorf("BOCHORD_RENDER_ORIGIN (%q) covers the hostname of BOCHORD_APP_ORIGIN (%q): serve the app from a hostname outside the wildcard", renderOrigin, appOrigin)
 		}
 		// The rest checks one hostname that the wildcard covers.
 		renderOrigin = ExpandRenderOrigin(renderOrigin, "d-example")
 	}
 	appCanonical, appOK := canonicalHTTPOrigin(appOrigin)
 	if !appOK {
-		return fmt.Errorf("SLASHDOCS_APP_ORIGIN (%q) is not a valid HTTP origin", appOrigin)
+		return fmt.Errorf("BOCHORD_APP_ORIGIN (%q) is not a valid HTTP origin", appOrigin)
 	}
 	renderCanonical, renderOK := canonicalHTTPOrigin(renderOrigin)
 	if !renderOK {
-		return fmt.Errorf("SLASHDOCS_RENDER_ORIGIN (%q) is not a valid HTTP origin", renderOrigin)
+		return fmt.Errorf("BOCHORD_RENDER_ORIGIN (%q) is not a valid HTTP origin", renderOrigin)
 	}
 	appURL, _ := url.Parse(appCanonical)
 	renderURL, _ := url.Parse(renderCanonical)
@@ -46,7 +46,7 @@ func ValidateRenderOrigin(appOrigin, renderOrigin string) error {
 	if appHostname != renderHostname {
 		return nil
 	}
-	return fmt.Errorf("%w: SLASHDOCS_RENDER_ORIGIN (%q) must use a different hostname from SLASHDOCS_APP_ORIGIN: the server routes renders by Host, so a scheme or port difference alone cannot isolate untrusted document HTML. Serve renders from a separate hostname, or set SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN=true to accept this risk in non-production setups", ErrUnsafeRenderOrigin, renderOrigin)
+	return fmt.Errorf("%w: BOCHORD_RENDER_ORIGIN (%q) must use a different hostname from BOCHORD_APP_ORIGIN: the server routes renders by Host, so a scheme or port difference alone cannot isolate untrusted document HTML. Serve renders from a separate hostname, or set BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN=true to accept this risk in non-production setups", ErrUnsafeRenderOrigin, renderOrigin)
 }
 
 // BuildBridgeSourceHash is the bridge source fingerprint, linked at build
@@ -63,7 +63,7 @@ func ValidateEmbeddedBridge() error {
 }
 
 func printableHTML(userHTML []byte) []byte {
-	const printBootstrap = `<style id="slashdocs-print-style">[data-slashdocs-comment-id],.slashdocs-comment-highlight{background:transparent!important;box-shadow:none!important}@media print{html,body{overflow:visible!important;height:auto!important}}</style><script id="slashdocs-print-bootstrap">addEventListener("load",function(){setTimeout(function(){window.print()},150)},{once:true});</script>`
+	const printBootstrap = `<style id="bochord-print-style">[data-bochord-comment-id],.bochord-comment-highlight{background:transparent!important;box-shadow:none!important}@media print{html,body{overflow:visible!important;height:auto!important}}</style><script id="bochord-print-bootstrap">addEventListener("load",function(){setTimeout(function(){window.print()},150)},{once:true});</script>`
 	s := string(userHTML)
 	lower := strings.ToLower(s)
 	if idx := strings.LastIndex(lower, "</body>"); idx >= 0 {

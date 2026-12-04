@@ -349,8 +349,8 @@ export function ShareSheet({
     !userSearch.isFetching &&
     userSuggestions.length === 0;
   const hint = noAccount
-    ? "No slashdocs user matches. They need to sign in once before you can share with them."
-    : "Search existing slashdocs users by email, or add a bot by its address.";
+    ? "No bochord user matches. They need to sign in once before you can share with them."
+    : "Search existing bochord users by email, or add a bot by its address.";
 
   return (
     <SheetContent

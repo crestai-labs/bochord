@@ -16,7 +16,7 @@ const fromApp = (data: object) =>
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "requestAnimationFrame"] });
-  document.body.innerHTML = '<iframe id="slashdocs-doc"></iframe>';
+  document.body.innerHTML = '<iframe id="bochord-doc"></iframe>';
   frame = document.querySelector("iframe")!;
   await import("../bridge/bridge.ts");
 });
@@ -38,7 +38,7 @@ test("a user operation sends its draft in the same task, with no timer", async (
     d.documentElement,
   );
   Object.defineProperty(frame, "srcdoc", { value: tagged });
-  fromApp({ type: "slashdocs:text-editing", on: true });
+  fromApp({ type: "bochord:text-editing", on: true });
 
   // Enter in the middle of the paragraph.
   d.getSelection()!.collapse(d.querySelector("p")!.firstChild, 5);
@@ -57,7 +57,7 @@ test("a user operation sends its draft in the same task, with no timer", async (
   // timer runs in this test.
   expect(posted).toEqual([]);
   await Promise.resolve();
-  expect(posted[0]).toMatchObject({ type: "slashdocs:text-draft", edits: 1 });
+  expect(posted[0]).toMatchObject({ type: "bochord:text-draft", edits: 1 });
   expect(posted[0].regions).toHaveLength(1);
 });
 
@@ -66,31 +66,31 @@ test("a patch paints the highlights again only when it took one off", () => {
   // jsdom has no layout: new text has no lines.
   const view = frame.contentWindow as Window & typeof globalThis;
   Object.assign(view.Range.prototype, { getClientRects: () => [] });
-  const first = Number(d.querySelector("p")!.getAttribute("data-slashdocs-source"));
+  const first = Number(d.querySelector("p")!.getAttribute("data-bochord-source"));
   const patch = (html: string) => {
     posted = [];
     fromApp({
-      type: "slashdocs:text-patch",
+      type: "bochord:text-patch",
       requestId: "r",
       edits: 1,
       patches: [{ in: first, after: null, before: null, html }],
     });
-    expect(posted.at(-1)).toMatchObject({ type: "slashdocs:text-patched", ok: true });
+    expect(posted.at(-1)).toMatchObject({ type: "bochord:text-patched", ok: true });
     return posted.map(({ type }) => type);
   };
   // The comment is on the second paragraph, and the patch is in the first.
   // The paint waits for the take of the operation before.
-  fromApp({ type: "slashdocs:paint", comments: [{ id: "c1", quote: "world" }] });
-  expect(d.querySelector("mark.slashdocs-mark")).toBeNull();
-  fromApp({ type: "slashdocs:text-collect", requestId: "t" });
-  const mark = d.querySelector("mark.slashdocs-mark");
+  fromApp({ type: "bochord:paint", comments: [{ id: "c1", quote: "world" }] });
+  expect(d.querySelector("mark.bochord-mark")).toBeNull();
+  fromApp({ type: "bochord:text-collect", requestId: "t" });
+  const mark = d.querySelector("mark.bochord-mark");
   expect(mark).toHaveTextContent("world");
-  expect(patch("Hello there")).toEqual(["slashdocs:text-patched"]);
-  expect(d.querySelector("mark.slashdocs-mark")).toBe(mark);
+  expect(patch("Hello there")).toEqual(["bochord:text-patched"]);
+  expect(d.querySelector("mark.bochord-mark")).toBe(mark);
 
-  fromApp({ type: "slashdocs:paint", comments: [{ id: "c2", quote: "Hello" }] });
-  expect(patch("Hello, all")).toContain("slashdocs:paint-result");
-  expect(d.querySelector("mark.slashdocs-mark")).toHaveTextContent("Hello");
+  fromApp({ type: "bochord:paint", comments: [{ id: "c2", quote: "Hello" }] });
+  expect(patch("Hello, all")).toContain("bochord:paint-result");
+  expect(d.querySelector("mark.bochord-mark")).toHaveTextContent("Hello");
 });
 
 test("a patch of a script string changes each place where a script shows it, or does not fit", () => {
@@ -105,7 +105,7 @@ test("a patch of a script string changes each place where a script shows it, or 
   const patch = (places: number) => {
     posted = [];
     fromApp({
-      type: "slashdocs:text-patch",
+      type: "bochord:text-patch",
       requestId: "r",
       edits: 1,
       patches: [{ script: 0, html: "", from: made.textContent, to: "Set", places }],
@@ -113,8 +113,8 @@ test("a patch of a script string changes each place where a script shows it, or 
     });
     return posted.at(-1);
   };
-  expect(patch(1)).toMatchObject({ type: "slashdocs:text-patched", ok: true });
+  expect(patch(1)).toMatchObject({ type: "bochord:text-patched", ok: true });
   expect([made.textContent, own.textContent]).toEqual(["Set", "Ready"]);
   // The app counted another number of places: the frame loads again.
-  expect(patch(2)).toMatchObject({ type: "slashdocs:text-patched", ok: false });
+  expect(patch(2)).toMatchObject({ type: "bochord:text-patched", ok: false });
 });

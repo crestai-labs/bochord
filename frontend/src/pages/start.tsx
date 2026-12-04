@@ -27,7 +27,7 @@ import {
 export function StartPage() {
   useTitle("Get started");
   const { state, setStep, skip, reset } = useOnboarding();
-  const loginCmd = `slashdocs auth login ${publicURL()}`;
+  const loginCmd = `bochord auth login ${publicURL()}`;
   const { done, total } = onboardingProgress(state);
   const nav = useNavigate();
 
@@ -61,13 +61,13 @@ export function StartPage() {
           className="enter mt-2 text-[32px] font-normal leading-tight tracking-[-0.02em] md:text-[40px]"
           style={beat(1)}
         >
-          Get your agent publishing to slashdocs
+          Get your agent publishing to bochord
         </h1>
         <p
           className="enter mx-auto mt-3 max-w-xl text-sm text-[var(--color-fg-muted)]"
           style={beat(2)}
         >
-          slashdocs is meant to be driven by your AI agent — Claude Code, Codex, Cursor,
+          bochord is meant to be driven by your AI agent — Claude Code, Codex, Cursor,
           Pi, OpenCode, Aider, or anything else. These steps wire it up. People then
           comment on what it publishes, and editors fix the words in place: they press
           E, or pick Edit in the document bar, and type.
@@ -82,7 +82,7 @@ export function StartPage() {
           <div className="flex-1">
             <div className="font-heading font-medium">You're all set.</div>
             <div className="text-sm text-[var(--color-fg-muted)]">
-              Ask your agent to publish something to slashdocs. It'll show up here.
+              Ask your agent to publish something to bochord. It'll show up here.
             </div>
           </div>
           <Button asChild size="sm">
@@ -114,7 +114,7 @@ export function StartPage() {
             <Step n={1} title="Install the CLI" stepKey="cli_installed" {...step}>
               <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
                 One-time, on the machine where your agent runs. This installs the
-                slashdocs CLI.
+                bochord CLI.
               </p>
               <CodeBlock>{`curl -fsSL ${publicURL()}/install.sh | sh`}</CodeBlock>
               <p className="mt-3 text-xs text-[var(--color-fg-muted)]">
@@ -261,14 +261,14 @@ These are ideas, not a checklist. Use your creative liberty and add your own tou
 
 `;
 
-const PUBLISH = `Run "slashdocs guidelines" first and follow it. Then publish the explainer with the slashdocs CLI and give me the document URL.`;
+const PUBLISH = `Run "bochord guidelines" first and follow it. Then publish the explainer with the bochord CLI and give me the document URL.`;
 
 function TryItOut() {
   return (
     <div>
       <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
         Copy this prompt into your agent. It writes an illustrated explainer and
-        publishes it to slashdocs.
+        publishes it to bochord.
       </p>
       <CodeBlock wrap>{TRY_IT_PROMPT + PUBLISH}</CodeBlock>
     </div>

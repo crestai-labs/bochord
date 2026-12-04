@@ -11,15 +11,15 @@ import {
 import { fileURLToPath } from "node:url";
 
 export const APP_ORIGIN = new URL(
-  process.env.SLASHDOCS_E2E_BASE_URL ?? "http://localhost:8080",
+  process.env.BOCHORD_E2E_BASE_URL ?? "http://localhost:8080",
 ).origin;
 export const RENDER_ORIGIN =
-  process.env.SLASHDOCS_E2E_RENDER_ORIGIN ?? "http://127.0.0.1:8080";
+  process.env.BOCHORD_E2E_RENDER_ORIGIN ?? "http://127.0.0.1:8080";
 export const AUTH_STATE_PATH = fileURLToPath(
   new URL("./.auth/user.json", import.meta.url),
 );
 
-const DEX_ORIGIN = process.env.SLASHDOCS_E2E_DEX_ORIGIN ?? "http://localhost:5556";
+const DEX_ORIGIN = process.env.BOCHORD_E2E_DEX_ORIGIN ?? "http://localhost:5556";
 const ONBOARDING_STATE = {
   status: "skipped",
   steps: {
@@ -33,8 +33,8 @@ async function installAppStorage(page: Page) {
   await page.addInitScript(
     ({ appOrigin, onboarding }) => {
       if (window.location.origin !== appOrigin) return;
-      window.localStorage.setItem("slashdocs.onboarding", JSON.stringify(onboarding));
-      window.localStorage.setItem("slashdocs:view-mode", JSON.stringify("list"));
+      window.localStorage.setItem("bochord.onboarding", JSON.stringify(onboarding));
+      window.localStorage.setItem("bochord:view-mode", JSON.stringify("list"));
     },
     { appOrigin: APP_ORIGIN, onboarding: ONBOARDING_STATE },
   );
@@ -48,7 +48,7 @@ export function bridge(page: Page): FrameLocator {
 
 // renderedDocument is the document itself, in the bridge.
 export function renderedDocument(page: Page): FrameLocator {
-  return bridge(page).frameLocator("iframe#slashdocs-doc");
+  return bridge(page).frameLocator("iframe#bochord-doc");
 }
 
 // startEditing turns on Edit mode with Edit in the document bar, as each
@@ -184,9 +184,7 @@ export async function reviewerOn(browser: Browser, path: string): Promise<Page> 
 export async function loginThroughDex(page: Page) {
   await installAppStorage(page);
   await page.goto("/login?next=%2Fapp%2Fdocuments");
-  await expect(
-    page.getByRole("heading", { name: "Sign in to slashdocs" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to bochord" })).toBeVisible();
 
   await continueWithDex(page);
 
@@ -194,7 +192,7 @@ export async function loginThroughDex(page: Page) {
   await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
 }
 
-// continueWithDex signs in as a Dex dev user from the slashdocs login page:
+// continueWithDex signs in as a Dex dev user from the bochord login page:
 // the admin, or another user of dev/dex-config.yaml.
 export async function continueWithDex(page: Page, email = "admin@example.com") {
   await page.getByRole("link", { name: "Continue with Dex" }).click();
@@ -240,7 +238,7 @@ async function expectCleanupResponse(response: APIResponse, operation: string) {
   );
 }
 
-export class SlashdocsAPI {
+export class BochordAPI {
   private readonly documentIDs = new Set<string>();
   private readonly folderIDs = new Set<string>();
 
@@ -413,11 +411,11 @@ export class SlashdocsAPI {
   }
 }
 
-export const test = base.extend<{ slashdocs: SlashdocsAPI }>({
-  slashdocs: async ({ page }, use) => {
-    const slashdocs = new SlashdocsAPI(page.request);
-    await use(slashdocs);
-    await slashdocs.cleanup();
+export const test = base.extend<{ bochord: BochordAPI }>({
+  bochord: async ({ page }, use) => {
+    const bochord = new BochordAPI(page.request);
+    await use(bochord);
+    await bochord.cleanup();
   },
 });
 

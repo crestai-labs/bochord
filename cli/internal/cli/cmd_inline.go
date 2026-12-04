@@ -18,7 +18,7 @@ func inlineCmd(out io.Writer) *cobra.Command {
 		Use:   "inline <file.html>",
 		Short: "Put the local stylesheets, images and scripts of an HTML file into the file",
 		Long: `Put the local stylesheets, images and scripts of an HTML file into the file,
-so that it can be a slashdocs document. A document is one HTML file, and by
+so that it can be a bochord document. A document is one HTML file, and by
 default a server renders it without its scripts and without loads from hosts
 that the server does not allow.
 
@@ -30,7 +30,7 @@ The fragment of a link (#s8) is kept.
 Warnings go to stderr: URLs on other hosts that the file still loads, local
 files left as they were, and scripts, which run only when the operator allowed
 them for the document.`,
-		Example: "  slashdocs inline report/index.html -o /tmp/index.html\n  slashdocs docs push doc_… /tmp/index.html",
+		Example: "  bochord inline report/index.html -o /tmp/index.html\n  bochord docs push doc_… /tmp/index.html",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			src, err := os.ReadFile(args[0])

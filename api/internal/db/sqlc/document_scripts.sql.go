@@ -14,7 +14,7 @@ const getDocumentScriptsAllowed = `-- name: GetDocumentScriptsAllowed :one
 SELECT scripts_allowed FROM documents WHERE id = $1
 `
 
-// Whether the scripts of a document may run (slashdocs-server docs ...).
+// Whether the scripts of a document may run (bochord-server docs ...).
 func (q *Queries) GetDocumentScriptsAllowed(ctx context.Context, id string) (bool, error) {
 	row := q.db.QueryRow(ctx, getDocumentScriptsAllowed, id)
 	var scripts_allowed bool

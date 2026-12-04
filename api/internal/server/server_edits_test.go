@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 const editFixtureHTML = "<html><body>\n  <p>Cache TTL of 10 minutes.</p>\n  <p>Retry  twice.</p>\n</body></html>"

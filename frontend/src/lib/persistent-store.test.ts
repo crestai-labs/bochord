@@ -5,7 +5,7 @@ import { createPersistentStore, useUnsavedWords } from "./persistent-store";
 afterEach(() => vi.restoreAllMocks());
 
 it("keeps a value in this tab when storage is full, and does not throw", () => {
-  const store = createPersistentStore<string[]>("slashdocs.test-full", []);
+  const store = createPersistentStore<string[]>("bochord.test-full", []);
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("full", "QuotaExceededError");
   });
@@ -15,7 +15,7 @@ it("keeps a value in this tab when storage is full, and does not throw", () => {
 
 it("tells which words only this tab holds while storage refuses them", () => {
   const store = createPersistentStore<string[]>(
-    "slashdocs.test-words",
+    "bochord.test-words",
     [],
     undefined,
     (value) => value,

@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/notifications"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/notifications"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // documentHeadTemplate replaces the generic <title> of the web app shell on
 // a document page. html/template escapes each value for its context.
-var documentHeadTemplate = template.Must(template.New("document head").Parse(`<title>{{.Title}} · slashdocs</title>
+var documentHeadTemplate = template.Must(template.New("document head").Parse(`<title>{{.Title}} · bochord</title>
     <meta name="description" content="{{.Description}}" />
-    <meta property="og:site_name" content="slashdocs" />
+    <meta property="og:site_name" content="bochord" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="{{.Title}}" />
     <meta property="og:description" content="{{.Description}}" />

@@ -1,6 +1,6 @@
-# Self-hosting slashdocs
+# Self-hosting bochord
 
-`slashdocs` ships as a single Go binary that embeds the web UI. You provide
+`bochord` ships as a single Go binary that embeds the web UI. You provide
 Postgres, S3-compatible blob storage, and an OpenID Connect identity
 provider (Google, Okta, Entra ID, Keycloak, Dex, ...).
 
@@ -23,16 +23,16 @@ the binary understands.
 Use **separate app and render origins**:
 
 ```text
-SLASHDOCS_APP_ORIGIN=https://slashdocs.example.com
-SLASHDOCS_RENDER_ORIGIN=https://*.render.slashdocs.example.com
+BOCHORD_APP_ORIGIN=https://bochord.example.com
+BOCHORD_RENDER_ORIGIN=https://*.render.bochord.example.com
 ```
 
 The `*` gives each document a hostname of its own: the document `doc_abc`
-renders on `https://d-abc.render.slashdocs.example.com`, and on no other
+renders on `https://d-abc.render.bochord.example.com`, and on no other
 hostname. The browser's same-origin policy then keeps documents apart. A
 document cannot read another document that its reader can open, and documents
 share no `localStorage`. This needs a wildcard DNS record and a wildcard TLS
-certificate for `*.render.slashdocs.example.com`. The `*` must be the whole
+certificate for `*.render.bochord.example.com`. The `*` must be the whole
 first label, and the app hostname must be outside the wildcard.
 
 A render origin with no `*` is one origin for all documents. The server
@@ -44,37 +44,37 @@ it on a different hostname isolates untrusted user-supplied HTML from your
 authenticated application origin. A scheme or port difference is insufficient
 because cookies are host-scoped. The server refuses to start when the two
 hostnames match; local or throwaway setups can override this with
-`SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN=true`, accepting that uploaded documents
+`BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN=true`, accepting that uploaded documents
 can then script against the app origin.
 
 By default a document can load resources from, and connect to, any host. To
 keep documents from sending their contents elsewhere, set
-`SLASHDOCS_RENDER_ALLOWED_HOSTS` to a comma-separated list of hostnames (for
+`BOCHORD_RENDER_ALLOWED_HOSTS` to a comma-separated list of hostnames (for
 example `fonts.googleapis.com,fonts.gstatic.com,cdn.jsdelivr.net`). Documents
 can then still use inline scripts and styles and `data:`/`blob:` URLs, but
 scripts, styles, fonts, images, media, frames, workers and `fetch`/WebSocket
 connections are limited to those hosts and the render origin, and forms cannot
 be submitted anywhere. Links still open normally.
 
-By default a document renders without its scripts (`SLASHDOCS_RENDER_SCRIPTS`,
-default `per-document`): only the scripts of slashdocs itself run in the render
+By default a document renders without its scripts (`BOCHORD_RENDER_SCRIPTS`,
+default `per-document`): only the scripts of bochord itself run in the render
 frame. The document's own scripts, event handler attributes and `javascript:`
 links do nothing, and the document cannot connect, submit a form or load a
 frame. Its inline styles work, and it can load styles, fonts, images and media
-from `data:` URLs and from the hosts of `SLASHDOCS_RENDER_ALLOWED_HOSTS`.
+from `data:` URLs and from the hosts of `BOCHORD_RENDER_ALLOWED_HOSTS`.
 Comments work as before. A document whose reader needs its scripts (a chart
 with a hover, a tab switch) gets them when the operator allows it:
 
 ```bash
-slashdocs-server docs scripts                # documents whose scripts may run
-slashdocs-server docs allow-scripts doc_abc
-slashdocs-server docs deny-scripts doc_abc
+bochord-server docs scripts                # documents whose scripts may run
+bochord-server docs allow-scripts doc_abc
+bochord-server docs deny-scripts doc_abc
 ```
 
 The `docs` commands connect to `DATABASE_URL` directly, like the `users`
 commands below. An allowed document renders under the rules of the paragraph
-above this one. `SLASHDOCS_RENDER_SCRIPTS=allow` runs the scripts of every
-document. The document KV API (`window.slashdocs`) and editing of
+above this one. `BOCHORD_RENDER_SCRIPTS=allow` runs the scripts of every
+document. The document KV API (`window.bochord`) and editing of
 text that a script draws need the scripts of the document.
 
 Direct visits to frontend pages on the render hostname redirect to the app
@@ -84,22 +84,22 @@ on the render hostname.
 The app's own pages refuse to be framed (`X-Frame-Options: DENY`,
 `frame-ancestors 'none'`) and set `Cross-Origin-Opener-Policy: same-origin`,
 so a document cannot reach into the app through a frame or a window. Over
-HTTPS the session cookie is `__Host-slashdocs_session`: a page on another
+HTTPS the session cookie is `__Host-bochord_session`: a page on another
 subdomain cannot plant it.
 
 ## Configure sign-in
 
-slashdocs authenticates humans through OpenID Connect. Pick one provider:
+bochord authenticates humans through OpenID Connect. Pick one provider:
 
 - **Google** — set the classic `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET` pair (walkthrough below).
-- **Any other OIDC provider** — set `SLASHDOCS_OIDC_ISSUER_URL`,
-  `SLASHDOCS_OIDC_CLIENT_ID`, and `SLASHDOCS_OIDC_CLIENT_SECRET`
+- **Any other OIDC provider** — set `BOCHORD_OIDC_ISSUER_URL`,
+  `BOCHORD_OIDC_CLIENT_ID`, and `BOCHORD_OIDC_CLIENT_SECRET`
   (see [Generic OIDC providers](#generic-oidc-providers)).
 
 Set exactly one of the two; the server refuses to start with both.
 
-slashdocs does not connect to LDAP directly. To sign in with an LDAP or Active
+bochord does not connect to LDAP directly. To sign in with an LDAP or Active
 Directory account, use an OIDC provider with an LDAP connector, such as Dex
 ([LDAP connector](https://dexidp.io/docs/connectors/ldap/)) or Keycloak (user
 federation), and configure it as a generic OIDC provider.
@@ -108,7 +108,7 @@ federation), and configure it as a generic OIDC provider.
 
 1. **Pick or create a project.** Go to
    [console.cloud.google.com](https://console.cloud.google.com/), open the
-   project picker (top bar), and create a project (e.g. `slashdocs`) or select an
+   project picker (top bar), and create a project (e.g. `bochord`) or select an
    existing one. Everything below lives inside this project.
 2. **Configure the OAuth consent screen** (APIs & Services → OAuth consent
    screen). Choose the user type:
@@ -120,17 +120,17 @@ federation), and configure it as a generic OIDC provider.
      in; click **Publish app** to open it to everyone.
 
    Fill in the app name, support email, and developer contact. You do **not**
-   need any sensitive/restricted scopes — slashdocs only reads basic profile and
+   need any sensitive/restricted scopes — bochord only reads basic profile and
    email, which are covered by the default non-sensitive scopes.
 
 3. **Create the OAuth client** (APIs & Services → Credentials → Create
    credentials → OAuth client ID). Application type: **Web application**. Give
-   it a name (e.g. `slashdocs web`).
+   it a name (e.g. `bochord web`).
 4. **Add the authorized redirect URI** — this must exactly match your
    deployment's origin plus `/v1/auth/google/callback`:
 
    ```text
-   https://slashdocs.example.com/v1/auth/google/callback
+   https://bochord.example.com/v1/auth/google/callback
    ```
 
    For local testing also add:
@@ -140,15 +140,15 @@ federation), and configure it as a generic OIDC provider.
    ```
 
    You can list multiple redirect URIs on one client (e.g. prod + local). The
-   host must match `SLASHDOCS_APP_ORIGIN` exactly — scheme, host, and no trailing
-   slash. (No "Authorized JavaScript origins" are required; slashdocs uses the
+   host must match `BOCHORD_APP_ORIGIN` exactly — scheme, host, and no trailing
+   slash. (No "Authorized JavaScript origins" are required; bochord uses the
    server-side redirect flow.)
 
 5. **Copy the credentials.** After creating the client, copy the **Client ID**
    and **Client secret** into `GOOGLE_OAUTH_CLIENT_ID` and
    `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store).
 
-> With a single org domain, slashdocs automatically adds
+> With a single org domain, bochord automatically adds
 > Google's `hd=<domain>` parameter to the sign-in URL so the account picker is
 > pre-filtered to your Workspace domain. The email-domain check after login
 > remains the actual gate.
@@ -161,17 +161,17 @@ Keycloak, and Dex are all known-good. Create a confidential **web**
 application at your IdP with the redirect URI:
 
 ```text
-https://slashdocs.example.com/v1/auth/oidc/callback
+https://bochord.example.com/v1/auth/oidc/callback
 ```
 
 then configure:
 
 ```text
-SLASHDOCS_OIDC_ISSUER_URL=https://sso.example.com
-SLASHDOCS_OIDC_CLIENT_ID=slashdocs
-SLASHDOCS_OIDC_CLIENT_SECRET=...
+BOCHORD_OIDC_ISSUER_URL=https://sso.example.com
+BOCHORD_OIDC_CLIENT_ID=bochord
+BOCHORD_OIDC_CLIENT_SECRET=...
 # Optional label for the login button ("Continue with <name>"; default "SSO").
-SLASHDOCS_OIDC_PROVIDER_NAME=Okta
+BOCHORD_OIDC_PROVIDER_NAME=Okta
 ```
 
 The server discovers the provider's endpoints from the issuer at startup,
@@ -187,15 +187,15 @@ the **Manifest**.
 
 If the server reaches the IdP at a different URL than browsers do (common with
 docker-compose, where the browser sees `http://localhost:5556` but containers
-must dial `http://dex:5556`), set `SLASHDOCS_OIDC_INTERNAL_ISSUER_URL` to the
+must dial `http://dex:5556`), set `BOCHORD_OIDC_INTERNAL_ISSUER_URL` to the
 server-side URL. Discovery, token exchange, and JWKS fetches then use the
 internal URL while ID tokens are still validated against the public
-`SLASHDOCS_OIDC_ISSUER_URL`.
+`BOCHORD_OIDC_ISSUER_URL`.
 
 Each user's identity key in `users.google_sub` comes from the exact issuer
-URL and the token `sub`. If you change `SLASHDOCS_OIDC_ISSUER_URL` (a new
+URL and the token `sub`. If you change `BOCHORD_OIDC_ISSUER_URL` (a new
 host, port, scheme, or trailing slash, or a backup restored into another
-deployment), add the earlier issuer URL to `SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS`.
+deployment), add the earlier issuer URL to `BOCHORD_OIDC_PREVIOUS_ISSUER_URLS`.
 The next sign-in of each user then moves their existing account to the new
 key when the verified email and the token `sub` are the same. The server logs
 `relinked user to a new oidc identity` with the old and new keys.
@@ -220,9 +220,9 @@ issuer: http://localhost:5556
 storage: { type: memory }
 web: { http: 0.0.0.0:5556 }
 staticClients:
-  - id: slashdocs
+  - id: bochord
     secret: dex-client-secret
-    name: slashdocs
+    name: bochord
     redirectURIs:
       - http://localhost:8080/v1/auth/oidc/callback
 enablePasswordDB: true
@@ -234,37 +234,37 @@ staticPasswords:
     userID: 08a8684b-db88-4b73-90a9-3cd1661f5466
 ```
 
-with the matching slashdocs settings:
+with the matching bochord settings:
 
 ```text
-SLASHDOCS_OIDC_ISSUER_URL=http://localhost:5556
-SLASHDOCS_OIDC_INTERNAL_ISSUER_URL=http://dex:5556   # only when slashdocs runs in the same compose network
-SLASHDOCS_OIDC_CLIENT_ID=slashdocs
-SLASHDOCS_OIDC_CLIENT_SECRET=dex-client-secret
-SLASHDOCS_OIDC_PROVIDER_NAME=Dex
+BOCHORD_OIDC_ISSUER_URL=http://localhost:5556
+BOCHORD_OIDC_INTERNAL_ISSUER_URL=http://dex:5556   # only when bochord runs in the same compose network
+BOCHORD_OIDC_CLIENT_ID=bochord
+BOCHORD_OIDC_CLIENT_SECRET=dex-client-secret
+BOCHORD_OIDC_PROVIDER_NAME=Dex
 ```
 
 ### The org and its login gate
 
-Login is gated to your organization's domains (`SLASHDOCS_ORG_DOMAINS`, a
+Login is gated to your organization's domains (`BOCHORD_ORG_DOMAINS`, a
 comma-separated list that supports multiple domains for acquisitions). The
 server does not start without it. Sharing with "everyone" means _anyone in the
 org_, because only org members can authenticate, and every reader must sign
-in. Set `SLASHDOCS_ORG_NAME` to label the org in the UI (e.g. "Anyone in
+in. Set `BOCHORD_ORG_NAME` to label the org in the UI (e.g. "Anyone in
 Acme"). People search finds every user who has signed in.
 
 > With Google, set the OAuth consent screen to **Internal** so Google itself
 > restricts sign-in to your Workspace organization, and set
-> `SLASHDOCS_ORG_DOMAINS` to the same email domain(s). The two together ensure
+> `BOCHORD_ORG_DOMAINS` to the same email domain(s). The two together ensure
 > only org members can authenticate.
 
 ```text
-SLASHDOCS_ORG_DOMAINS=acme.com,acme-labs.io
-SLASHDOCS_ORG_NAME=Acme
+BOCHORD_ORG_DOMAINS=acme.com,acme-labs.io
+BOCHORD_ORG_NAME=Acme
 ```
 
 You can also set a server-wide sharing default applied to every
-created document (`SLASHDOCS_DEFAULT_DOC_PERMISSION`: `viewer`, `commenter`,
+created document (`BOCHORD_DEFAULT_DOC_PERMISSION`: `viewer`, `commenter`,
 `editor`, or `private`, the default). Users can set a different preference on the CLI by
 setting the same env variable on their system while using the CLI.
 
@@ -308,10 +308,10 @@ file, so its credentials stay out of commits:
 
 ```yaml
 services:
-  slashdocs:
+  bochord:
     environment:
-      DATABASE_URL: postgres://slashdocs:...@db.example.com:5432/slashdocs?sslmode=require
-      BLOB_BUCKET: slashdocs-documents
+      DATABASE_URL: postgres://bochord:...@db.example.com:5432/bochord?sslmode=require
+      BLOB_BUCKET: bochord-documents
       BLOB_REGION: us-east-1
       BLOB_ENDPOINT: "" # empty for AWS S3, else the MinIO or R2 URL
       BLOB_FORCE_PATH_STYLE: "false" # "true" for most non-AWS storage
@@ -323,8 +323,8 @@ services:
 ```
 
 Then run
-`docker compose -f docker-compose.yml -f docker-compose.external.yml up slashdocs`.
-Compose starts only slashdocs and Dex, not the bundled Postgres and versitygw.
+`docker compose -f docker-compose.yml -f docker-compose.external.yml up bochord`.
+Compose starts only bochord and Dex, not the bundled Postgres and versitygw.
 Other `docker compose` commands, such as `make e2e`, do not read this file.
 For production, also replace Dex and the dev secrets, or use [Docker](#docker).
 
@@ -336,62 +336,62 @@ pulling does not.
 
 ```bash
 # Build locally
-docker build -t slashdocs:local .
+docker build -t bochord:local .
 
 # Docker Hub (published for every tagged release, linux/amd64 and linux/arm64)
-docker pull razorpay/slashdocs:latest
+docker pull crestai-labs/bochord:latest
 ```
 
-Pin an exact version (`razorpay/slashdocs:0.1.0`) or digest in production
+Pin an exact version (`crestai-labs/bochord:0.1.0`) or digest in production
 rather than `:latest`. Available versions are listed on the
-[releases page](https://github.com/razorpay/slashdocs/releases).
+[releases page](https://github.com/crestai-labs/bochord/releases).
 
 Run it, pointing at your Postgres and S3-compatible storage. Copy
 [`.env.example`](../.env.example) to `.env`, fill it in, and pass it through:
 
 ```bash
 docker run --rm -p 8080:8080 --env-file .env \
-  razorpay/slashdocs:latest
+  crestai-labs/bochord:latest
 ```
 
 Open <http://localhost:8080>. See `.env.example` for every variable; the
 reference tables below document them too.
 
-For production, sit slashdocs behind a TLS-terminating reverse proxy (nginx,
-Caddy, Cloudflare, ALB, etc.) and set `SLASHDOCS_APP_ORIGIN` / `SLASHDOCS_RENDER_ORIGIN` to
+For production, sit bochord behind a TLS-terminating reverse proxy (nginx,
+Caddy, Cloudflare, ALB, etc.) and set `BOCHORD_APP_ORIGIN` / `BOCHORD_RENDER_ORIGIN` to
 the public HTTPS URLs.
 
 ## Bare metal / systemd
 
 ```bash
-git clone https://github.com/razorpay/slashdocs.git
-cd slashdocs
-make build              # produces bin/slashdocs-server and bin/slashdocs
+git clone https://github.com/crestai-labs/bochord.git
+cd bochord
+make build              # produces bin/bochord-server and bin/bochord
 
 # Place the binary and create an env file
-sudo install -m 0755 bin/slashdocs-server /usr/local/bin/slashdocs-server
-sudo install -m 0640 -o root -g root /dev/stdin /etc/slashdocs/env <<'EOF'
+sudo install -m 0755 bin/bochord-server /usr/local/bin/bochord-server
+sudo install -m 0640 -o root -g root /dev/stdin /etc/bochord/env <<'EOF'
 # nosemgrep: generic_postgres_string
-DATABASE_URL=postgres://slashdocs:pass@localhost:5432/slashdocs?sslmode=disable
-BLOB_BUCKET=slashdocs-prod
+DATABASE_URL=postgres://bochord:pass@localhost:5432/bochord?sslmode=disable
+BLOB_BUCKET=bochord-prod
 BLOB_REGION=us-east-1
 BLOB_ACCESS_KEY_ID=AKIA...
 BLOB_SECRET_ACCESS_KEY=...
-SLASHDOCS_APP_ORIGIN=https://slashdocs.example.com
-SLASHDOCS_RENDER_ORIGIN=https://render.slashdocs.example.com
+BOCHORD_APP_ORIGIN=https://bochord.example.com
+BOCHORD_RENDER_ORIGIN=https://render.bochord.example.com
 GOOGLE_OAUTH_CLIENT_ID=...
 GOOGLE_OAUTH_CLIENT_SECRET=...
 SESSION_SECRET=...
 EOF
 
-sudo tee /etc/systemd/system/slashdocs.service > /dev/null <<'EOF'
+sudo tee /etc/systemd/system/bochord.service > /dev/null <<'EOF'
 [Unit]
-Description=slashdocs
+Description=bochord
 After=network.target
 
 [Service]
-EnvironmentFile=/etc/slashdocs/env
-ExecStart=/usr/local/bin/slashdocs-server
+EnvironmentFile=/etc/bochord/env
+ExecStart=/usr/local/bin/bochord-server
 Restart=on-failure
 DynamicUser=true
 
@@ -400,7 +400,7 @@ WantedBy=multi-user.target
 EOF
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now slashdocs
+sudo systemctl enable --now bochord
 ```
 
 Terminate TLS at nginx, Caddy, or any reverse proxy of your choice.
@@ -409,60 +409,60 @@ Terminate TLS at nginx, Caddy, or any reverse proxy of your choice.
 
 ### Required
 
-| Variable                  | Purpose                                                                                                                                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | Postgres connection string. Auto-runs migrations at startup unless disabled.                                                                                         |
-| `BLOB_BUCKET`             | S3-compatible bucket name for stored HTML versions.                                                                                                                  |
-| `SLASHDOCS_APP_ORIGIN`    | Public URL where the web UI is served. Also injected into the served `index.html` so the frontend can render correct copy-paste commands (CLI, curl, agent prompts). |
-| `SLASHDOCS_RENDER_ORIGIN` | Public URL where uploaded HTML is sandbox-rendered. Use a wildcard (`https://*.render.example.com`) so each document gets its own hostname. Must be outside the hostname of `SLASHDOCS_APP_ORIGIN` (see `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`). |
-| `SLASHDOCS_RENDER_ALLOWED_HOSTS` | Optional. Comma-separated hostnames documents may load from and connect to; unset allows any host. See the render origin notes under Requirements. |
-| `SLASHDOCS_RENDER_SCRIPTS` | Optional. `per-document` (default) renders a document without its scripts unless the operator allowed them with `slashdocs-server docs allow-scripts`; `allow` runs the scripts of every document. |
-| `SESSION_SECRET`          | Session signing key. At least 32 random bytes.                                                                                                                       |
+| Variable                       | Purpose                                                                                                                                                                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | Postgres connection string. Auto-runs migrations at startup unless disabled.                                                                                                                                                                 |
+| `BLOB_BUCKET`                  | S3-compatible bucket name for stored HTML versions.                                                                                                                                                                                          |
+| `BOCHORD_APP_ORIGIN`           | Public URL where the web UI is served. Also injected into the served `index.html` so the frontend can render correct copy-paste commands (CLI, curl, agent prompts).                                                                         |
+| `BOCHORD_RENDER_ORIGIN`        | Public URL where uploaded HTML is sandbox-rendered. Use a wildcard (`https://*.render.example.com`) so each document gets its own hostname. Must be outside the hostname of `BOCHORD_APP_ORIGIN` (see `BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN`). |
+| `BOCHORD_RENDER_ALLOWED_HOSTS` | Optional. Comma-separated hostnames documents may load from and connect to; unset allows any host. See the render origin notes under Requirements.                                                                                           |
+| `BOCHORD_RENDER_SCRIPTS`       | Optional. `per-document` (default) renders a document without its scripts unless the operator allowed them with `bochord-server docs allow-scripts`; `allow` runs the scripts of every document.                                             |
+| `SESSION_SECRET`               | Session signing key. At least 32 random bytes.                                                                                                                                                                                               |
 
 ### Sign-in (exactly one provider)
 
-| Variable                              | Purpose                                                                                                                                                                                        |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_OAUTH_CLIENT_ID`              | Google OAuth web client ID.                                                                                                                                                                    |
-| `GOOGLE_OAUTH_CLIENT_SECRET`          | Google OAuth web client secret.                                                                                                                                                                |
-| `SLASHDOCS_OIDC_ISSUER_URL`           | Issuer URL of a generic OIDC provider (Okta, Entra ID, Keycloak, Dex, ...). Endpoints are discovered from `/.well-known/openid-configuration`.                                                 |
-| `SLASHDOCS_OIDC_CLIENT_ID`            | OIDC client ID.                                                                                                                                                                                |
-| `SLASHDOCS_OIDC_CLIENT_SECRET`        | OIDC client secret.                                                                                                                                                                            |
-| `SLASHDOCS_OIDC_PROVIDER_NAME`        | Optional display label for the login button. Defaults to `SSO` (`Google` when the Google pair is used).                                                                                        |
-| `SLASHDOCS_OIDC_INTERNAL_ISSUER_URL`  | Optional server-side base URL for the IdP when it differs from the browser-facing issuer (split horizon, e.g. docker-compose).                                                                 |
-| `SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS` | Optional comma-separated issuer URLs that the deployment used before. A user with the same `sub` under one of them keeps their account. See [Generic OIDC providers](#generic-oidc-providers). |
+| Variable                            | Purpose                                                                                                                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_OAUTH_CLIENT_ID`            | Google OAuth web client ID.                                                                                                                                                                    |
+| `GOOGLE_OAUTH_CLIENT_SECRET`        | Google OAuth web client secret.                                                                                                                                                                |
+| `BOCHORD_OIDC_ISSUER_URL`           | Issuer URL of a generic OIDC provider (Okta, Entra ID, Keycloak, Dex, ...). Endpoints are discovered from `/.well-known/openid-configuration`.                                                 |
+| `BOCHORD_OIDC_CLIENT_ID`            | OIDC client ID.                                                                                                                                                                                |
+| `BOCHORD_OIDC_CLIENT_SECRET`        | OIDC client secret.                                                                                                                                                                            |
+| `BOCHORD_OIDC_PROVIDER_NAME`        | Optional display label for the login button. Defaults to `SSO` (`Google` when the Google pair is used).                                                                                        |
+| `BOCHORD_OIDC_INTERNAL_ISSUER_URL`  | Optional server-side base URL for the IdP when it differs from the browser-facing issuer (split horizon, e.g. docker-compose).                                                                 |
+| `BOCHORD_OIDC_PREVIOUS_ISSUER_URLS` | Optional comma-separated issuer URLs that the deployment used before. A user with the same `sub` under one of them keeps their account. See [Generic OIDC providers](#generic-oidc-providers). |
 
-Set either the `GOOGLE_OAUTH_*` pair or the `SLASHDOCS_OIDC_*` variables, never
+Set either the `GOOGLE_OAUTH_*` pair or the `BOCHORD_OIDC_*` variables, never
 both. The redirect URI to register is
-`<SLASHDOCS_APP_ORIGIN>/v1/auth/google/callback` for Google and
-`<SLASHDOCS_APP_ORIGIN>/v1/auth/oidc/callback` for everything else.
+`<BOCHORD_APP_ORIGIN>/v1/auth/google/callback` for Google and
+`<BOCHORD_APP_ORIGIN>/v1/auth/oidc/callback` for everything else.
 
 ### Optional
 
-| Variable                                    | Default     | Purpose                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SLASHDOCS_PORT`                            | `8080`      | Public app/API listen port.                                                                                                                                                                                                                                                                         |
-| `SLASHDOCS_METRICS_PORT`                    | `9090`      | Port for the separate listener that serves `/metrics`. Keep private (scrape over internal networking); never give it a public domain.                                                                                                                                                               |
-| `SLASHDOCS_MIGRATE`                         | `true`      | Run database migrations on boot. Set `false` to skip.                                                                                                                                                                                                                                               |
-| `SLASHDOCS_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Requests may override per document via the `default_permission` form field.                                        |
-| `SLASHDOCS_LABELS_ENABLED`                  | `false`     | Set `true` to turn on document labels: the labels API, `label:` in search, and labels in the UI.                                                                                                                                                                                                    |
-| `SLASHDOCS_KV_EVENTS_MODE`                  | `auto`      | `auto`, `notify`, or `poll`; controls how document KV streams discover persisted events.                                                                                                                                                                                                            |
-| `SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL` | unset       | Direct or session-pooled URL to the same database for the dedicated LISTEN connection. Never use a transaction-pooling endpoint.                                                                                                                                                                    |
-| `SLASHDOCS_APPROVAL_WEBHOOK_URL`            | unset       | Webhook that receives [approval events](#approval-events). Unset turns them off.                                                                                                                                                                                                                    |
-| `SLASHDOCS_APPROVAL_WEBHOOK_SECRET`         | unset       | At least 32 random bytes that sign each approval event. Required with the URL.                                                                                                                                                                                                                      |
-| `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. Route these hosts to the server. |
-| `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`      | `false`     | Set `true` to allow app and render origins on the same hostname. Unsafe: documents can script against the app. Never in prod.                                                                                                                                                                       |
-| `SLASHDOCS_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                                                                                                            |
-| `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                                                                         |
-| `SLASHDOCS_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Razorpay").                                                                                                                                                                                                                                 |
-| `BLOB_REGION`                               | `us-east-1` | AWS region for the S3 client.                                                                                                                                                                                                                                                                       |
-| `BLOB_ENDPOINT`                             | unset       | Custom S3 endpoint (MinIO, R2, etc.).                                                                                                                                                                                                                                                               |
-| `BLOB_ACCESS_KEY_ID`                        | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                                                                                                          |
-| `BLOB_SECRET_ACCESS_KEY`                    | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                                                                                                          |
-| `BLOB_FORCE_PATH_STYLE`                     | `false`     | Set to `true` for MinIO and most non-AWS S3 implementations.                                                                                                                                                                                                                                        |
+| Variable                                  | Default     | Purpose                                                                                                                                                                                                           |
+| ----------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BOCHORD_PORT`                            | `8080`      | Public app/API listen port.                                                                                                                                                                                       |
+| `BOCHORD_METRICS_PORT`                    | `9090`      | Port for the separate listener that serves `/metrics`. Keep private (scrape over internal networking); never give it a public domain.                                                                             |
+| `BOCHORD_MIGRATE`                         | `true`      | Run database migrations on boot. Set `false` to skip.                                                                                                                                                             |
+| `BOCHORD_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Requests may override per document via the `default_permission` form field.             |
+| `BOCHORD_LABELS_ENABLED`                  | `false`     | Set `true` to turn on document labels: the labels API, `label:` in search, and labels in the UI.                                                                                                                  |
+| `BOCHORD_KV_EVENTS_MODE`                  | `auto`      | `auto`, `notify`, or `poll`; controls how document KV streams discover persisted events.                                                                                                                          |
+| `BOCHORD_KV_EVENTS_LISTENER_DATABASE_URL` | unset       | Direct or session-pooled URL to the same database for the dedicated LISTEN connection. Never use a transaction-pooling endpoint.                                                                                  |
+| `BOCHORD_APPROVAL_WEBHOOK_URL`            | unset       | Webhook that receives [approval events](#approval-events). Unset turns them off.                                                                                                                                  |
+| `BOCHORD_APPROVAL_WEBHOOK_SECRET`         | unset       | At least 32 random bytes that sign each approval event. Required with the URL.                                                                                                                                    |
+| `BOCHORD_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `BOCHORD_APP_ORIGIN`, and the CLI saves the new URL. Route these hosts to the server. |
+| `BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN`      | `false`     | Set `true` to allow app and render origins on the same hostname. Unsafe: documents can script against the app. Never in prod.                                                                                     |
+| `BOCHORD_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                          |
+| `BOCHORD_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                            |
+| `BOCHORD_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Acme").                                                                                                                                                   |
+| `BLOB_REGION`                             | `us-east-1` | AWS region for the S3 client.                                                                                                                                                                                     |
+| `BLOB_ENDPOINT`                           | unset       | Custom S3 endpoint (MinIO, R2, etc.).                                                                                                                                                                             |
+| `BLOB_ACCESS_KEY_ID`                      | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                        |
+| `BLOB_SECRET_ACCESS_KEY`                  | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                        |
+| `BLOB_FORCE_PATH_STYLE`                   | `false`     | Set to `true` for MinIO and most non-AWS S3 implementations.                                                                                                                                                      |
 
-`SLASHDOCS_KV_EVENTS_MODE=auto` attempts `LISTEN/NOTIFY` only when
-`SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL` is explicitly set. Without that URL it
+`BOCHORD_KV_EVENTS_MODE=auto` attempts `LISTEN/NOTIFY` only when
+`BOCHORD_KV_EVENTS_LISTENER_DATABASE_URL` is explicitly set. Without that URL it
 uses coalesced polling. The listener URL must reach the same database directly
 or through session pooling; the normal `DATABASE_URL` may still use a separate
 route for queries and notification sends.
@@ -485,7 +485,7 @@ The document page holds one WebSocket for each open document, at
 page, and the presence and the cursor of the viewer to the server. The server
 lists a viewer while their connection is open. The SSE stream at
 `GET /v1/documents/{id}/kv/events` and the presence and cursor POST routes stay
-for older pages and other clients. A proxy in front of slashdocs must pass
+for older pages and other clients. A proxy in front of bochord must pass
 WebSocket upgrades. Traefik and ingress-nginx do this by default. The server
 pings each connection every 25 seconds, so an idle timeout of 60 seconds or
 more keeps the connection open.
@@ -502,20 +502,20 @@ shared config, etc.).
 
 ## Approval events
 
-Set `SLASHDOCS_APPROVAL_WEBHOOK_URL` and `SLASHDOCS_APPROVAL_WEBHOOK_SECRET` to
+Set `BOCHORD_APPROVAL_WEBHOOK_URL` and `BOCHORD_APPROVAL_WEBHOOK_SECRET` to
 send approval changes to another system, for example a task tracker that files
 a review task for each approver. Each change writes one event in the database
 transaction of the change. A worker posts the event as JSON and deletes it when
 the webhook answers with a 2xx status.
 
-| `type`                     | When                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `approval.requested`       | The owner asks someone to approve                                                                            |
-| `approval.removed`         | The owner removes an approver, or an approver loses read access                                              |
-| `approval.approved`        | An approver approves                                                                                         |
-| `approval.rejected`        | An approver rejects                                                                                          |
-| `approval.revoked`         | An approver revokes their decision                                                                           |
-| `approval.version_created` | The current version of a document that has approvers changes (see below)                                     |
+| `type`                     | When                                                                     |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `approval.requested`       | The owner asks someone to approve                                        |
+| `approval.removed`         | The owner removes an approver, or an approver loses read access          |
+| `approval.approved`        | An approver approves                                                     |
+| `approval.rejected`        | An approver rejects                                                      |
+| `approval.revoked`         | An approver revokes their decision                                       |
+| `approval.version_created` | The current version of a document that has approvers changes (see below) |
 
 ```json
 {
@@ -526,7 +526,7 @@ the webhook answers with a 2xx status.
   "document": {
     "id": "doc_…",
     "title": "Launch plan",
-    "url": "https://slashdocs.example.com/app/d/doc_…"
+    "url": "https://bochord.example.com/app/d/doc_…"
   },
   "version": { "id": "ver_…", "number": 3, "sha256": "…" },
   "approver": {
@@ -582,15 +582,15 @@ later change. A repeated decision with the same note sends no event.
 ```text
 GET /openapi.json              OpenAPI 2.0 (Swagger 2.0) spec
 GET /api-docs                  Swagger UI
-GET /commit.txt                Build revision (controlled by SLASHDOCS_COMMIT_SHA) (Can be used for canary deployments)
+GET /commit.txt                Build revision (controlled by BOCHORD_COMMIT_SHA) (Can be used for canary deployments)
 GET /livez                     Liveness JSON: {"status":"ok"}
 GET /readyz                    Readiness JSON with dependency checks
-GET /.well-known/slashdocs.json   Deployment discovery
+GET /.well-known/bochord.json   Deployment discovery
 ```
 
 ## How the frontend gets its public URL
 
-When the server returns `index.html`, it substitutes the `SLASHDOCS_APP_ORIGIN`
+When the server returns `index.html`, it substitutes the `BOCHORD_APP_ORIGIN`
 value into a placeholder so the React app can read it synchronously at
 boot. This drives copy-paste-correct commands in the UI:
 
@@ -614,7 +614,7 @@ one-time codes are redacted from the description.
 Only a caller who may read the document gets them. Everyone else, including a
 chat app that fetches the link to preview it, gets the generic page: the app
 that fetches the link is not signed in. `og:url` needs
-`SLASHDOCS_APP_ORIGIN`.
+`BOCHORD_APP_ORIGIN`.
 
 Document pages are sent with `Cache-Control: private, no-cache`, because their
 content depends on who asks. If the lookups take longer than a second, the
@@ -622,7 +622,7 @@ server sends the generic page.
 
 ## Storage notes
 
-`slashdocs` stores uploaded HTML versions in blob storage and metadata,
+`bochord` stores uploaded HTML versions in blob storage and metadata,
 comments, grants, sessions, and OAuth state in Postgres. Each create, push,
 upload, API edit or restore makes a new version. Typing in the browser makes
 no version: each edit is an operation, and Postgres keeps the operations in a
@@ -633,7 +633,7 @@ upload, API edit, restore or approval. A sealed version is immutable. Thus one
 sitting of typing, by one person or by several, is one version. The log drops
 the text of an operation 10 minutes after the seal, and the operation when it
 is 7 days old. The UI shows the versions as the document's history. To find the source of
-an edit by position, the render adds a `data-slashdocs-source` attribute to
+an edit by position, the render adds a `data-bochord-source` attribute to
 each element of the document. The stored HTML never contains it.
 
 For search, Postgres also keeps the visible text of each new version. After an
@@ -653,14 +653,14 @@ document needs images, embed them as data URLs:
 Lock out a person who left, or end the sessions of a leaked credential, with
 the `users` commands of the server binary. They connect to `DATABASE_URL`
 directly, so run them where the server's environment is set (for example,
-`kubectl exec deploy/slashdocs -- slashdocs-server users list`), against a
+`kubectl exec deploy/bochord -- bochord-server users list`), against a
 database that a server of the same release has migrated.
 
 ```bash
-slashdocs-server users list                     # email, id, status
-slashdocs-server users disable alice@acme.com
-slashdocs-server users enable alice@acme.com
-slashdocs-server users revoke-sessions alice@acme.com
+bochord-server users list                     # email, id, status
+bochord-server users disable alice@acme.com
+bochord-server users enable alice@acme.com
+bochord-server users revoke-sessions alice@acme.com
 ```
 
 `revoke-sessions` ends, at once:
@@ -685,7 +685,7 @@ so the previous owner cannot keep using them. The new owner creates new keys.
 ## Upgrading
 
 Postgres migrations are applied automatically at startup unless
-`SLASHDOCS_MIGRATE=false`. The Docker image honors this. To
+`BOCHORD_MIGRATE=false`. The Docker image honors this. To
 roll back, deploy the previous image tag and pre-apply any matching
 down-migration manually if needed; the binary does not auto-rollback.
 
@@ -697,7 +697,7 @@ After it, a server of the release before cannot save a version:
 That server would otherwise save a stale snapshot and remove text that people
 typed. Thus the order of the deploy matters:
 
-1. If you set `SLASHDOCS_MIGRATE=false`, apply the migrations first.
+1. If you set `BOCHORD_MIGRATE=false`, apply the migrations first.
 2. Deploy the new server image. The first new server applies the migration
    when it starts. The image also carries the CLI of the same release (see
    [The CLI ships with the server](releasing.md#the-cli-ships-with-the-server)).
@@ -721,17 +721,17 @@ after its last edit, so apply it when nobody edited for that time.
 
 ## Production checklist
 
-- [ ] `SLASHDOCS_APP_ORIGIN` and `SLASHDOCS_RENDER_ORIGIN` on different hostnames, the render origin a wildcard (`https://*.render.example.com`)
-      (enforced at startup), and `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN` unset.
+- [ ] `BOCHORD_APP_ORIGIN` and `BOCHORD_RENDER_ORIGIN` on different hostnames, the render origin a wildcard (`https://*.render.example.com`)
+      (enforced at startup), and `BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN` unset.
 - [ ] HTTPS everywhere (TLS at the proxy/ingress).
 - [ ] `SESSION_SECRET` rotated to a fresh 32+ byte value, stored in a
       secret manager.
-- [ ] OAuth/OIDC redirect URIs registered at the IdP match `SLASHDOCS_APP_ORIGIN`.
+- [ ] OAuth/OIDC redirect URIs registered at the IdP match `BOCHORD_APP_ORIGIN`.
 - [ ] Postgres backups configured.
 - [ ] Blob storage versioning / lifecycle rules configured.
-- [ ] `SLASHDOCS_COMMIT_SHA` baked into your image so `/commit.txt`
+- [ ] `BOCHORD_COMMIT_SHA` baked into your image so `/commit.txt`
       reports the running build.
-- [ ] Monitoring scraping `/metrics` on the metrics port (`SLASHDOCS_METRICS_PORT`,
+- [ ] Monitoring scraping `/metrics` on the metrics port (`BOCHORD_METRICS_PORT`,
       default `9090`). Keep this port private — do not expose it publicly.
 
 ## CLI installation for users
@@ -740,17 +740,17 @@ Once you've shipped a release, users (and their agents) install the CLI
 with:
 
 ```bash
-curl -fsSL https://slashdocs.example.com/install.sh | sh
-slashdocs auth login https://slashdocs.example.com
+curl -fsSL https://bochord.example.com/install.sh | sh
+bochord auth login https://bochord.example.com
 ```
 
 The installer replaces an existing install in place. Otherwise it uses the
 first writable directory that is already on `PATH` from `~/.local/bin`,
-`~/bin`, and `/usr/local/bin`, so `slashdocs` works in the same terminal. If
+`~/bin`, and `/usr/local/bin`, so `bochord` works in the same terminal. If
 none of them is on `PATH`, it installs to `~/.local/bin` and adds that
 directory to the shell profile for new terminals. For a system install, run
-`curl -fsSL https://slashdocs.example.com/install.sh | sh -s -- --system`.
-Set `SLASHDOCS_INSTALL_DIR` to choose the directory.
+`curl -fsSL https://bochord.example.com/install.sh | sh -s -- --system`.
+Set `BOCHORD_INSTALL_DIR` to choose the directory.
 
-For self-hosted instances, pass the URL to `slashdocs auth login` so the
+For self-hosted instances, pass the URL to `bochord auth login` so the
 CLI knows which server to authenticate against.

@@ -59,7 +59,7 @@ func requireBridgePattern(t *testing.T, pattern string) {
 }
 
 func TestRenderWrapperPreservesInlineScriptClosingTag(t *testing.T) {
-	userHTML := []byte(`<html><body><script>window.__slashdocsRegression=42;</script></body></html>`)
+	userHTML := []byte(`<html><body><script>window.__bochordRegression=42;</script></body></html>`)
 	out := string(Wrap(userHTML, "https://app.example"))
 
 	for _, needle := range []string{`<\/script`, `&lt;\/script`, `<\\/script`} {
@@ -76,15 +76,15 @@ func TestRenderWrapperPreservesInlineScriptClosingTag(t *testing.T) {
 func TestBridgeImplementsThemeContract(t *testing.T) {
 	bridge := requireEmbeddedBridge(t)
 	for _, needle := range []string{
-		"slashdocs_theme",
-		"slashdocs:theme",
+		"bochord_theme",
+		"bochord:theme",
 	} {
 		if !strings.Contains(bridge, needle) {
 			t.Fatalf("bridge.js missing theme-handshake hook %q", needle)
 		}
 	}
-	// The bridge stamps data-<name>-theme for each public name, slashdocs first.
-	requireBridgePattern(t, `PUBLIC_NAMES\s*=\s*\[\s*["']slashdocs["']`)
+	// The bridge stamps data-<name>-theme for each public name, bochord first.
+	requireBridgePattern(t, `PUBLIC_NAMES\s*=\s*\[\s*["']bochord["']`)
 	requireBridgePattern(t, "setAttribute\\(`data-\\$\\{name\\}-theme`")
 	requireBridgePattern(t, `readyState\s*!==\s*["']loading["']`)
 }
@@ -103,18 +103,18 @@ func TestBridgePreservesPostMessageSecurityBoundary(t *testing.T) {
 func TestBridgePreservesWireMessageFamilies(t *testing.T) {
 	bridge := requireEmbeddedBridge(t)
 	for _, messageType := range []string{
-		"slashdocs:activate",
-		"slashdocs:github-connect",
-		"slashdocs:keydown",
-		"slashdocs:kv-event",
-		"slashdocs:kv-request",
-		"slashdocs:kv-response",
-		"slashdocs:paint",
-		"slashdocs:ready",
-		"slashdocs:selection",
-		"slashdocs:theme",
-		"slashdocs:viewport",
-		"slashdocs:zoom",
+		"bochord:activate",
+		"bochord:github-connect",
+		"bochord:keydown",
+		"bochord:kv-event",
+		"bochord:kv-request",
+		"bochord:kv-response",
+		"bochord:paint",
+		"bochord:ready",
+		"bochord:selection",
+		"bochord:theme",
+		"bochord:viewport",
+		"bochord:zoom",
 	} {
 		if !strings.Contains(bridge, messageType) {
 			t.Fatalf("embedded bridge is missing wire message %q", messageType)
@@ -123,18 +123,18 @@ func TestBridgePreservesWireMessageFamilies(t *testing.T) {
 }
 
 func TestBridgePreludeThemesBeforeDocumentScriptsRun(t *testing.T) {
-	userHTML := `<html data-aidocs-theme="light"><head><script>window.__slashdocsThemeAtStartup=document.documentElement.getAttribute("data-slashdocs-theme")</script></head><body></body></html>`
+	userHTML := `<html data-aidocs-theme="light"><head><script>window.__bochordThemeAtStartup=document.documentElement.getAttribute("data-bochord-theme")</script></head><body></body></html>`
 	withPrelude := userHTMLWithBridgePrelude([]byte(userHTML))
 
-	stamp := strings.Index(withPrelude, "__slashdocsTheme")
-	authorScript := strings.Index(withPrelude, "__slashdocsThemeAtStartup")
+	stamp := strings.Index(withPrelude, "__bochordTheme")
+	authorScript := strings.Index(withPrelude, "__bochordThemeAtStartup")
 	if stamp < 0 {
 		t.Fatalf("bridge prelude never stamps the reader's theme: %s", withPrelude)
 	}
 	if authorScript < 0 || stamp > authorScript {
 		t.Fatalf("bridge prelude must stamp the theme before the document's own scripts run")
 	}
-	for _, needle := range []string{"data-slashdocs-theme", "data-aidocs-theme"} {
+	for _, needle := range []string{"data-bochord-theme", "data-aidocs-theme"} {
 		if !strings.Contains(withPrelude[:authorScript], needle) {
 			t.Fatalf("bridge prelude is missing theme attribute %q before the document scripts", needle)
 		}
@@ -148,18 +148,18 @@ func TestRenderWrapperExposesThemeBeforeTheDocumentLoads(t *testing.T) {
 	if headEnd < 0 {
 		t.Fatalf("rendered wrapper has no head: %s", out)
 	}
-	exposed := strings.Index(out[:headEnd], "window.__slashdocsTheme")
+	exposed := strings.Index(out[:headEnd], "window.__bochordTheme")
 	if exposed < 0 {
 		t.Fatal("rendered wrapper does not expose the reader's theme before the document iframe")
 	}
-	if !strings.Contains(out[:headEnd], "slashdocs_theme") {
+	if !strings.Contains(out[:headEnd], "bochord_theme") {
 		t.Fatal("rendered wrapper does not read the theme from its URL")
 	}
 }
 
 func TestBridgePreludeExposesGitHubConnectBeforeDocumentScriptsRun(t *testing.T) {
-	withPrelude := userHTMLWithBridgePrelude([]byte(`<html><head><script>window.slashdocs.github.connect()</script></head><body></body></html>`))
-	for _, needle := range []string{"githubConnect", "__slashdocsGitHubConnectQueued", "connect:githubConnect"} {
+	withPrelude := userHTMLWithBridgePrelude([]byte(`<html><head><script>window.bochord.github.connect()</script></head><body></body></html>`))
+	for _, needle := range []string{"githubConnect", "__bochordGitHubConnectQueued", "connect:githubConnect"} {
 		if !strings.Contains(withPrelude, needle) {
 			t.Fatalf("bridge prelude is missing GitHub connect hook %q: %s", needle, withPrelude)
 		}
@@ -193,11 +193,11 @@ func TestBridgeHandlesDocumentLinks(t *testing.T) {
 func TestBridgeDoesNotExposeManualEditContract(t *testing.T) {
 	bridge := requireEmbeddedBridge(t)
 	for _, needle := range []string{
-		"slashdocs:edit-mode",
-		"slashdocs:edit-dirty",
-		"slashdocs:edit-request-html",
-		"slashdocs:edit-html",
-		"slashdocs-edit-mode",
+		"bochord:edit-mode",
+		"bochord:edit-dirty",
+		"bochord:edit-request-html",
+		"bochord:edit-html",
+		"bochord-edit-mode",
 	} {
 		if strings.Contains(bridge, needle) {
 			t.Fatalf("bridge.js still exposes manual edit hook %q", needle)
@@ -208,10 +208,10 @@ func TestBridgeDoesNotExposeManualEditContract(t *testing.T) {
 func TestBridgeImplementsDocumentKVContract(t *testing.T) {
 	bridge := requireEmbeddedBridge(t)
 	for _, needle := range []string{
-		"w.slashdocs",
-		"slashdocs:kv-request",
-		"slashdocs:kv-response",
-		"slashdocs:kv-event",
+		"w.bochord",
+		"bochord:kv-request",
+		"bochord:kv-response",
+		"bochord:kv-event",
 		"kvchange",
 	} {
 		if !strings.Contains(bridge, needle) {
@@ -317,9 +317,9 @@ func TestValidateEmbeddedBridgeSource(t *testing.T) {
 func TestRenderWrapperInstallsKVBootstrap(t *testing.T) {
 	out := string(Wrap([]byte(`<html><body>hello</body></html>`), "https://app.example"))
 	for _, needle := range []string{
-		"slashdocs-bootstrap",
-		"__slashdocsKVQueue",
-		"window.slashdocs=window.aidocs=", // Documents written before the rename use window.aidocs.
+		"bochord-bootstrap",
+		"__bochordKVQueue",
+		"window.bochord=window.aidocs=", // Documents written before the rename use window.aidocs.
 		`undo:function(){return enqueue(&#34;undo&#34;,arguments);}`,
 		`redo:function(){return enqueue(&#34;redo&#34;,arguments);}`,
 	} {
@@ -335,7 +335,7 @@ func TestBridgePreludePreservesDocumentDoctype(t *testing.T) {
 	if !strings.HasPrefix(strings.ToLower(withPrelude), "<!doctype html>") {
 		t.Fatalf("bridge prelude moved the user doctype out of first position: %s", withPrelude)
 	}
-	preludeAt := strings.Index(withPrelude, "slashdocs-bootstrap")
+	preludeAt := strings.Index(withPrelude, "bochord-bootstrap")
 	titleAt := strings.Index(withPrelude, "<title>")
 	if preludeAt < 0 || titleAt < 0 || preludeAt > titleAt {
 		t.Fatalf("bridge prelude should be installed before user head scripts/content: %s", withPrelude)

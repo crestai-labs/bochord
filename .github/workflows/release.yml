@@ -5,7 +5,7 @@ name: Release
 # by a repository ruleset; see docs/releasing.md.
 #
 # Produces:
-#   - Docker Hub image razorpay/slashdocs:<version>, :<major>.<minor>, and
+#   - Docker Hub image crestai-labs/bochord:<version>, :<major>.<minor>, and
 #     :latest (latest is skipped for pre-releases), for linux/amd64 and arm64.
 #   - A GitHub Release with CLI archives, checksums,
 #     and a changelog generated from the commits since the previous tag.
@@ -45,7 +45,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: razorpay/slashdocs
+          images: crestai-labs/bochord
           # `latest=auto` only tags :latest for a non-pre-release semver tag.
           flavor: |
             latest=auto
@@ -53,9 +53,9 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           labels: |
-            org.opencontainers.image.title=slashdocs
+            org.opencontainers.image.title=bochord
             org.opencontainers.image.description=Give your agents the power to publish reviewable HTML documents.
-            org.opencontainers.image.vendor=Razorpay
+            org.opencontainers.image.vendor=CrestAI
             org.opencontainers.image.licenses=MIT
 
       - name: Build and push
@@ -68,8 +68,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            SLASHDOCS_VERSION=${{ github.ref_name }}
-            SLASHDOCS_COMMIT_SHA=${{ github.sha }}
+            BOCHORD_VERSION=${{ github.ref_name }}
+            BOCHORD_COMMIT_SHA=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

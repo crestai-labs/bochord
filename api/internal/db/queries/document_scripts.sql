@@ -1,4 +1,4 @@
--- Whether the scripts of a document may run (slashdocs-server docs ...).
+-- Whether the scripts of a document may run (bochord-server docs ...).
 
 -- name: GetDocumentScriptsAllowed :one
 SELECT scripts_allowed FROM documents WHERE id = $1;

@@ -16,30 +16,27 @@ async function apply(source: string, ...regions: Region[]) {
 describe("tagSource", () => {
   // The same cases as the server's tagSource tests in internal/render.
   test.each([
-    [
-      "<p>a</p><br/>",
-      '<p data-slashdocs-source="0">a</p><br data-slashdocs-source="8"/>',
-    ],
+    ["<p>a</p><br/>", '<p data-bochord-source="0">a</p><br data-bochord-source="8"/>'],
     [
       "<p>é😀</p><b>x</b>",
-      '<p data-slashdocs-source="0">é😀</p><b data-slashdocs-source="10">x</b>',
+      '<p data-bochord-source="0">é😀</p><b data-bochord-source="10">x</b>',
     ],
-    ["\ufeff<p>x</p>", '\ufeff<p data-slashdocs-source="1">x</p>'],
+    ["\ufeff<p>x</p>", '\ufeff<p data-bochord-source="1">x</p>'],
     [
       `<DIV Class="a">x</DIV><img src=x alt='a>b'>`,
-      `<DIV data-slashdocs-source="0" Class="a">x</DIV><img data-slashdocs-source="22" src=x alt='a>b'>`,
+      `<DIV data-bochord-source="0" Class="a">x</DIV><img data-bochord-source="22" src=x alt='a>b'>`,
     ],
     [
       "<!doctype html><!-- <p> --><p>x</p>",
-      '<!doctype html><!-- <p> --><p data-slashdocs-source="27">x</p>',
+      '<!doctype html><!-- <p> --><p data-bochord-source="27">x</p>',
     ],
     [
       `<script>if (a<b) "<p>"</script><title><i></title><p>x</p>`,
-      `<script data-slashdocs-source="0">if (a<b) "<p>"</script><title data-slashdocs-source="31"><i></title><p data-slashdocs-source="49">x</p>`,
+      `<script data-bochord-source="0">if (a<b) "<p>"</script><title data-bochord-source="31"><i></title><p data-bochord-source="49">x</p>`,
     ],
     [
       '<svg\n/><input\tvalue="<">',
-      '<svg data-slashdocs-source="0"\n/><input data-slashdocs-source="7"\tvalue="<">',
+      '<svg data-bochord-source="0"\n/><input data-bochord-source="7"\tvalue="<">',
     ],
   ])("tags %j", async (source, tagged) => {
     expect(tagSource(await parseSource(source))).toBe(tagged);
@@ -48,7 +45,7 @@ describe("tagSource", () => {
   test("writes the offsets that offsetOf gives", async () => {
     const tree = await parseSource("<p>a</p><i>b</i>");
     expect(tagSource(tree, (at) => at + 100)).toBe(
-      '<p data-slashdocs-source="100">a</p><i data-slashdocs-source="108">b</i>',
+      '<p data-bochord-source="100">a</p><i data-bochord-source="108">b</i>',
     );
   });
 });

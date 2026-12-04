@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
-	"github.com/razorpay/slashdocs/api/internal/testdb"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
 )
 
 func TestFrontendFallbackServesIndexWithPublicURL(t *testing.T) {
@@ -20,7 +20,7 @@ func TestFrontendFallbackServesIndexWithPublicURL(t *testing.T) {
 	}
 	t.Cleanup(store.Close)
 	h := New(Config{Environment: "test", AppOrigin: "https://docs.example/"}, WithRepository(store),
-		WithFrontend(fstest.MapFS{"index.html": {Data: []byte(`<div id="root" data-url="__SLASHDOCS_PUBLIC_URL_VALUE__"></div>`)}})).Handler()
+		WithFrontend(fstest.MapFS{"index.html": {Data: []byte(`<div id="root" data-url="__BOCHORD_PUBLIC_URL_VALUE__"></div>`)}})).Handler()
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/docs/some_doc", nil))
 	if want := `<div id="root" data-url="https://docs.example"></div>`; rr.Code != http.StatusOK || rr.Body.String() != want {
@@ -68,7 +68,7 @@ func TestFrontendRoutesRedirectRenderHost(t *testing.T) {
 }
 
 func TestFrontendNamesItsBuildAndReloadsOlderPages(t *testing.T) {
-	index := []byte(`<script>window.__SLASHDOCS_BUILD__ = "__SLASHDOCS_BUILD_VALUE__";</script>`)
+	index := []byte(`<script>window.__BOCHORD_BUILD__ = "__BOCHORD_BUILD_VALUE__";</script>`)
 	dist := fstest.MapFS{"index.html": {Data: index}, "assets/index-new.js": {Data: []byte("new")}}
 	r := gin.New()
 	registerFrontendRoutes(r, handlers{deps: dependencies{
@@ -82,7 +82,7 @@ func TestFrontendNamesItsBuildAndReloadsOlderPages(t *testing.T) {
 	}
 
 	build := frontendBuild(dist)
-	if rr := get("https://app.example/app/documents"); len(build) != 16 || rr.Body.String() != `<script>window.__SLASHDOCS_BUILD__ = "`+build+`";</script>` {
+	if rr := get("https://app.example/app/documents"); len(build) != 16 || rr.Body.String() != `<script>window.__BOCHORD_BUILD__ = "`+build+`";</script>` {
 		t.Fatalf("index = %q, want build %q filled in", rr.Body.String(), build)
 	}
 	if rr := get("/assets/index-new.js"); rr.Code != http.StatusOK || rr.Body.String() != "new" {

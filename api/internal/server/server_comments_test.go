@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func assertRFC3339Timestamp(t *testing.T, value string) {

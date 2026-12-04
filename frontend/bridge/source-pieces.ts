@@ -12,7 +12,7 @@
 // only new content is HTML. The app then emits the source bytes of every
 // original node that did not change.
 
-export const SOURCE_ATTR = "data-slashdocs-source";
+export const SOURCE_ATTR = "data-bochord-source";
 
 // A text or comment node of the version source: the offset of the start tag
 // of its parent element, or -1 for the document, and its index among that

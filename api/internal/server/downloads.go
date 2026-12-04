@@ -24,7 +24,7 @@ var cliPlatforms = []struct{ os, arch string }{
 	{"linux", "amd64"},
 }
 
-func cliAssetName(goos, goarch string) string { return "slashdocs-" + goos + "-" + goarch }
+func cliAssetName(goos, goarch string) string { return "bochord-" + goos + "-" + goarch }
 
 func embeddedCLIAsset(goos, goarch string) ([]byte, bool) {
 	b, err := downloadDist.ReadFile(path.Join("download_dist", cliAssetName(goos, goarch)))
@@ -59,7 +59,7 @@ func validCLIPlatform(goos, goarch string) bool {
 func (h handlers) installScript(c *gin.Context) {
 	base, ok := h.installBase(c)
 	if !ok {
-		c.Data(http.StatusInternalServerError, "text/plain; charset=utf-8", []byte("slashdocs server is missing APP_ORIGIN; cannot generate installer\n"))
+		c.Data(http.StatusInternalServerError, "text/plain; charset=utf-8", []byte("bochord server is missing APP_ORIGIN; cannot generate installer\n"))
 		return
 	}
 	c.Data(http.StatusOK, "text/x-shellscript; charset=utf-8", []byte(strings.ReplaceAll(installScriptTemplate, "__BASE_URL__", base)))
@@ -93,7 +93,7 @@ const installScriptTemplate = `#!/bin/sh
 # POSIX sh: users run "curl <server>/install.sh | sh".
 set -eu
 
-BASE_URL="${SLASHDOCS_BASE_URL:-__BASE_URL__}"
+BASE_URL="${BOCHORD_BASE_URL:-__BASE_URL__}"
 INSTALL_MODE="user"
 for arg in "$@"; do
   case "$arg" in
@@ -115,13 +115,13 @@ case "$arch" in
   *) echo "unsupported arch: $arch" >&2; exit 1 ;;
 esac
 
-old_path="$(command -v slashdocs 2>/dev/null || true)"
+old_path="$(command -v bochord 2>/dev/null || true)"
 
 # Replace an existing install in place. Otherwise prefer a writable dir that
-# is already on PATH, so slashdocs works in this terminal with no extra step.
+# is already on PATH, so bochord works in this terminal with no extra step.
 on_path() { case ":$PATH:" in *":$1:"*) return 0 ;; esac; return 1; }
-if [ -n "${SLASHDOCS_INSTALL_DIR:-}" ]; then
-  BIN_DIR="$SLASHDOCS_INSTALL_DIR"
+if [ -n "${BOCHORD_INSTALL_DIR:-}" ]; then
+  BIN_DIR="$BOCHORD_INSTALL_DIR"
 elif [ "$INSTALL_MODE" = "system" ]; then
   BIN_DIR="/usr/local/bin"
 elif [ -n "$old_path" ]; then
@@ -135,13 +135,13 @@ else
     fi
   done
 fi
-BIN_PATH="$BIN_DIR/slashdocs"
+BIN_PATH="$BIN_DIR/bochord"
 
 if [ -n "$old_path" ] && [ "$(dirname "$old_path")" != "$BIN_DIR" ]; then
   old_dir="$(dirname "$old_path")"
-  echo "Existing slashdocs install found at $old_path." >&2
+  echo "Existing bochord install found at $old_path." >&2
   echo "Remove it first, or install there with:" >&2
-  echo "  curl -fsSL $BASE_URL/install.sh | SLASHDOCS_INSTALL_DIR=$old_dir sh" >&2
+  echo "  curl -fsSL $BASE_URL/install.sh | BOCHORD_INSTALL_DIR=$old_dir sh" >&2
   echo "Target install path: $BIN_PATH" >&2
   exit 1
 fi
@@ -149,7 +149,7 @@ fi
 bin_tmp="$(mktemp)"
 trap 'rm -f "$bin_tmp"' EXIT
 url="$BASE_URL/cli/$os/$arch"
-echo "Downloading slashdocs from $url"
+echo "Downloading bochord from $url"
 curl -fsSL "$url" -o "$bin_tmp"
 chmod +x "$bin_tmp"
 
@@ -167,21 +167,21 @@ elif [ "$INSTALL_MODE" = "system" ]; then
 else
   echo "install dir is not writable: $BIN_DIR" >&2
   echo "Try: curl -fsSL $BASE_URL/install.sh | sh -s -- --system" >&2
-  echo "Or set SLASHDOCS_INSTALL_DIR to a writable directory." >&2
+  echo "Or set BOCHORD_INSTALL_DIR to a writable directory." >&2
   exit 1
 fi
 $sudo mv "$bin_tmp" "$BIN_PATH"
 
-echo "Installed $($BIN_PATH version 2>/dev/null || echo slashdocs) at $BIN_PATH"
+echo "Installed $($BIN_PATH version 2>/dev/null || echo bochord) at $BIN_PATH"
 
 # Point a fresh CLI at the server this installer came from, so
-# "curl <server>/install.sh | sh" ends with slashdocs already configured.
+# "curl <server>/install.sh | sh" ends with bochord already configured.
 # An existing config is never touched: it may hold other contexts/credentials.
 configure_default_context() {
-  config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/slashdocs"
+  config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/bochord"
   config_path="$config_dir/config.json"
   if [ -e "$config_path" ]; then
-    echo "Keeping existing slashdocs config at $config_path"
+    echo "Keeping existing bochord config at $config_path"
     return
   fi
   host="${BASE_URL#*://}"
@@ -200,7 +200,7 @@ configure_default_context() {
 }
 EOF
   chmod 600 "$config_path"
-  echo "Configured slashdocs to use $BASE_URL (run 'slashdocs auth login' to sign in)."
+  echo "Configured bochord to use $BASE_URL (run 'bochord auth login' to sign in)."
 }
 
 configure_default_context
@@ -249,7 +249,7 @@ ensure_bin_dir_on_path() {
   fi
   {
     echo ""
-    echo "# Added by slashdocs installer"
+    echo "# Added by bochord installer"
     echo "$path_line"
   } >> "$profile" || {
     echo "Add $BIN_DIR to PATH to use this install."
@@ -261,9 +261,9 @@ ensure_bin_dir_on_path() {
 
 ensure_bin_dir_on_path
 
-active_path="$(command -v slashdocs 2>/dev/null || true)"
+active_path="$(command -v bochord 2>/dev/null || true)"
 if [ -n "$active_path" ] && [ "$active_path" != "$BIN_PATH" ]; then
-  echo "Warning: 'slashdocs' currently resolves to $active_path."
+  echo "Warning: 'bochord' currently resolves to $active_path."
   echo "Move $BIN_DIR earlier in PATH or remove the older install."
 fi
 `

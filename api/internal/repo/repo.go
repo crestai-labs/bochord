@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 type Role string
@@ -74,7 +74,7 @@ func (e *VersionConflictError) Is(target error) bool { return target == ErrVersi
 
 // EmailIdentityConflictError reports a sign-in whose identity key matches no
 // user while its verified email belongs to a user with another identity key,
-// for example after SLASHDOCS_OIDC_ISSUER_URL changed.
+// for example after BOCHORD_OIDC_ISSUER_URL changed.
 type EmailIdentityConflictError struct {
 	Email            string
 	ExistingIdentity string
@@ -515,7 +515,7 @@ type Anchor struct {
 
 // AnchorPoint is a spot in a rendered document: the element under it and
 // fractions of that element's box, below 0 or above 1 for a spot outside the
-// box. Target is the element's data-slashdocs-target value or id, when it has
+// box. Target is the element's data-bochord-target value or id, when it has
 // one. Path is the element's child-index path under the body, as live cursors
 // name places. A point with neither is on the body. Label names the element
 // for lists, such as an image's alt text, a section's heading, or its tag.

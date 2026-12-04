@@ -1,7 +1,7 @@
 // Documents written before the rename from aidocs use the aidocs names for the
 // document API, the theme attribute, and events. Stored versions never change,
 // so the bridge serves every public name.
-export const PUBLIC_NAMES = ["slashdocs", "aidocs"] as const;
+export const PUBLIC_NAMES = ["bochord", "aidocs"] as const;
 
 // dispatchPublicEvent dispatches `<name>:<event>` once for each public name.
 export function dispatchPublicEvent(

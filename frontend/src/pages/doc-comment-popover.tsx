@@ -240,7 +240,7 @@ export function CommentPopovers({
       const scale = iframe.offsetHeight > 0 ? f.height / iframe.offsetHeight : 1;
       const top = window.innerHeight - Math.max(0, ...sheets.current.values());
       postToFrame({
-        type: "slashdocs:cover",
+        type: "bochord:cover",
         bottom: Math.max(0, f.bottom - top) / scale,
       });
     },
@@ -251,12 +251,12 @@ export function CommentPopovers({
     if (ready) cover("", 0);
   }, [ready, cover]);
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:watch", id: activeComment ?? null });
+    if (ready) postToFrame({ type: "bochord:watch", id: activeComment ?? null });
   }, [ready, activeComment, postToFrame]);
   useFrameMessage(frame, origin, ready, (data) => {
     const iframe = frame.current;
     if (!iframe) return;
-    if (data.type === "slashdocs:anchor-rect" && typeof data.id === "string") {
+    if (data.type === "bochord:anchor-rect" && typeof data.id === "string") {
       // The blocks that hold a highlight, then the text of its lines.
       const [rect, ...beside] = [data.rect, data.block, data.lines].map(parseRect);
       const id = data.id;
@@ -270,12 +270,12 @@ export function CommentPopovers({
         last: place.rect ? place : now?.id === id ? now.last : undefined,
       }));
     }
-    if (data.type === "slashdocs:pin-cluster" && Array.isArray(data.ids)) {
+    if (data.type === "bochord:pin-cluster" && Array.isArray(data.ids)) {
       const rect = parseRect(data.rect);
       const ids = data.ids.filter((id): id is string => typeof id === "string");
       if (rect) setCluster({ ids: ids.slice(0, 500), rect: toApp(iframe, rect) });
     }
-    if (data.type === "slashdocs:document-click") setCluster(undefined);
+    if (data.type === "bochord:document-click") setCluster(undefined);
   });
 
   const close = () => {

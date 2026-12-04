@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 async function setup({ own = "own", hidden = false, unsaved = [] as string[] } = {}) {
   vi.resetModules();
   vi.doMock("./persistent-store", () => ({ readUnsavedWords: () => unsaved }));
-  window.__SLASHDOCS_BUILD__ = own;
+  window.__BOCHORD_BUILD__ = own;
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
   const reload = vi.fn();
   vi.stubGlobal("location", { ...window.location, reload });
@@ -77,7 +77,7 @@ describe("noticeBuild", () => {
   it("keeps a page of the same build, of the dev server, or with no build named", async () => {
     for (const [own, build] of [
       ["own", "own"],
-      ["__SLASHDOCS_BUILD_VALUE__", "new"],
+      ["__BOCHORD_BUILD_VALUE__", "new"],
       ["own", undefined],
     ]) {
       const { noticeBuild, reload } = await setup({ own: own!, hidden: true });

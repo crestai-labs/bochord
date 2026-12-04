@@ -90,10 +90,10 @@ FROM versions v
 JOIN documents d ON d.id = v.document_id
 LEFT JOIN users u
   ON v.created_by_type = 'user' AND v.created_by_id = u.id
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.document_id=$1
 ORDER BY v.number;
 
@@ -122,10 +122,10 @@ FROM versions v
 JOIN documents d ON d.id = v.document_id
 LEFT JOIN users u
   ON v.created_by_type = 'user' AND v.created_by_id = u.id
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.id=$1;
 
 -- name: InsertVersionAuthor :exec
@@ -146,10 +146,10 @@ FROM version_authors w
 JOIN versions v ON v.id = w.version_id
 LEFT JOIN users u
   ON w.author_type = 'user' AND w.author_id = u.id
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON w.author_type = 'service_account' AND w.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON w.author_type = 'service_account' AND w.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.document_id = @document_id
   AND (sqlc.narg(version_id)::text IS NULL OR w.version_id = sqlc.narg(version_id))
 ORDER BY w.created_at, w.author_id;
@@ -168,10 +168,10 @@ SELECT
 FROM document_ops o
 LEFT JOIN users u
   ON o.author_type = 'user' AND o.author_id = u.id
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON o.author_type = 'service_account' AND o.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON o.author_type = 'service_account' AND o.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE o.document_id = @document_id AND o.seq > @after_seq AND o.seq <= @to_seq
 GROUP BY o.author_type, o.author_id, u.email, u.name, sa.name, u.picture_url
 ORDER BY max(o.seq) DESC;

@@ -24,7 +24,7 @@ test("a follow before the first view keeps waiting, and follows that view", () =
   const unfollowed = vi.fn();
   const layer = createCursorLayer(() => document, unfollowed);
   const moves: unknown[] = [];
-  window.addEventListener("slashdocs:follow", (e) => {
+  window.addEventListener("bochord:follow", (e) => {
     e.preventDefault();
     moves.push((e as CustomEvent).detail);
   });
@@ -43,7 +43,7 @@ test("a follow before the first view keeps waiting, and follows that view", () =
   vi.runOnlyPendingTimers();
 
   expect(moves).toEqual([expect.objectContaining({ x: 500, y: 3600 })]);
-  const frame = document.querySelector(".slashdocs-follow");
+  const frame = document.querySelector(".bochord-follow");
   expect(frame).toHaveAttribute("data-on");
   // The app's doc bar names whom the view follows: the frame covers no text.
   expect(frame).toBeEmptyDOMElement();
@@ -79,8 +79,8 @@ function layOutText() {
 
 test("an editor sends the block of their caret and its offset in the text", () => {
   document.body.innerHTML =
-    '<p>One</p><p>Hello <mark class="slashdocs-mark">big</mark>' +
-    '<button class="slashdocs-heading-link">#</button> <b>wide</b> world</p>';
+    '<p>One</p><p>Hello <mark class="bochord-mark">big</mark>' +
+    '<button class="bochord-heading-link">#</button> <b>wide</b> world</p>';
   // jsdom has no design mode.
   Object.assign(document, { designMode: "off" });
   document.body.setAttribute("contenteditable", "true");
@@ -125,7 +125,7 @@ test("a caret after white space that does not show is at the text before it", ()
 // The parts of the edit mark of the one other editor: the bar and the label
 // of a block, and the caret, the flag and the wash of a place in its text.
 function mark() {
-  const el = document.querySelector<HTMLElement>(".slashdocs-edit")!;
+  const el = document.querySelector<HTMLElement>(".bochord-edit")!;
   const part = (tag: string) => el.querySelector<HTMLElement>(`:scope > ${tag}`)!;
   return {
     el,
@@ -245,13 +245,13 @@ test("a jump to an editor puts their caret in the middle of the view", () => {
     e.preventDefault();
     moves.push((e as CustomEvent).detail);
   };
-  window.addEventListener("slashdocs:follow", onFollow);
+  window.addEventListener("bochord:follow", onFollow);
   // Asha has no pointer in the document and sent no view. Her caret is
   // after "wi", 20 px in, on a line from 100 px to 120 px.
   const { el } = edit(8);
   vi.advanceTimersByTime(3000);
   layer.follow("s1", false);
-  window.removeEventListener("slashdocs:follow", onFollow);
+  window.removeEventListener("bochord:follow", onFollow);
   expect(moves).toHaveLength(1);
   expect(moves[0].x).toBeCloseTo(20, 0);
   expect(moves[0].y).toBeCloseTo(110, 0);
@@ -278,7 +278,7 @@ test("the flag goes under the caret when it has no room on top, or covers the se
     "left: 19px; top: 20px; border-radius: 0px 3px 3px 3px;",
   );
   const toolbar = document.createElement("div");
-  toolbar.className = "slashdocs-selection-action";
+  toolbar.className = "bochord-selection-action";
   document.body.append(toolbar);
   vi.spyOn(toolbar, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 60, 200, 40),

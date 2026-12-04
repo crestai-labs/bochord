@@ -256,7 +256,6 @@ export function DocumentsPage() {
         </div>
       </div>
 
-
       {foldersFailed ? (
         <LoadErrorLine boxed query={rootFolders}>
           Could not load folders. Documents show below.
@@ -368,7 +367,7 @@ function EmptyDocs() {
         <h3 className="text-base font-semibold">Set up your agent</h3>
         <p className="mt-1 text-sm text-[var(--color-fg-muted)]">
           Documents are published by your AI agent. Walk through the three-step setup so
-          it knows how to use slashdocs.
+          it knows how to use bochord.
         </p>
         <div className="mt-4">
           <Button asChild>

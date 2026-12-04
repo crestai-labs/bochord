@@ -87,7 +87,7 @@ function entriesStore<T extends DraftText & { updatedAt: number }>(
 }
 
 const store = createPersistentStore<DraftsByDocument>(
-  "slashdocs.comment-drafts",
+  "bochord.comment-drafts",
   {},
   (parsed) => {
     const out: DraftsByDocument = {};
@@ -104,15 +104,15 @@ const store = createPersistentStore<DraftsByDocument>(
   (all) => Object.values(all).flat().flatMap(words),
 );
 
-const replies = entriesStore<ReplyDraft>("slashdocs.reply-drafts", hasWords);
+const replies = entriesStore<ReplyDraft>("bochord.reply-drafts", hasWords);
 const edits = entriesStore<Edit>(
-  "slashdocs.comment-edits",
+  "bochord.comment-edits",
   (e) => typeof e.base === "string" && typeof e.body === "string",
   (e) => changed(e),
 );
 
 const pending = createPersistentStore<PendingComment | null>(
-  "slashdocs.pending-comment",
+  "bochord.pending-comment",
   null,
 );
 

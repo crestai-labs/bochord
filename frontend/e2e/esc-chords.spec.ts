@@ -6,7 +6,7 @@ import {
   startEditing,
   test,
   uniqueName,
-  type SlashdocsAPI,
+  type BochordAPI,
 } from "./fixtures";
 
 // Esc arms a chord: the next letter runs the chord of that letter only. An
@@ -24,10 +24,10 @@ function documentHTML(title: string) {
 }
 
 // Opens an earlier version, which takes no typing, so that C places a pin.
-async function openEarlier(page: Page, slashdocs: SlashdocsAPI) {
+async function openEarlier(page: Page, bochord: BochordAPI) {
   const title = uniqueName("Esc chord");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.pushVersion(document.id, documentHTML(`${title} again`));
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.pushVersion(document.id, documentHTML(`${title} again`));
   await page.goto(`/app/d/${document.id}?version=${document.current_version_id}`);
   await expect(renderedDocument(page).locator("h1")).toBeVisible();
 }
@@ -38,9 +38,9 @@ const placeHint = (page: Page) => bridge(page).locator(".sd-place-hint");
 
 test("Esc in the doc bar shows the chord, and C opens the comments", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  await openEarlier(page, slashdocs);
+  await openEarlier(page, bochord);
   await page.getByRole("button", { name: "Share" }).focus();
   await page.keyboard.press("Escape");
   await expect(keycast(page)).toBeVisible();
@@ -50,9 +50,9 @@ test("Esc in the doc bar shows the chord, and C opens the comments", async ({
 
 test("C opens the comments for as long as the chord shows, also after 800 ms", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  await openEarlier(page, slashdocs);
+  await openEarlier(page, bochord);
   await renderedDocument(page).locator("h1").click();
   await page.keyboard.press("Escape");
   await expect(keycast(page)).toBeVisible();
@@ -77,9 +77,9 @@ for (const from of ["the doc bar", "the document"] as const) {
   for (const key of ["t", "f", "c", "m", "h"]) {
     test(`Esc then ${key.toUpperCase()} in ${from} runs its chord only`, async ({
       page,
-      slashdocs,
+      bochord,
     }) => {
-      await openEarlier(page, slashdocs);
+      await openEarlier(page, bochord);
       if (from === "the doc bar")
         await page.getByRole("button", { name: "Share" }).focus();
       else await renderedDocument(page).locator("h1").click();
@@ -101,21 +101,21 @@ for (const from of ["the doc bar", "the document"] as const) {
 for (const from of ["the thread", "the document"] as const) {
   test(`Esc that closes a thread from ${from} arms no chord`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Esc thread");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    await slashdocs.createComment(document.id, "Why twice?", {
+    const document = await bochord.createDocument(title, documentHTML(title));
+    await bochord.createComment(document.id, "Why twice?", {
       quote: "retry twice",
     });
     // An earlier version takes no typing.
-    await slashdocs.pushVersion(document.id, documentHTML(`${title} again`));
+    await bochord.pushVersion(document.id, documentHTML(`${title} again`));
     await page.goto(`/app/d/${document.id}?version=${document.current_version_id}`);
     const doc = renderedDocument(page);
     await expect(doc.locator("h1")).toHaveText(title);
 
     const thread = page.getByRole("dialog", { name: "Comment thread" });
-    const mark = doc.locator("mark.slashdocs-mark").first();
+    const mark = doc.locator("mark.bochord-mark").first();
     await mark.click();
     await expect(thread).toBeVisible();
     if (from === "the thread") await thread.focus();
@@ -133,9 +133,9 @@ for (const from of ["the thread", "the document"] as const) {
 
 // An Esc in the text leaves Edit mode, and arms no chord. In Comment mode,
 // Esc arms the chord.
-test("Esc that leaves the text arms no chord", async ({ page, slashdocs }) => {
+test("Esc that leaves the text arms no chord", async ({ page, bochord }) => {
   const title = uniqueName("Esc text");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await startEditing(page);

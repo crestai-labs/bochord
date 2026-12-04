@@ -4,7 +4,7 @@ import { MAX_CARET } from "../../bridge/dom";
 
 // Whether this reader sees other viewers' cursors.
 export const cursorsShownStore = createPersistentStore<boolean>(
-  "slashdocs:cursors-shown",
+  "bochord:cursors-shown",
   true,
 );
 

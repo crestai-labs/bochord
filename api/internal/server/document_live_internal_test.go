@@ -13,7 +13,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/gin-gonic/gin"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // A viewer who does not read ends their stream after liveWriteTimeout. The

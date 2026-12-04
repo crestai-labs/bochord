@@ -334,9 +334,9 @@ FROM versions v
 JOIN documents d ON d.id = v.document_id
 LEFT JOIN users u
   ON v.created_by_type = 'user' AND v.created_by_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.id=$1
 `
 
@@ -358,7 +358,7 @@ type GetVersionRow struct {
 	EditedAt            pgtype.Timestamptz
 }
 
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) GetVersion(ctx context.Context, id string) (GetVersionRow, error) {
 	row := q.db.QueryRow(ctx, getVersion, id)
 	var i GetVersionRow
@@ -589,9 +589,9 @@ SELECT
 FROM document_ops o
 LEFT JOIN users u
   ON o.author_type = 'user' AND o.author_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON o.author_type = 'service_account' AND o.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON o.author_type = 'service_account' AND o.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE o.document_id = $1 AND o.seq > $2 AND o.seq <= $3
 GROUP BY o.author_type, o.author_id, u.email, u.name, sa.name, u.picture_url
 ORDER BY max(o.seq) DESC
@@ -615,7 +615,7 @@ type ListOperationAuthorsAfterRow struct {
 // The authors of the operations of a document after one seq, up to another.
 // The author of the newest operation comes first. typed says that the
 // browser editor made each of the author's operations.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) ListOperationAuthorsAfter(ctx context.Context, arg ListOperationAuthorsAfterParams) ([]ListOperationAuthorsAfterRow, error) {
 	rows, err := q.db.Query(ctx, listOperationAuthorsAfter, arg.DocumentID, arg.AfterSeq, arg.ToSeq)
 	if err != nil {
@@ -746,9 +746,9 @@ FROM version_authors w
 JOIN versions v ON v.id = w.version_id
 LEFT JOIN users u
   ON w.author_type = 'user' AND w.author_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON w.author_type = 'service_account' AND w.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON w.author_type = 'service_account' AND w.author_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.document_id = $1
   AND ($2::text IS NULL OR w.version_id = $2)
 ORDER BY w.created_at, w.author_id
@@ -770,7 +770,7 @@ type ListVersionAuthorsRow struct {
 
 // The people whose operations each version of a document holds, or one
 // version when version_id is set. The first to write comes first.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) ListVersionAuthors(ctx context.Context, arg ListVersionAuthorsParams) ([]ListVersionAuthorsRow, error) {
 	rows, err := q.db.Query(ctx, listVersionAuthors, arg.DocumentID, arg.VersionID)
 	if err != nil {
@@ -857,9 +857,9 @@ FROM versions v
 JOIN documents d ON d.id = v.document_id
 LEFT JOIN users u
   ON v.created_by_type = 'user' AND v.created_by_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON v.created_by_type = 'service_account' AND v.created_by_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.document_id=$1
 ORDER BY v.number
 `
@@ -887,7 +887,7 @@ type ListVersionsRow struct {
 // of the version, or created_at when the log holds none. The operations
 // after the seq of a sealed version are of a sitting that changed nothing,
 // and are not edits of the version.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) ListVersions(ctx context.Context, documentID string) ([]ListVersionsRow, error) {
 	rows, err := q.db.Query(ctx, listVersions, documentID)
 	if err != nil {

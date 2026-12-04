@@ -223,7 +223,7 @@ export function RenderFrame({
     if (!ready) return;
     if (location.hash.startsWith(TEXT_LINK_PREFIX)) {
       const anchor = parseTextLink(location.hash);
-      if (anchor) postToFrame({ type: "slashdocs:navigate-text", anchor });
+      if (anchor) postToFrame({ type: "bochord:navigate-text", anchor });
       else toast.error("This text link is invalid.");
       return;
     }
@@ -233,13 +233,13 @@ export function RenderFrame({
     } catch {
       /* Keep literal malformed fragments. */
     }
-    postToFrame({ type: "slashdocs:navigate-heading", id: heading });
+    postToFrame({ type: "bochord:navigate-heading", id: heading });
   }, [location.hash, ready, postToFrame]);
 
   const paint = useCallback(() => {
     if (!ready) return;
     postToFrame({
-      type: "slashdocs:paint",
+      type: "bochord:paint",
       comments: paintPayload,
       active: activeComment,
     });
@@ -248,7 +248,7 @@ export function RenderFrame({
   paintRef.current = paint;
 
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:text-editing", on: editing });
+    if (ready) postToFrame({ type: "bochord:text-editing", on: editing });
   }, [ready, editing, postToFrame]);
 
   // The frame answers a request by its id. A request that gets no answer,
@@ -275,7 +275,7 @@ export function RenderFrame({
   // The frame hands over its text changes on request.
   const takeTextEdits = useCallback(
     (timeout?: number) =>
-      ask<TextEditResult>({ type: "slashdocs:text-collect" }, timeout),
+      ask<TextEditResult>({ type: "bochord:text-collect" }, timeout),
     [ask],
   );
   // The frame shows the text of other people in place. It gives no answer
@@ -283,7 +283,7 @@ export function RenderFrame({
   const patchFrame = useCallback(
     (patches: Patch[], edits: number, flash: boolean, hold: boolean) =>
       ask<TextPatchResult>({
-        type: "slashdocs:text-patch",
+        type: "bochord:text-patch",
         patches,
         edits,
         flash,
@@ -303,7 +303,7 @@ export function RenderFrame({
   );
   const anchorOf = useCallback(
     (id: string) =>
-      ask<{ anchor?: Anchor }>({ type: "slashdocs:anchor", id }).then(
+      ask<{ anchor?: Anchor }>({ type: "bochord:anchor", id }).then(
         ({ anchor }) => anchor && { anchor, seq: shownSeq.current },
       ),
     [ask],
@@ -312,7 +312,7 @@ export function RenderFrame({
   // waits for its load for at most five seconds, so this gives it ten.
   const probe = useCallback<Render>(
     (html, locator, strings) =>
-      ask({ type: "slashdocs:probe", html, locator, strings }, 10_000),
+      ask({ type: "bochord:probe", html, locator, strings }, 10_000),
     [ask],
   );
   // The scroll and the selection of the frame at its last report, which a
@@ -353,7 +353,7 @@ export function RenderFrame({
       // The frame takes no more keys: the server holds its text, and a key
       // from now on would go with the frame. The answer of the frame tells
       // its scroll.
-      postToFrame({ type: "slashdocs:text-editing", on: false });
+      postToFrame({ type: "bochord:text-editing", on: false });
       void takeTextEdits(SCROLL_MS)
         .catch(() => undefined)
         .then(() => {
@@ -364,7 +364,7 @@ export function RenderFrame({
     },
     probe,
     replaceText: (from, to) =>
-      postToFrame({ type: "slashdocs:script-replace", from, to }),
+      postToFrame({ type: "bochord:script-replace", from, to }),
   });
   useEffect(() => {
     registerLiveText({ settle, showUpdate, anchorOf });
@@ -380,13 +380,13 @@ export function RenderFrame({
     if (restoreCaret.current) ref.current?.focus({ preventScroll: true });
     if (restoreTop.current !== undefined)
       postToFrame({
-        type: "slashdocs:scroll-to",
+        type: "bochord:scroll-to",
         top: restoreTop.current,
         ...(restoreCaret.current && { caret: restoreCaret.current }),
       });
     restoreTop.current = undefined;
     restoreCaret.current = null;
-    postToFrame({ type: "slashdocs:show-changes" });
+    postToFrame({ type: "bochord:show-changes" });
   }, [ready, postToFrame, ref]);
 
   // Undo and Redo of the reader's edits work in both modes, also with the
@@ -400,7 +400,7 @@ export function RenderFrame({
       const command = (event.metaKey || event.ctrlKey) && !event.altKey;
       if (!command || !(undo || redo) || typingOrInLayer(event)) return;
       event.preventDefault();
-      postToFrame({ type: "slashdocs:history", redo });
+      postToFrame({ type: "bochord:history", redo });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -433,7 +433,7 @@ export function RenderFrame({
       if (!(plain && VIM_KEYS.has(event.key)) && !halfPage) return;
       event.preventDefault();
       postToFrame({
-        type: "slashdocs:vim-key",
+        type: "bochord:vim-key",
         key: event.key,
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
@@ -444,7 +444,7 @@ export function RenderFrame({
     // A held j or k glides until its key comes up.
     const onKeyUp = (event: KeyboardEvent) => {
       if (VIM_KEYS.has(event.key)) {
-        postToFrame({ type: "slashdocs:vim-key", key: event.key, up: true });
+        postToFrame({ type: "bochord:vim-key", key: event.key, up: true });
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -483,7 +483,7 @@ export function RenderFrame({
       to: (top) => {
         const wrapperScrollTop = wrapperRef.current?.scrollTop || 0;
         postToFrame({
-          type: "slashdocs:scroll-to",
+          type: "bochord:scroll-to",
           top: Math.max(0, (top - wrapperScrollTop) / scaleRef.current),
         });
       },
@@ -520,7 +520,7 @@ export function RenderFrame({
       requestAnimationFrame(() => {
         el.scrollLeft = docX * newScale - cx;
         el.scrollTop = docY * newScale - cy;
-        postToFrame({ type: "slashdocs:request-comment-positions" });
+        postToFrame({ type: "bochord:request-comment-positions" });
       });
     },
     [postToFrame],
@@ -538,7 +538,7 @@ export function RenderFrame({
       cursorRef.current = { x: e.clientX, y: e.clientY };
     };
     const onScroll = () => {
-      postToFrame({ type: "slashdocs:request-comment-positions" });
+      postToFrame({ type: "bochord:request-comment-positions" });
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("mousemove", onMouseMove);
@@ -554,7 +554,7 @@ export function RenderFrame({
     const onMsg = (e: MessageEvent) => {
       if (!frameOrigin || e.origin !== frameOrigin) return;
       if (e.source !== ref.current?.contentWindow) return;
-      if (e.data?.type === "slashdocs:copy-text") {
+      if (e.data?.type === "bochord:copy-text") {
         const fragment = textLinkFragment(e.data.anchor);
         if (!fragment) {
           toast.error(
@@ -572,26 +572,26 @@ export function RenderFrame({
           () => toast.error("Could not copy the text link."),
         );
       }
-      if (e.data?.type === "slashdocs:text-unavailable") {
+      if (e.data?.type === "bochord:text-unavailable") {
         toast.info(
           "Linked text isn't visible yet. It may be inside a tab or section you need to open.",
         );
       }
-      if (e.data?.type === "slashdocs:selection") {
+      if (e.data?.type === "bochord:selection") {
         const anchor = e.data.anchor as Partial<Anchor> | undefined;
         const quote = anchor?.quote ?? e.data.quote;
         if (quote) startDraft({ quote, anchor });
       }
       // The frame tells its view when a scroll rests.
-      if (e.data?.type === "slashdocs:viewport") {
+      if (e.data?.type === "bochord:viewport") {
         reportViewport(textLinkAnchor(e.data.anchor) ?? undefined);
         textScrolled();
       }
-      if (e.data?.type === "slashdocs:pointer") {
+      if (e.data?.type === "bochord:pointer") {
         moveCursor(parseCursorSpot(e.data.spot));
       }
       if (
-        e.data?.type === "slashdocs:copy-heading" &&
+        e.data?.type === "bochord:copy-heading" &&
         typeof e.data.id === "string" &&
         e.data.id.length <= 1024
       ) {
@@ -605,7 +605,7 @@ export function RenderFrame({
         const id = e.data.id;
         void navigator.clipboard.writeText(url.toString()).then(
           () => {
-            postToFrame({ type: "slashdocs:heading-copied", id });
+            postToFrame({ type: "bochord:heading-copied", id });
             setSaid("Heading link copied.");
           },
           () => {
@@ -615,38 +615,38 @@ export function RenderFrame({
         );
       }
       if (
-        e.data?.type === "slashdocs:heading" &&
+        e.data?.type === "bochord:heading" &&
         typeof e.data.id === "string" &&
         e.data.id.length <= 1024
       )
         showHeading(e.data.id);
-      if (e.data?.type === "slashdocs:activate" && typeof e.data.id === "string") {
+      if (e.data?.type === "bochord:activate" && typeof e.data.id === "string") {
         handleDocCommentClick(e.data.id);
       }
-      if (e.data?.type === "slashdocs:document-click") {
+      if (e.data?.type === "bochord:document-click") {
         handleRenderedDocumentClick();
       }
-      if (e.data?.type === "slashdocs:unfollowed") {
+      if (e.data?.type === "bochord:unfollowed") {
         onUnfollowCursor?.();
       }
       // The document loaded itself again in place, as some do on a theme
       // change. It has no highlights, and it shows the source that the page
       // loaded, at its seq: it gets its highlights, and the page follows
       // the document again from that seq.
-      if (e.data?.type === "slashdocs:ready" && readyRef.current) {
+      if (e.data?.type === "bochord:ready" && readyRef.current) {
         paintRef.current();
         frameRestarted();
       }
       const answer = (result: unknown) =>
         requests.current.get(e.data.requestId)?.(result);
-      if (/^slashdocs:text-(changes|draft|patched)$/.test(e.data?.type)) {
+      if (/^bochord:text-(changes|draft|patched)$/.test(e.data?.type)) {
         if (isOffset(e.data.top)) frameTop.current = e.data.top;
-        if (e.data.type !== "slashdocs:text-draft")
+        if (e.data.type !== "bochord:text-draft")
           frameCaret.current = isCaret(e.data.caret) ? e.data.caret : null;
         const result = parseTextEditResult(e.data);
         // The frame sends its edits after each change of the reader.
-        if (e.data.type === "slashdocs:text-draft") textChanged(result);
-        else if (e.data.type === "slashdocs:text-changes") answer(result);
+        if (e.data.type === "bochord:text-draft") textChanged(result);
+        else if (e.data.type === "bochord:text-changes") answer(result);
         else
           answer(
             result && {
@@ -657,25 +657,25 @@ export function RenderFrame({
             },
           );
       }
-      if (e.data?.type === "slashdocs:probe-result") answer(parseProbeResult(e.data));
-      if (e.data?.type === "slashdocs:anchor-result")
+      if (e.data?.type === "bochord:probe-result") answer(parseProbeResult(e.data));
+      if (e.data?.type === "bochord:anchor-result")
         answer(
           e.data.anchor === null
             ? {}
             : isAnchor(e.data.anchor) && { anchor: e.data.anchor },
         );
       if (
-        e.data?.type === "slashdocs:script-text" &&
+        e.data?.type === "bochord:script-text" &&
         typeof e.data.requestId === "string" &&
         typeof e.data.text === "string"
       ) {
         const { requestId } = e.data;
         void scriptEditable(e.data.text).then(
           (editable) =>
-            postToFrame({ type: "slashdocs:script-text-result", requestId, editable }),
+            postToFrame({ type: "bochord:script-text-result", requestId, editable }),
           () =>
             postToFrame({
-              type: "slashdocs:script-text-result",
+              type: "bochord:script-text-result",
               requestId,
               editable: false,
               failed: true,
@@ -684,7 +684,7 @@ export function RenderFrame({
       }
       // The reader cannot change this script text here, so a comment asks an
       // agent to.
-      if (e.data?.type === "slashdocs:ask-agent") {
+      if (e.data?.type === "bochord:ask-agent") {
         const anchor = e.data.anchor as Partial<Anchor> | undefined;
         if (anchor?.quote)
           startDraft({
@@ -693,15 +693,15 @@ export function RenderFrame({
             body: agentRequestBody(anchor.quote),
           });
       }
-      if (e.data?.type === "slashdocs:text-focus" && e.data.on === true)
+      if (e.data?.type === "bochord:text-focus" && e.data.on === true)
         void textFocused();
-      if (e.data?.type === "slashdocs:text-refused") {
+      if (e.data?.type === "bochord:text-refused") {
         toast.info(REFUSALS.get(e.data.reason) ?? "This change does not work here.", {
           id: "text-refused",
         });
       }
       if (
-        e.data?.type === "slashdocs:paint-result" &&
+        e.data?.type === "bochord:paint-result" &&
         Array.isArray(e.data.results) &&
         readyRef.current
       ) {
@@ -721,7 +721,7 @@ export function RenderFrame({
         );
       }
       if (
-        e.data?.type === "slashdocs:comment-positions" &&
+        e.data?.type === "bochord:comment-positions" &&
         Array.isArray(e.data.positions) &&
         readyRef.current
       ) {
@@ -750,7 +750,7 @@ export function RenderFrame({
           setDocumentHeight(Math.max(1, e.data.scrollHeight * scaleRef.current));
       }
       if (
-        e.data?.type === "slashdocs:keydown" &&
+        e.data?.type === "bochord:keydown" &&
         typeof e.data.key === "string" &&
         FORWARDED_KEYS.has(e.data.key)
       ) {
@@ -764,7 +764,7 @@ export function RenderFrame({
           }),
         );
       }
-      if (e.data?.type === "slashdocs:zoom" && typeof e.data.deltaY === "number") {
+      if (e.data?.type === "bochord:zoom" && typeof e.data.deltaY === "number") {
         const frameRect = ref.current?.getBoundingClientRect();
         const cursor =
           frameRect &&
@@ -808,19 +808,18 @@ export function RenderFrame({
   // signed-out reader sees the chat of others but cannot send.
   const chatColor = principal && !signIn ? principalColor(principal) : undefined;
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:cursor-chat", color: chatColor });
+    if (ready) postToFrame({ type: "bochord:cursor-chat", color: chatColor });
   }, [ready, chatColor, postToFrame]);
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:chord", armed: chordArmed });
+    if (ready) postToFrame({ type: "bochord:chord", armed: chordArmed });
   }, [ready, chordArmed, postToFrame]);
   const onCrowdedRef = useRef(onCrowded);
   onCrowdedRef.current = onCrowded;
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:room", cover: cover / scaleRef.current });
+    if (ready) postToFrame({ type: "bochord:room", cover: cover / scaleRef.current });
   }, [ready, cover, postToFrame]);
   useFrameMessage(ref, frameOrigin, ready, (data) => {
-    if (data.type === "slashdocs:room" && data.crowded === true)
-      onCrowdedRef.current?.();
+    if (data.type === "bochord:room" && data.crowded === true) onCrowdedRef.current?.();
   });
 
   // "/" opens cursor chat at the pointer even when the app has the focus, as
@@ -833,7 +832,7 @@ export function RenderFrame({
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || typingOrInLayer(e))
         return;
       e.preventDefault();
-      postToFrame({ type: "slashdocs:open-cursor-chat" });
+      postToFrame({ type: "bochord:open-cursor-chat" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -846,11 +845,11 @@ export function RenderFrame({
   useEffect(() => {
     if (!ready || !cursorsShown) return;
     const unsubscribe = subscribeCursors((cursor) =>
-      postToFrame({ type: "slashdocs:cursor", cursor }),
+      postToFrame({ type: "bochord:cursor", cursor }),
     );
     return () => {
       unsubscribe();
-      postToFrame({ type: "slashdocs:clear-cursors" });
+      postToFrame({ type: "bochord:clear-cursors" });
     };
   }, [ready, cursorsShown, subscribeCursors, postToFrame]);
 
@@ -862,8 +861,8 @@ export function RenderFrame({
     followed.current = followedCursor;
     postToFrame(
       followedCursor
-        ? { type: "slashdocs:follow-cursor", ...followedCursor }
-        : { type: "slashdocs:unfollow-cursor" },
+        ? { type: "bochord:follow-cursor", ...followedCursor }
+        : { type: "bochord:unfollow-cursor" },
     );
   }, [ready, followedCursor, postToFrame]);
 
@@ -957,7 +956,7 @@ export function RenderFrame({
               wrapper.scrollTop = 0;
             }
             window.requestAnimationFrame(() => {
-              postToFrame({ type: "slashdocs:request-comment-positions" });
+              postToFrame({ type: "bochord:request-comment-positions" });
             });
           }}
           className="sticky bottom-3 left-[calc(100%-3.5rem)] z-10 rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-fg-muted)] shadow-md ring-1 ring-[var(--color-border)] transition-opacity hover:text-[var(--color-fg)]"
@@ -974,7 +973,7 @@ export function RenderFrame({
 // would not.
 function reloadURL(url: string, reloads: number): string {
   if (!reloads) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}slashdocs_reload=${reloads}`;
+  return `${url}${url.includes("?") ? "&" : "?"}bochord_reload=${reloads}`;
 }
 
 // Messages for the reasons the frame gives when it refuses an edit.

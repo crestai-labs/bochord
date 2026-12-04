@@ -12,10 +12,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/kvevents"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/webhooks"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/kvevents"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/webhooks"
 )
 
 // Config holds static configuration for the server.
@@ -235,7 +235,7 @@ func (s *Server) CloseStreams() { s.closeStreams() }
 
 func (s *Server) routes(deps dependencies) {
 	h := handlers{deps: deps}
-	s.engine.GET("/.well-known/slashdocs.json", h.discovery)
+	s.engine.GET("/.well-known/bochord.json", h.discovery)
 	s.engine.GET("/commit.txt", h.commitTXT)
 	s.engine.GET("/install.sh", h.installScript)
 	s.engine.GET("/cli/:os/:arch", h.downloadCLI)

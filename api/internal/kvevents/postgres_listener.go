@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	postgresNotificationChannel = "slashdocs_kv_events"
-	probePayloadPrefix          = "__slashdocs_kv_probe__:"
+	postgresNotificationChannel = "bochord_kv_events"
+	probePayloadPrefix          = "__bochord_kv_probe__:"
 	listenerProbeWait           = 3 * time.Second
 )
 

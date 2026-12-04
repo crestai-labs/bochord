@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 // With a wildcard render origin each document renders on a hostname of its

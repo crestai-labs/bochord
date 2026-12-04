@@ -7,16 +7,16 @@ WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND u.disabled_at IS NULL;
 UPDATE cli_credentials SET last_used_at=now() WHERE token_hash=$1;
 
 -- name: ResolveServiceAccountToken :one
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-SELECT 'service_account'::text AS principal_type, sa.id, ''::text AS email, sa.name, ''::text AS picture_url -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-FROM service_account_keys k JOIN service_accounts sa ON sa.id=k.service_account_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+SELECT 'service_account'::text AS principal_type, sa.id, ''::text AS email, sa.name, ''::text AS picture_url -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+FROM service_account_keys k JOIN service_accounts sa ON sa.id=k.service_account_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 JOIN users owner ON owner.id=sa.owner_user_id
 WHERE k.token_hash=$1 AND k.revoked_at IS NULL AND sa.disabled_at IS NULL AND owner.disabled_at IS NULL;
 
 -- name: TouchServiceAccountToken :exec
--- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-UPDATE service_account_keys SET last_used_at=now() WHERE token_hash=$1; -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+UPDATE service_account_keys SET last_used_at=now() WHERE token_hash=$1; -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 
 -- name: UpsertGoogleUser :exec
 WITH updated AS (

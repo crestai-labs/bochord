@@ -71,10 +71,10 @@ export interface SourceMap {
 
 // The bridge's own nodes in the document. Comment highlights wrap text and
 // are unwrapped. The other nodes are left out.
-const BRIDGE_WRAPPER = "mark.slashdocs-mark";
+const BRIDGE_WRAPPER = "mark.bochord-mark";
 export const BRIDGE_NODE =
-  ".slashdocs-heading-link,.slashdocs-selection-action,.slashdocs-text-flash," +
-  ".slashdocs-svg-mark-rect,[data-slashdocs-injected],[id^='slashdocs-']";
+  ".bochord-heading-link,.bochord-selection-action,.bochord-text-flash," +
+  ".bochord-svg-mark-rect,[data-bochord-injected],[id^='bochord-']";
 
 // The <br> elements that a patch put in. Each other new <br> is one that
 // the browser put in.
@@ -97,7 +97,7 @@ const NEW_TAG = /^(p|br|strong|b|em|i|a|ul|ol|li)$/;
 const SAFE_HREF = /^(https?:|mailto:|#)/i;
 
 // The script that the server puts before the document in the srcdoc.
-const PRELUDE = "script#slashdocs-bootstrap";
+const PRELUDE = "script#bochord-bootstrap";
 
 // The changes in the children of one live parent: the nodes that the editor
 // changed or made, the original children that it deleted, and the original

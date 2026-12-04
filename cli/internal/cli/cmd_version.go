@@ -15,7 +15,7 @@ func versionCmd(g *globals, out io.Writer) *cobra.Command {
 			if g.json {
 				return renderValue(out, g, map[string]string{"version": Version, "commit": Commit})
 			}
-			text := "slashdocs " + Version
+			text := "bochord " + Version
 			if Commit != "" {
 				text += " (" + Commit + ")"
 			}

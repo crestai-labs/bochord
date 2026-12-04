@@ -7,17 +7,17 @@ import (
 	"io"
 	"text/tabwriter"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
 )
 
-const docsUsage = `usage: slashdocs-server docs <command>
+const docsUsage = `usage: bochord-server docs <command>
 
   scripts                  list the documents whose scripts may run
   allow-scripts <doc_id>   let the scripts of the document run
   deny-scripts <doc_id>    render the document without its scripts
 
-With SLASHDOCS_RENDER_SCRIPTS=per-document (the default), a document renders
+With BOCHORD_RENDER_SCRIPTS=per-document (the default), a document renders
 without its scripts until allow-scripts names it.
 The commands connect to DATABASE_URL directly.`
 

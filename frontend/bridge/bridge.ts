@@ -87,7 +87,7 @@ type GitHubFunction = (input: {
 }) => Promise<unknown>;
 type GitHubConnectFunction = () => void;
 
-interface SlashdocsPublicAPI {
+interface BochordPublicAPI {
   print?: () => void;
   download?: (input: { blob: Blob; filename: string }) => Promise<void>;
   kv?: Record<string, KVFunction>;
@@ -102,20 +102,20 @@ interface SlashdocsPublicAPI {
 
 declare global {
   interface Window {
-    __SLASHDOCS_APP_ORIGIN__?: string;
+    __BOCHORD_APP_ORIGIN__?: string;
     // Set by the wrapper before the document loads and kept current by the
     // bridge, so a document that reloads itself reads the live theme.
-    __slashdocsTheme?: string;
-    __slashdocsKVHandlers?: KVHandlers;
-    __slashdocsKVQueue?: QueuedKVOperation[];
-    __slashdocsGitHubQueue?: Array<{
+    __bochordTheme?: string;
+    __bochordKVHandlers?: KVHandlers;
+    __bochordKVQueue?: QueuedKVOperation[];
+    __bochordGitHubQueue?: Array<{
       input: Parameters<GitHubFunction>[0];
       resolve(value: unknown): void;
       reject(error: unknown): void;
     }>;
-    __slashdocsGitHubConnectQueued?: boolean;
-    slashdocs?: SlashdocsPublicAPI;
-    aidocs?: SlashdocsPublicAPI;
+    __bochordGitHubConnectQueued?: boolean;
+    bochord?: BochordPublicAPI;
+    aidocs?: BochordPublicAPI;
     CustomEvent: typeof CustomEvent;
   }
 }
@@ -144,10 +144,10 @@ interface PaintItem {
 type Theme = "dark" | "light";
 
 (function bridge(): void {
-  const appOrigin = window.__SLASHDOCS_APP_ORIGIN__ || "*";
-  const frame = document.getElementById("slashdocs-doc") as HTMLIFrameElement;
+  const appOrigin = window.__BOCHORD_APP_ORIGIN__ || "*";
+  const frame = document.getElementById("bochord-doc") as HTMLIFrameElement;
   const cursors = createCursorLayer(doc, () =>
-    parent.postMessage({ type: "slashdocs:unfollowed" }, targetOrigin()),
+    parent.postMessage({ type: "bochord:unfollowed" }, targetOrigin()),
   );
   const pins = createPinLayer({
     doc,
@@ -273,7 +273,7 @@ type Theme = "dark" | "light";
 
   function kvPatchFromSet(key: unknown, value: unknown): KVPatch {
     if (value === undefined) {
-      throw new TypeError("slashdocs.kv.set requires a JSON value");
+      throw new TypeError("bochord.kv.set requires a JSON value");
     }
     const patch = emptyKVPatch();
     const k = String(key);
@@ -290,7 +290,7 @@ type Theme = "dark" | "light";
 
   function kvPatchFromObject(object: unknown): KVPatch {
     if (!object || typeof object !== "object" || Array.isArray(object)) {
-      throw new TypeError("slashdocs.kv.patch requires an object");
+      throw new TypeError("bochord.kv.patch requires an object");
     }
     const patch = emptyKVPatch();
     Object.keys(object).forEach((key) => {
@@ -478,7 +478,7 @@ type Theme = "dark" | "light";
       };
       parent.postMessage(
         Object.assign(
-          { type: "slashdocs:kv-request", requestId, operation },
+          { type: "bochord:kv-request", requestId, operation },
           payload || {},
         ),
         targetOrigin(),
@@ -489,7 +489,7 @@ type Theme = "dark" | "light";
   function githubRawContent(input: Parameters<GitHubFunction>[0]): Promise<unknown> {
     if (!input || typeof input !== "object") {
       return Promise.reject(
-        new TypeError("slashdocs.github.getRawContent requires an input object"),
+        new TypeError("bochord.github.getRawContent requires an input object"),
       );
     }
     const payload = {
@@ -518,14 +518,14 @@ type Theme = "dark" | "light";
         },
       };
       parent.postMessage(
-        { type: "slashdocs:github-request", requestId, operation: "raw", ...payload },
+        { type: "bochord:github-request", requestId, operation: "raw", ...payload },
         targetOrigin(),
       );
     });
   }
 
   function githubConnect(): void {
-    parent.postMessage({ type: "slashdocs:github-connect" }, targetOrigin());
+    parent.postMessage({ type: "bochord:github-connect" }, targetOrigin());
   }
 
   function emitKVChange(detail: unknown): void {
@@ -535,8 +535,7 @@ type Theme = "dark" | "light";
       const ev = new w.CustomEvent("kvchange", { detail });
       w.dispatchEvent(ev);
     } catch (e) {}
-    const handlers =
-      (w.__slashdocsKVHandlers && w.__slashdocsKVHandlers.kvchange) || [];
+    const handlers = (w.__bochordKVHandlers && w.__bochordKVHandlers.kvchange) || [];
     handlers.slice().forEach((handler) => {
       try {
         handler(detail);
@@ -614,9 +613,7 @@ type Theme = "dark" | "light";
     // draft goes in the same task, after the operation is complete.
     const onDirty = () => {
       if (held.size) followHeld(d.body);
-      queueMicrotask(() =>
-        post({ type: "slashdocs:text-draft", ...textChanges(false) }),
-      );
+      queueMicrotask(() => post({ type: "bochord:text-draft", ...textChanges(false) }));
     };
     textEditor = startTextEditing(
       d,
@@ -628,7 +625,7 @@ type Theme = "dark" | "light";
         onRefused: (reason) =>
           ((reason === REFUSED.script || reason === REFUSED.fixed) &&
             scriptText?.pulse()) ||
-          post({ type: "slashdocs:text-refused", reason }),
+          post({ type: "bochord:text-refused", reason }),
       },
       textEditing,
     );
@@ -687,7 +684,7 @@ type Theme = "dark" | "light";
     cursors.refresh();
     parent.postMessage(
       {
-        type: "slashdocs:text-patched",
+        type: "bochord:text-patched",
         requestId: data.requestId,
         ...result,
         ...textChanges(true),
@@ -731,9 +728,7 @@ type Theme = "dark" | "light";
     highlightsHeld = true;
     const ids = new Set(
       Array.from(
-        block.querySelectorAll<HTMLElement>(
-          "mark.slashdocs-mark,.slashdocs-svg-mark-text",
-        ),
+        block.querySelectorAll<HTMLElement>("mark.bochord-mark,.bochord-svg-mark-text"),
         (mark) => mark.dataset.cid!,
       ),
     );
@@ -759,7 +754,7 @@ type Theme = "dark" | "light";
   function marksRange(body: HTMLElement, id: string): Range | null {
     const cid = CSS.escape(id);
     const marks = body.querySelectorAll(
-      `mark.slashdocs-mark[data-cid="${cid}"],.slashdocs-svg-mark-text[data-cid="${cid}"]`,
+      `mark.bochord-mark[data-cid="${cid}"],.bochord-svg-mark-text[data-cid="${cid}"]`,
     );
     const last = marks[marks.length - 1];
     if (!last) return null;
@@ -808,7 +803,7 @@ type Theme = "dark" | "light";
   const exportPending = new Map<string, { resolve: () => void; reject: () => void }>();
   let exportID = 0;
   function requestPrint(): void {
-    parent.postMessage({ type: "slashdocs:print-request" }, targetOrigin());
+    parent.postMessage({ type: "bochord:print-request" }, targetOrigin());
   }
   function requestDownload(input: { blob: Blob; filename: string }): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -833,7 +828,7 @@ type Theme = "dark" | "light";
       });
       parent.postMessage(
         {
-          type: "slashdocs:download-request",
+          type: "bochord:download-request",
           requestId,
           blob: input.blob,
           filename: input.filename,
@@ -843,16 +838,16 @@ type Theme = "dark" | "light";
     });
   }
 
-  function installSlashdocsAPI(): void {
+  function installBochordAPI(): void {
     const w = innerWindow();
     if (!w) return;
-    const existing: SlashdocsPublicAPI =
-      w.slashdocs && typeof w.slashdocs === "object" ? w.slashdocs : {};
+    const existing: BochordPublicAPI =
+      w.bochord && typeof w.bochord === "object" ? w.bochord : {};
     const handlers =
-      w.__slashdocsKVHandlers && w.__slashdocsKVHandlers.kvchange
-        ? w.__slashdocsKVHandlers
+      w.__bochordKVHandlers && w.__bochordKVHandlers.kvchange
+        ? w.__bochordKVHandlers
         : { kvchange: [] };
-    w.__slashdocsKVHandlers = handlers;
+    w.__bochordKVHandlers = handlers;
 
     function off(event: string, handler: KVChangeHandler): void {
       if (event !== "kvchange") return;
@@ -902,22 +897,22 @@ type Theme = "dark" | "light";
       for (const name of PUBLIC_NAMES) w[name] = existing;
     } catch (e) {}
 
-    const githubQueued = w.__slashdocsGitHubQueue || [];
-    w.__slashdocsGitHubQueue = [];
+    const githubQueued = w.__bochordGitHubQueue || [];
+    w.__bochordGitHubQueue = [];
     githubQueued.forEach((entry) => {
       githubRawContent(entry.input).then(entry.resolve, entry.reject);
     });
-    if (w.__slashdocsGitHubConnectQueued) {
-      w.__slashdocsGitHubConnectQueued = false;
+    if (w.__bochordGitHubConnectQueued) {
+      w.__bochordGitHubConnectQueued = false;
       githubConnect();
     }
 
-    const queued = w.__slashdocsKVQueue || [];
-    w.__slashdocsKVQueue = [];
+    const queued = w.__bochordKVQueue || [];
+    w.__bochordKVQueue = [];
     queued.forEach((entry) => {
       const fn = kv[entry && entry.op];
       if (!fn) {
-        entry.reject && entry.reject(new Error("unknown slashdocs KV operation"));
+        entry.reject && entry.reject(new Error("unknown bochord KV operation"));
         return;
       }
       Promise.resolve()
@@ -941,16 +936,16 @@ type Theme = "dark" | "light";
 
   function injectStyles(): void {
     const d = doc();
-    if (!d || d.getElementById("slashdocs-highlight-style")) return;
+    if (!d || d.getElementById("bochord-highlight-style")) return;
     const s = d.createElement("style");
-    s.id = "slashdocs-highlight-style";
+    s.id = "bochord-highlight-style";
     // The bridge's controls are not text of the document, so a selection,
     // as of Cmd+A, does not mark them. A field keeps its own selection. The
     // app names an unsent comment "draft:…". Its highlight has a dashed
     // underline, apart from the comments that are sent.
     s.textContent =
       `:root :is(${BRIDGE_UI}),:root :is(${BRIDGE_UI}) :not(input){-webkit-user-select:none!important;user-select:none!important}` +
-      ".slashdocs-mark{background:#fef3c7!important;color:#111827!important;-webkit-text-fill-color:#111827!important;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:2px 2px 0 0;box-shadow:inset 0 -2px 0 #fbbf24;cursor:pointer;transition:background-color .15s,box-shadow .15s}.slashdocs-mark-active{background:#fde68a!important;box-shadow:inset 0 -2px 0 #f59e0b}.slashdocs-mark[data-unread]{box-shadow:inset 2px 0 0 #2563eb,inset 0 -2px 0 #fbbf24}.slashdocs-mark-active[data-unread]{box-shadow:inset 2px 0 0 #2563eb,inset 0 -2px 0 #f59e0b}.slashdocs-svg-mark-text{fill:#111827!important;-webkit-text-fill-color:#111827!important;cursor:pointer}.slashdocs-svg-mark-rect{fill:#fef3c7;stroke:#fbbf24;stroke-width:1;rx:3;ry:3;pointer-events:auto;opacity:.8}.slashdocs-svg-mark-rect.slashdocs-mark-active{fill:#fde68a;stroke:#f59e0b;stroke-width:2;opacity:.9}.slashdocs-svg-mark-rect[data-unread]{stroke:#2563eb}.slashdocs-mark[data-leaving]{background:transparent!important;box-shadow:none;transition-duration:.2s}.slashdocs-svg-mark-rect[data-leaving]{opacity:0;transition:opacity .2s}@media screen{.slashdocs-mark[data-cid^='draft:']{background:#fffbeb!important;box-shadow:none;text-decoration:underline dashed #f59e0b 1.5px!important;text-underline-offset:3px!important}.slashdocs-mark-active[data-cid^='draft:']{background:#fde68a!important}.slashdocs-svg-mark-rect[data-cid^='draft:']{stroke-dasharray:3 2}}@media print{.slashdocs-mark{background:transparent!important;box-shadow:none!important;-webkit-text-fill-color:inherit!important;color:inherit!important}.slashdocs-svg-mark-rect{display:none!important}.slashdocs-svg-mark-text{fill:inherit!important;-webkit-text-fill-color:inherit!important}}";
+      ".bochord-mark{background:#fef3c7!important;color:#111827!important;-webkit-text-fill-color:#111827!important;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:2px 2px 0 0;box-shadow:inset 0 -2px 0 #fbbf24;cursor:pointer;transition:background-color .15s,box-shadow .15s}.bochord-mark-active{background:#fde68a!important;box-shadow:inset 0 -2px 0 #f59e0b}.bochord-mark[data-unread]{box-shadow:inset 2px 0 0 #2563eb,inset 0 -2px 0 #fbbf24}.bochord-mark-active[data-unread]{box-shadow:inset 2px 0 0 #2563eb,inset 0 -2px 0 #f59e0b}.bochord-svg-mark-text{fill:#111827!important;-webkit-text-fill-color:#111827!important;cursor:pointer}.bochord-svg-mark-rect{fill:#fef3c7;stroke:#fbbf24;stroke-width:1;rx:3;ry:3;pointer-events:auto;opacity:.8}.bochord-svg-mark-rect.bochord-mark-active{fill:#fde68a;stroke:#f59e0b;stroke-width:2;opacity:.9}.bochord-svg-mark-rect[data-unread]{stroke:#2563eb}.bochord-mark[data-leaving]{background:transparent!important;box-shadow:none;transition-duration:.2s}.bochord-svg-mark-rect[data-leaving]{opacity:0;transition:opacity .2s}@media screen{.bochord-mark[data-cid^='draft:']{background:#fffbeb!important;box-shadow:none;text-decoration:underline dashed #f59e0b 1.5px!important;text-underline-offset:3px!important}.bochord-mark-active[data-cid^='draft:']{background:#fde68a!important}.bochord-svg-mark-rect[data-cid^='draft:']{stroke-dasharray:3 2}}@media print{.bochord-mark{background:transparent!important;box-shadow:none!important;-webkit-text-fill-color:inherit!important;color:inherit!important}.bochord-svg-mark-rect{display:none!important}.bochord-svg-mark-text{fill:inherit!important;-webkit-text-fill-color:inherit!important}}";
     (d.head || d.documentElement).appendChild(s);
   }
 
@@ -987,7 +982,7 @@ type Theme = "dark" | "light";
   // edge-triggered card scroll on the sidebar side.
   let revealedActive: string | null = null;
   // Selection restored after a repaint, kept briefly so the resulting
-  // selectionchange does not re-emit slashdocs:selection (which would re-open
+  // selectionchange does not re-emit bochord:selection (which would re-open
   // the comment composer the user may have dismissed).
   let restoredSelection: Range | null = null;
   let restoredSelectionExpiry = 0;
@@ -1096,10 +1091,10 @@ type Theme = "dark" | "light";
   function applyActiveOnly(d: Document, active: string | null, scroll: boolean): void {
     let scrollTarget: Element | null = null;
     d.querySelectorAll(
-      "mark.slashdocs-mark,.slashdocs-svg-mark-rect,.slashdocs-svg-mark-text",
+      "mark.bochord-mark,.bochord-svg-mark-rect,.bochord-svg-mark-text",
     ).forEach((el) => {
       const isActive = !!active && (el as HTMLElement).dataset.cid === active;
-      el.classList.toggle("slashdocs-mark-active", isActive);
+      el.classList.toggle("bochord-mark-active", isActive);
       if (isActive && !scrollTarget) scrollTarget = el;
     });
     if (scroll && scrollTarget) reveal(scrollTarget as Element);
@@ -1114,7 +1109,7 @@ type Theme = "dark" | "light";
     const [unread, leaving] = [ids("unread"), ids("leaving")];
     const seen = new Set<string>();
     d.querySelectorAll<HTMLElement | SVGElement>(
-      "mark.slashdocs-mark,.slashdocs-svg-mark-rect",
+      "mark.bochord-mark,.bochord-svg-mark-rect",
     ).forEach((el) => {
       const id = el.dataset.cid ?? "";
       el.toggleAttribute("data-unread", unread.has(id) && !seen.has(id));
@@ -1143,7 +1138,7 @@ type Theme = "dark" | "light";
     const view = d?.defaultView;
     if (!d?.body || !view) return;
     parent.postMessage(
-      { type: "slashdocs:viewport", anchor: viewportAnchor(d, view) },
+      { type: "bochord:viewport", anchor: viewportAnchor(d, view) },
       targetOrigin(),
     );
   }
@@ -1186,7 +1181,7 @@ type Theme = "dark" | "light";
       const escaped = CSS.escape(id);
       const marks = Array.from(
         d.querySelectorAll(
-          `mark.slashdocs-mark[data-cid="${escaped}"],.slashdocs-svg-mark-text[data-cid="${escaped}"],.slashdocs-svg-mark-rect[data-cid="${escaped}"]`,
+          `mark.bochord-mark[data-cid="${escaped}"],.bochord-svg-mark-text[data-cid="${escaped}"],.bochord-svg-mark-rect[data-cid="${escaped}"]`,
         ),
       );
       let top = Number.POSITIVE_INFINITY;
@@ -1204,7 +1199,7 @@ type Theme = "dark" | "light";
     for (const { id, top } of pins.tops()) positions.push({ id, top, bottom: top });
     parent.postMessage(
       {
-        type: "slashdocs:comment-positions",
+        type: "bochord:comment-positions",
         positions,
         scrollHeight,
       },
@@ -1229,10 +1224,10 @@ type Theme = "dark" | "light";
     if (!expected) return false;
     const cid = CSS.escape(id);
     let text = "";
-    d.querySelectorAll('mark.slashdocs-mark[data-cid="' + cid + '"]').forEach((m) => {
+    d.querySelectorAll('mark.bochord-mark[data-cid="' + cid + '"]').forEach((m) => {
       text += m.textContent || "";
     });
-    d.querySelectorAll('.slashdocs-svg-mark-text[data-cid="' + cid + '"]').forEach(
+    d.querySelectorAll('.bochord-svg-mark-text[data-cid="' + cid + '"]').forEach(
       (el) => {
         text += el.textContent || "";
       },
@@ -1314,7 +1309,7 @@ type Theme = "dark" | "light";
       resumeMutationObserver();
     }
     parent.postMessage(
-      { type: "slashdocs:paint-result", results: paintResults() },
+      { type: "bochord:paint-result", results: paintResults() },
       targetOrigin(),
     );
     scheduleCommentPositions();
@@ -1396,7 +1391,7 @@ type Theme = "dark" | "light";
     // Post even when the inner document is unavailable so the parent never
     // keeps stale "highlight not found" state.
     parent.postMessage(
-      { type: "slashdocs:paint-result", results: paintResults() },
+      { type: "bochord:paint-result", results: paintResults() },
       targetOrigin(),
     );
     scheduleCommentPositions();
@@ -1467,7 +1462,7 @@ type Theme = "dark" | "light";
     if (key !== watchedRect) {
       watchedRect = key;
       parent.postMessage(
-        { type: "slashdocs:anchor-rect", id, rect, block, lines },
+        { type: "bochord:anchor-rect", id, rect, block, lines },
         targetOrigin(),
       );
     }
@@ -1503,7 +1498,7 @@ type Theme = "dark" | "light";
     const cid = CSS.escape(id);
     let box: DOMRect | null = null;
     for (const mark of d.querySelectorAll(
-      `mark.slashdocs-mark[data-cid="${cid}"],.slashdocs-svg-mark-rect[data-cid="${cid}"]`,
+      `mark.bochord-mark[data-cid="${cid}"],.bochord-svg-mark-rect[data-cid="${cid}"]`,
     )) {
       const r = boxOf(mark);
       if (!r || (!r.width && !r.height)) continue;
@@ -1542,7 +1537,7 @@ type Theme = "dark" | "light";
       if (!d || pins.pulse(id)) return;
       const cid = CSS.escape(id);
       const marks = d.querySelectorAll(
-        `mark.slashdocs-mark[data-cid="${cid}"],.slashdocs-svg-mark-rect[data-cid="${cid}"]`,
+        `mark.bochord-mark[data-cid="${cid}"],.bochord-svg-mark-rect[data-cid="${cid}"]`,
       );
       flashRects(
         d,
@@ -1560,13 +1555,10 @@ type Theme = "dark" | "light";
     const m = (e.target &&
       (e.target as Element).closest &&
       (e.target as Element).closest(
-        "mark.slashdocs-mark,.slashdocs-svg-mark-text,.slashdocs-svg-mark-rect",
+        "mark.bochord-mark,.bochord-svg-mark-text,.bochord-svg-mark-rect",
       )) as HTMLElement | null;
     if (!m || !m.dataset.cid) return;
-    parent.postMessage(
-      { type: "slashdocs:activate", id: m.dataset.cid },
-      targetOrigin(),
-    );
+    parent.postMessage({ type: "bochord:activate", id: m.dataset.cid }, targetOrigin());
   }
 
   function cssString(s: unknown): string {
@@ -1627,7 +1619,7 @@ type Theme = "dark" | "light";
           d.defaultView!.history.replaceState(null, "", href);
         } catch (err) {}
         parent.postMessage(
-          { type: "slashdocs:heading", id: t.id || href.slice(1) },
+          { type: "bochord:heading", id: t.id || href.slice(1) },
           targetOrigin(),
         );
       }
@@ -1673,7 +1665,7 @@ type Theme = "dark" | "light";
   let reloadExpected = false;
   function initialTheme(): Theme | null {
     try {
-      const t = new URLSearchParams(location.search).get("slashdocs_theme");
+      const t = new URLSearchParams(location.search).get("bochord_theme");
       return t === "dark" || t === "light" ? t : null;
     } catch (e) {
       return null;
@@ -1685,14 +1677,14 @@ type Theme = "dark" | "light";
     curTheme = t;
     // The prelude in the document reads this before its own scripts run, and
     // a document that reloads itself reads it again on the way back.
-    window.__slashdocsTheme = t;
+    window.__bochordTheme = t;
     const d = doc();
     if (!d || !d.documentElement) return;
     for (const name of PUBLIC_NAMES) {
       d.documentElement.setAttribute(`data-${name}-theme`, t);
     }
     markSurface(d);
-    d.documentElement.setAttribute("data-slashdocs-pointer", hostPointer);
+    d.documentElement.setAttribute("data-bochord-pointer", hostPointer);
     if (d !== setupDoc || announcedTheme === t) return;
     announcedTheme = t;
     reloadExpected = true;
@@ -1746,47 +1738,44 @@ type Theme = "dark" | "light";
   }
 
   function labelIcon(button: HTMLButtonElement, label: string): void {
-    button.dataset.slashdocsTooltip = label;
+    button.dataset.bochordTooltip = label;
     const align = () => {
       const rect = button.getBoundingClientRect();
       const width = button.ownerDocument.defaultView!.innerWidth;
+      button.style.setProperty("--bochord-tip-enter-y", rect.top < 48 ? "-3px" : "3px");
       button.style.setProperty(
-        "--slashdocs-tip-enter-y",
-        rect.top < 48 ? "-3px" : "3px",
-      );
-      button.style.setProperty(
-        "--slashdocs-tip-top",
+        "--bochord-tip-top",
         rect.top < 48 ? "calc(100% + 6px)" : "auto",
       );
       button.style.setProperty(
-        "--slashdocs-tip-bottom",
+        "--bochord-tip-bottom",
         rect.top < 48 ? "auto" : "calc(100% + 6px)",
       );
       button.style.setProperty(
-        "--slashdocs-tip-left",
+        "--bochord-tip-left",
         rect.left < 120 ? "0%" : rect.right > width - 120 ? "100%" : "50%",
       );
       button.style.setProperty(
-        "--slashdocs-tip-shift",
+        "--bochord-tip-shift",
         rect.left < 120 ? "0%" : rect.right > width - 120 ? "-100%" : "-50%",
       );
     };
     button.addEventListener("pointerenter", align);
     button.addEventListener("focus", align);
     const d = button.ownerDocument;
-    if (!d.getElementById("slashdocs-icon-tooltip-style")) {
+    if (!d.getElementById("bochord-icon-tooltip-style")) {
       const style = d.createElement("style");
-      style.id = "slashdocs-icon-tooltip-style";
+      style.id = "bochord-icon-tooltip-style";
       // A hidden tip has no box, so that it never widens the page, as near
       // its right edge on a phone. It fades in from its starting style.
       style.textContent = `
-        [data-slashdocs-tooltip]::after{all:initial!important;content:attr(data-slashdocs-tooltip)!important;position:absolute!important;z-index:2147483647!important;top:var(--slashdocs-tip-top,auto)!important;bottom:var(--slashdocs-tip-bottom,calc(100% + 6px))!important;left:var(--slashdocs-tip-left,50%)!important;transform:translate(var(--slashdocs-tip-shift,-50%),var(--slashdocs-tip-enter-y,3px))!important;width:max-content!important;max-width:min(220px,calc(100vw - 16px))!important;box-sizing:border-box!important;padding:6px 10px!important;border-radius:6px!important;background:#18181b!important;color:#fff!important;font:500 12px/1.4 system-ui,sans-serif!important;white-space:normal!important;text-wrap:balance!important;text-align:center!important;box-shadow:0 2px 8px #0003!important;pointer-events:none!important;display:none!important;opacity:0!important;transition:opacity .1s ease-out,transform .14s ease-out,display .1s allow-discrete!important}
-        [data-slashdocs-tooltip]:hover::after,[data-slashdocs-tooltip]:focus-visible::after{display:block!important;opacity:1!important;transform:translate(var(--slashdocs-tip-shift,-50%),0)!important;transition:opacity .14s ease-out .5s,transform .14s ease-out .5s,display .14s allow-discrete .5s!important}
-        @starting-style{[data-slashdocs-tooltip]:hover::after,[data-slashdocs-tooltip]:focus-visible::after{opacity:0!important;transform:translate(var(--slashdocs-tip-shift,-50%),var(--slashdocs-tip-enter-y,3px))!important}}
-        [data-slashdocs-tooltip]:focus-visible::after{transition-delay:0s!important}
-        [data-slashdocs-tooltip][data-slashdocs-copied]::after{content:"Copied"!important;display:block!important;opacity:1!important;transform:translate(var(--slashdocs-tip-shift,-50%),0)!important;transition-delay:0s!important}
-        @media(prefers-reduced-motion:reduce){[data-slashdocs-tooltip]::after{transition-duration:0s!important;transform:translateX(var(--slashdocs-tip-shift,-50%))!important}}
-        @media print{[data-slashdocs-tooltip]::after{display:none!important}}`;
+        [data-bochord-tooltip]::after{all:initial!important;content:attr(data-bochord-tooltip)!important;position:absolute!important;z-index:2147483647!important;top:var(--bochord-tip-top,auto)!important;bottom:var(--bochord-tip-bottom,calc(100% + 6px))!important;left:var(--bochord-tip-left,50%)!important;transform:translate(var(--bochord-tip-shift,-50%),var(--bochord-tip-enter-y,3px))!important;width:max-content!important;max-width:min(220px,calc(100vw - 16px))!important;box-sizing:border-box!important;padding:6px 10px!important;border-radius:6px!important;background:#18181b!important;color:#fff!important;font:500 12px/1.4 system-ui,sans-serif!important;white-space:normal!important;text-wrap:balance!important;text-align:center!important;box-shadow:0 2px 8px #0003!important;pointer-events:none!important;display:none!important;opacity:0!important;transition:opacity .1s ease-out,transform .14s ease-out,display .1s allow-discrete!important}
+        [data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition:opacity .14s ease-out .5s,transform .14s ease-out .5s,display .14s allow-discrete .5s!important}
+        @starting-style{[data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{opacity:0!important;transform:translate(var(--bochord-tip-shift,-50%),var(--bochord-tip-enter-y,3px))!important}}
+        [data-bochord-tooltip]:focus-visible::after{transition-delay:0s!important}
+        [data-bochord-tooltip][data-bochord-copied]::after{content:"Copied"!important;display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition-delay:0s!important}
+        @media(prefers-reduced-motion:reduce){[data-bochord-tooltip]::after{transition-duration:0s!important;transform:translateX(var(--bochord-tip-shift,-50%))!important}}
+        @media print{[data-bochord-tooltip]::after{display:none!important}}`;
       d.head.appendChild(style);
     }
   }
@@ -1852,7 +1841,7 @@ type Theme = "dark" | "light";
     // The highlight of the new draft takes the place of the selection, so
     // the draft stays in view after its popover closes, and a click opens it.
     d.getSelection()?.removeAllRanges();
-    parent.postMessage({ type: "slashdocs:selection", anchor }, targetOrigin());
+    parent.postMessage({ type: "bochord:selection", anchor }, targetOrigin());
   }
 
   function selection(): void {
@@ -1897,7 +1886,7 @@ type Theme = "dark" | "light";
     if (selectionDismissed) return;
     if (!selectionAction?.isConnected) {
       selectionAction = d.createElement("div");
-      selectionAction.className = "slashdocs-selection-action";
+      selectionAction.className = "bochord-selection-action";
       selectionAction.setAttribute("role", "group");
       selectionAction.setAttribute("aria-label", "Selected text actions");
       selectionAction.addEventListener("mousedown", (e) => e.preventDefault());
@@ -1923,7 +1912,7 @@ type Theme = "dark" | "light";
             textEditor?.run(format.type);
             selection();
           });
-          button.dataset.slashdocsFormat = format.on;
+          button.dataset.bochordFormat = format.on;
           labelIcon(button, `${format.name} ${format.keys}`);
         }
       const comment = addAction(
@@ -1938,7 +1927,7 @@ type Theme = "dark" | "light";
       const name = d.createElement("span");
       name.textContent = "Comment";
       comment.append(name, d.createElement("kbd"));
-      comment.classList.add("slashdocs-comment");
+      comment.classList.add("bochord-comment");
       labelIcon(comment, "Comment");
       // A hash, as at headings, so that it differs from the Link action.
       const copy = addAction(
@@ -1947,39 +1936,39 @@ type Theme = "dark" | "light";
         () => {
           if (!actionRange) return;
           const anchor = describeAnchor(d.body, snapToWords(actionRange));
-          parent.postMessage({ type: "slashdocs:copy-text", anchor }, targetOrigin());
+          parent.postMessage({ type: "bochord:copy-text", anchor }, targetOrigin());
         },
       );
       labelIcon(copy, "Copy link to text");
-      if (!d.getElementById("slashdocs-selection-style")) {
+      if (!d.getElementById("bochord-selection-style")) {
         const style = d.createElement("style");
-        style.id = "slashdocs-selection-style";
+        style.id = "bochord-selection-style";
         style.textContent = `
-          .slashdocs-selection-action{all:initial!important;position:fixed!important;z-index:2147483647!important;display:flex!important;width:max-content!important;max-width:calc(100vw - 16px)!important;padding:2px!important;border-radius:10px!important;background:#fff!important;color:#52525b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;animation:slashdocs-selection-in .15s ease-out!important}
-          @keyframes slashdocs-selection-in{from{opacity:0;transform:scale(.97)}}
-          .slashdocs-selection-action button{all:initial!important;position:relative!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:40px!important;height:40px!important;padding:0 11px!important;border-radius:8px!important;color:inherit!important;cursor:pointer!important;transition:background-color .15s,transform .15s!important}
-          .slashdocs-selection-action span{all:initial!important;color:inherit!important;font:500 13px/1 system-ui,sans-serif!important}
-          .slashdocs-selection-action kbd{all:initial!important;padding:2px 5px!important;border-radius:4px!important;background:#f4f4f5!important;color:#71717a!important;font:500 11px/1.2 system-ui,sans-serif!important}
-          .slashdocs-selection-action button:hover{background:#f4f4f5!important;color:#18181b!important}
-          .slashdocs-selection-action button:active{transform:scale(.96)!important}
-          .slashdocs-selection-action button[hidden],.slashdocs-selection-action[data-compact] .slashdocs-comment>:not(svg),.slashdocs-selection-action:not([data-compact]) .slashdocs-comment::after{display:none!important}
-          .slashdocs-selection-action button[aria-pressed=true]{background:#eef2ff!important;color:#4338ca!important}
-          .slashdocs-selection-action [data-slashdocs-format]:not([hidden])+button:not([data-slashdocs-format])::before{all:initial!important;content:""!important;position:absolute!important;left:-1px!important;top:10px!important;bottom:10px!important;width:1px!important;background:currentColor!important;opacity:.2!important}
-          .slashdocs-selection-action button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
-          .slashdocs-selection-action svg{all:initial!important;color:inherit!important;width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
-          .slashdocs-selection-action path{fill:none!important;stroke:inherit!important;stroke-width:inherit!important}
-          .slashdocs-selection-action[data-docked]{left:0!important;right:0!important;width:auto!important;max-width:none!important;justify-content:center!important;padding:2px 2px max(2px,env(safe-area-inset-bottom))!important;border-radius:0!important}
-          .slashdocs-selection-action[data-docked=bottom]{bottom:0!important}
-          .slashdocs-selection-action[data-docked=top]{top:0!important}
-          html:has(>.slashdocs-selection-action[data-docked=bottom]){padding-bottom:48px!important}
-          [data-slashdocs-surface=dark] .slashdocs-selection-action{background:#27272a!important;color:#d4d4d8!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
-          [data-slashdocs-surface=dark] .slashdocs-selection-action button:hover{background:#3f3f46!important;color:#fff!important}
-          [data-slashdocs-surface=dark] .slashdocs-selection-action kbd{background:#3f3f46!important;color:#a1a1aa!important}
-          [data-slashdocs-surface=dark] .slashdocs-selection-action button[aria-pressed=true]{background:#312e81!important;color:#e0e7ff!important}
-          [data-slashdocs-pointer=coarse] .slashdocs-selection-action kbd{display:none!important}
-          @media(pointer:coarse){.slashdocs-selection-action kbd{display:none!important}}
-          @media(prefers-reduced-motion:reduce){.slashdocs-selection-action,.slashdocs-selection-action button{animation:none!important;transition:none!important}}
-          @media print{.slashdocs-selection-action,.slashdocs-text-flash{display:none!important}}`;
+          .bochord-selection-action{all:initial!important;position:fixed!important;z-index:2147483647!important;display:flex!important;width:max-content!important;max-width:calc(100vw - 16px)!important;padding:2px!important;border-radius:10px!important;background:#fff!important;color:#52525b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;animation:bochord-selection-in .15s ease-out!important}
+          @keyframes bochord-selection-in{from{opacity:0;transform:scale(.97)}}
+          .bochord-selection-action button{all:initial!important;position:relative!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:40px!important;height:40px!important;padding:0 11px!important;border-radius:8px!important;color:inherit!important;cursor:pointer!important;transition:background-color .15s,transform .15s!important}
+          .bochord-selection-action span{all:initial!important;color:inherit!important;font:500 13px/1 system-ui,sans-serif!important}
+          .bochord-selection-action kbd{all:initial!important;padding:2px 5px!important;border-radius:4px!important;background:#f4f4f5!important;color:#71717a!important;font:500 11px/1.2 system-ui,sans-serif!important}
+          .bochord-selection-action button:hover{background:#f4f4f5!important;color:#18181b!important}
+          .bochord-selection-action button:active{transform:scale(.96)!important}
+          .bochord-selection-action button[hidden],.bochord-selection-action[data-compact] .bochord-comment>:not(svg),.bochord-selection-action:not([data-compact]) .bochord-comment::after{display:none!important}
+          .bochord-selection-action button[aria-pressed=true]{background:#eef2ff!important;color:#4338ca!important}
+          .bochord-selection-action [data-bochord-format]:not([hidden])+button:not([data-bochord-format])::before{all:initial!important;content:""!important;position:absolute!important;left:-1px!important;top:10px!important;bottom:10px!important;width:1px!important;background:currentColor!important;opacity:.2!important}
+          .bochord-selection-action button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
+          .bochord-selection-action svg{all:initial!important;color:inherit!important;width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+          .bochord-selection-action path{fill:none!important;stroke:inherit!important;stroke-width:inherit!important}
+          .bochord-selection-action[data-docked]{left:0!important;right:0!important;width:auto!important;max-width:none!important;justify-content:center!important;padding:2px 2px max(2px,env(safe-area-inset-bottom))!important;border-radius:0!important}
+          .bochord-selection-action[data-docked=bottom]{bottom:0!important}
+          .bochord-selection-action[data-docked=top]{top:0!important}
+          html:has(>.bochord-selection-action[data-docked=bottom]){padding-bottom:48px!important}
+          [data-bochord-surface=dark] .bochord-selection-action{background:#27272a!important;color:#d4d4d8!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
+          [data-bochord-surface=dark] .bochord-selection-action button:hover{background:#3f3f46!important;color:#fff!important}
+          [data-bochord-surface=dark] .bochord-selection-action kbd{background:#3f3f46!important;color:#a1a1aa!important}
+          [data-bochord-surface=dark] .bochord-selection-action button[aria-pressed=true]{background:#312e81!important;color:#e0e7ff!important}
+          [data-bochord-pointer=coarse] .bochord-selection-action kbd{display:none!important}
+          @media(pointer:coarse){.bochord-selection-action kbd{display:none!important}}
+          @media(prefers-reduced-motion:reduce){.bochord-selection-action,.bochord-selection-action button{animation:none!important;transition:none!important}}
+          @media print{.bochord-selection-action,.bochord-text-flash{display:none!important}}`;
         d.head.appendChild(style);
       }
       // Outside the body, as the link field is, so that a selection of all
@@ -1989,19 +1978,19 @@ type Theme = "dark" | "light";
     // In text that the reader edits, C types, so the chip shows the chord.
     const typing = isEditableTarget(d, d.activeElement);
     const key = typing ? COMMENT_CHORD : "C";
-    const comment = selectionAction.querySelector<HTMLElement>(".slashdocs-comment")!;
+    const comment = selectionAction.querySelector<HTMLElement>(".bochord-comment")!;
     comment.querySelector("kbd")!.textContent = key;
-    comment.dataset.slashdocsTooltip = `Comment ${key}`;
+    comment.dataset.bochordTooltip = `Comment ${key}`;
     // The formatting actions show for editable text, and are pressed when
     // the whole selection has their format.
     const ends = [range.startContainer, range.endContainer];
     const formattable = inEditor && ends.every((n) => isEditableTarget(d, n));
     selectionAction
-      .querySelectorAll<HTMLButtonElement>("[data-slashdocs-format]")
+      .querySelectorAll<HTMLButtonElement>("[data-bochord-format]")
       .forEach((button) => {
         button.hidden = !formattable;
         const on = ends.every((n) =>
-          elementOf(n)?.closest(button.dataset.slashdocsFormat!),
+          elementOf(n)?.closest(button.dataset.bochordFormat!),
         );
         button.setAttribute("aria-pressed", String(on));
       });
@@ -2077,14 +2066,14 @@ type Theme = "dark" | "light";
   let headingFlash: Animation | undefined;
   function prepareHeadings(d: Document): void {
     const used = new Set(Array.from(d.querySelectorAll("[id]")).map((el) => el.id));
-    if (!d.getElementById("slashdocs-heading-link-style")) {
+    if (!d.getElementById("bochord-heading-link-style")) {
       const style = d.createElement("style");
-      style.id = "slashdocs-heading-link-style";
+      style.id = "bochord-heading-link-style";
       // The link button is out of flow, in the gutter before the heading's
       // first line. Headings keep the height that the author gave them, so
       // readers, editors and previews lay out the document in the same way.
       // With no gutter, it follows the heading's last word.
-      style.textContent = `.slashdocs-heading-link{position:absolute!important;box-sizing:border-box!important;width:1.2em!important;margin:0!important;margin-inline-start:-1.2em!important;padding:0!important;border:0!important;border-radius:4px;background:transparent!important;color:inherit;font:inherit;text-align:center;cursor:pointer}.slashdocs-heading-link.slashdocs-heading-link-end{margin-inline-start:.25em!important}.slashdocs-heading-link::before{content:"#";opacity:0;transition:opacity .15s ease-out}:is(h1,h2,h3,h4,h5,h6):hover>.slashdocs-heading-link::before,.slashdocs-heading-link:focus-visible::before{opacity:.5}.slashdocs-heading-link:hover::before{opacity:.85}.slashdocs-heading-link:focus-visible{outline:2px solid currentColor}:is(h1,h2,h3,h4,h5,h6)>.slashdocs-heading-link[data-slashdocs-copied]::before{content:"✓";opacity:1}@media print{.slashdocs-heading-link{display:none!important}}`;
+      style.textContent = `.bochord-heading-link{position:absolute!important;box-sizing:border-box!important;width:1.2em!important;margin:0!important;margin-inline-start:-1.2em!important;padding:0!important;border:0!important;border-radius:4px;background:transparent!important;color:inherit;font:inherit;text-align:center;cursor:pointer}.bochord-heading-link.bochord-heading-link-end{margin-inline-start:.25em!important}.bochord-heading-link::before{content:"#";opacity:0;transition:opacity .15s ease-out}:is(h1,h2,h3,h4,h5,h6):hover>.bochord-heading-link::before,.bochord-heading-link:focus-visible::before{opacity:.5}.bochord-heading-link:hover::before{opacity:.85}.bochord-heading-link:focus-visible{outline:2px solid currentColor}:is(h1,h2,h3,h4,h5,h6)>.bochord-heading-link[data-bochord-copied]::before{content:"✓";opacity:1}@media print{.bochord-heading-link{display:none!important}}`;
       d.head.appendChild(style);
     }
     Array.from(d.querySelectorAll("h1,h2,h3,h4,h5,h6")).forEach((heading) => {
@@ -2101,12 +2090,12 @@ type Theme = "dark" | "light";
         used.add(id);
       }
       let button = heading.querySelector<HTMLButtonElement>(
-        ":scope > .slashdocs-heading-link",
+        ":scope > .bochord-heading-link",
       );
       if (!button) {
         button = d.createElement("button");
         button.type = "button";
-        button.className = "slashdocs-heading-link";
+        button.className = "bochord-heading-link";
         // The editor's caret and typing stay in the heading's text.
         button.contentEditable = "false";
         button.addEventListener("mousedown", (event) => event.preventDefault());
@@ -2119,7 +2108,7 @@ type Theme = "dark" | "light";
           event.preventDefault();
           event.stopPropagation();
           parent.postMessage(
-            { type: "slashdocs:copy-heading", id: heading.id },
+            { type: "bochord:copy-heading", id: heading.id },
             targetOrigin(),
           );
         });
@@ -2133,7 +2122,7 @@ type Theme = "dark" | "light";
         if (fits) heading.prepend(button);
         else heading.append(button);
       }
-      button.classList.toggle("slashdocs-heading-link-end", !fits);
+      button.classList.toggle("bochord-heading-link-end", !fits);
       // A button after a last word at the page's edge would make the page
       // wider. It moves back over that word, where only hover and focus show it.
       button.style.translate = "";
@@ -2152,13 +2141,13 @@ type Theme = "dark" | "light";
   let copiedTimer: number | undefined;
   function showCopied(id: string): void {
     clearTimeout(copiedTimer);
-    if (copied) delete copied.dataset.slashdocsCopied;
+    if (copied) delete copied.dataset.bochordCopied;
     copied =
       doc()
         ?.getElementById(id)
-        ?.querySelector<HTMLElement>(":scope > .slashdocs-heading-link") ?? undefined;
+        ?.querySelector<HTMLElement>(":scope > .bochord-heading-link") ?? undefined;
     if (!copied) return;
-    copied.dataset.slashdocsCopied = "";
+    copied.dataset.bochordCopied = "";
     copiedTimer = window.setTimeout(() => showCopied(""), COPIED_MS);
   }
 
@@ -2209,7 +2198,7 @@ type Theme = "dark" | "light";
     textVisibilityObserver?.disconnect();
     clearTimeout(textNoticeTimer);
     doc()
-      ?.querySelectorAll(".slashdocs-text-flash")
+      ?.querySelectorAll(".bochord-text-flash")
       .forEach((el) => el.remove());
     if (!pendingText) return;
     tryNavigateText();
@@ -2225,7 +2214,7 @@ type Theme = "dark" | "light";
         });
       textNoticeTimer = setTimeout(() => {
         if (pendingText)
-          parent.postMessage({ type: "slashdocs:text-unavailable" }, targetOrigin());
+          parent.postMessage({ type: "bochord:text-unavailable" }, targetOrigin());
       }, 2000);
     }
   }
@@ -2310,7 +2299,7 @@ type Theme = "dark" | "light";
     rects.slice(0, 200).forEach((r) => {
       if (!r.width || !r.height) return;
       const overlay = d.createElement("span");
-      overlay.className = "slashdocs-text-flash";
+      overlay.className = "bochord-text-flash";
       overlay.setAttribute("aria-hidden", "true");
       // Keep opacity animatable: an important `all` reset overrides animation values.
       overlay.style.cssText = `all:initial;position:absolute!important;pointer-events:none!important;z-index:2147483646!important;left:${r.left + scrollX}px!important;top:${r.top + scrollY}px!important;width:${r.width}px!important;height:${r.height}px!important;${paint};border-radius:3px!important`;
@@ -2329,7 +2318,7 @@ type Theme = "dark" | "light";
   // which the next load of the document compares with its own. It is kept
   // after each load, and again when the document's window goes, while its
   // blocks are still there: this frame goes after the document does.
-  const SEEN_BLOCKS = `slashdocs:blocks:${location.pathname.split("/")[2]}`;
+  const SEEN_BLOCKS = `bochord:blocks:${location.pathname.split("/")[2]}`;
   function keepSeen(blocks: Block[]): void {
     // A window that goes before its blocks show keeps the list of the last.
     if (!blocks.length) return;
@@ -2374,7 +2363,7 @@ type Theme = "dark" | "light";
     const shift = roomFor(d, panel);
     slide(d, shift ?? 0);
     if (shift === null)
-      parent.postMessage({ type: "slashdocs:room", crowded: true }, targetOrigin());
+      parent.postMessage({ type: "bochord:room", crowded: true }, targetOrigin());
   }
 
   // roomFor tells how far left document d moves so that a panel over the
@@ -2433,7 +2422,7 @@ type Theme = "dark" | "light";
     pins.start(d);
     resetKVHistory();
     injectStyles();
-    installSlashdocsAPI();
+    installBochordAPI();
     dismissSelectionAction();
     actionRange = null;
     selectionDismissed = false;
@@ -2585,10 +2574,7 @@ type Theme = "dark" | "light";
       // thread, or else leaves Edit mode. It arms no chord.
       if (ev.key === "Escape" && textEditing && isEditableTarget(d, ev.target)) {
         (d.activeElement as HTMLElement | null)?.blur();
-        parent.postMessage(
-          { type: "slashdocs:keydown", key: "Escape" },
-          targetOrigin(),
-        );
+        parent.postMessage({ type: "bochord:keydown", key: "Escape" }, targetOrigin());
         return;
       }
       if (ev.defaultPrevented || isEditableTarget(d, ev.target)) {
@@ -2603,29 +2589,23 @@ type Theme = "dark" | "light";
         // An Esc closes the open thread in the app, or leaves Edit mode, and
         // arms no chord.
         armChord(!chordArmed && !watched && !textEditing);
-        parent.postMessage(
-          { type: "slashdocs:keydown", key: "Escape" },
-          targetOrigin(),
-        );
+        parent.postMessage({ type: "bochord:keydown", key: "Escape" }, targetOrigin());
       } else if (chordArmed && !modified && chordKeys.includes(key)) {
         // While the app shows the Esc chord, the chord takes the key: it
         // types nothing, and C opens the comments instead of placing a pin.
         armChord(false);
         ev.preventDefault();
-        parent.postMessage({ type: "slashdocs:keydown", key }, targetOrigin());
+        parent.postMessage({ type: "bochord:keydown", key }, targetOrigin());
       }
       if (ev.key === "?" && !modified) {
-        parent.postMessage({ type: "slashdocs:keydown", key: "?" }, targetOrigin());
+        parent.postMessage({ type: "bochord:keydown", key: "?" }, targetOrigin());
       }
       // While the document has open threads, N and Shift+N go from thread to
       // thread in the app.
       if (threadKeys && !modified && THREAD_KEYS.includes(ev.key)) {
         ev.preventDefault();
         if (!ev.repeat)
-          parent.postMessage(
-            { type: "slashdocs:keydown", key: ev.key },
-            targetOrigin(),
-          );
+          parent.postMessage({ type: "bochord:keydown", key: ev.key }, targetOrigin());
         return;
       }
 
@@ -2660,7 +2640,7 @@ type Theme = "dark" | "light";
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       if (ev.defaultPrevented || isEditableTarget(d, ev.target)) return;
       if (ev.key === (textEditing ? "c" : "e"))
-        parent.postMessage({ type: "slashdocs:keydown", key: ev.key }, targetOrigin());
+        parent.postMessage({ type: "bochord:keydown", key: ev.key }, targetOrigin());
       if (ev.key !== "c") return;
       ev.preventDefault();
       const range = selectedRange(d.getSelection());
@@ -2683,7 +2663,7 @@ type Theme = "dark" | "light";
         ev.preventDefault();
         parent.postMessage(
           {
-            type: "slashdocs:zoom",
+            type: "bochord:zoom",
             deltaY: ev.deltaY,
             clientX: ev.clientX,
             clientY: ev.clientY,
@@ -2700,7 +2680,7 @@ type Theme = "dark" | "light";
       setTimeout(() =>
         parent.postMessage(
           {
-            type: "slashdocs:text-focus",
+            type: "bochord:text-focus",
             on: textEditing && isEditableTarget(d, d.activeElement),
           },
           targetOrigin(),
@@ -2712,7 +2692,7 @@ type Theme = "dark" | "light";
     d.addEventListener("click", handleLinkClick);
     d.addEventListener(
       "click",
-      () => parent.postMessage({ type: "slashdocs:document-click" }, targetOrigin()),
+      () => parent.postMessage({ type: "bochord:document-click" }, targetOrigin()),
       true,
     );
     d.defaultView?.addEventListener("resize", scheduleCommentPositions);
@@ -2726,7 +2706,7 @@ type Theme = "dark" | "light";
     d.defaultView?.addEventListener("resize", cursors.refollow);
     cursors.watchInput(d);
     const pointer = trackPointer(d, (spot) =>
-      parent.postMessage({ type: "slashdocs:pointer", spot }, targetOrigin()),
+      parent.postMessage({ type: "bochord:pointer", spot }, targetOrigin()),
     );
     chat = pointer ? createCursorChat(d, pointer, () => chatColor) : null;
     // A document that reloads by itself while being edited stays editable.
@@ -2735,10 +2715,7 @@ type Theme = "dark" | "light";
     if (textEditing) setTextEditing(true);
     // The address says which document is ready, so that the app does not
     // take a late ready of the document before it as this one's.
-    parent.postMessage(
-      { type: "slashdocs:ready", href: location.href },
-      targetOrigin(),
-    );
+    parent.postMessage({ type: "bochord:ready", href: location.href }, targetOrigin());
     scheduleViewport();
     hydrateKV();
     // A document that reloads by itself keeps clear of the panel.
@@ -2755,7 +2732,7 @@ type Theme = "dark" | "light";
     if (!e.data) return;
     if (!isParentMessage(e)) return;
     if (
-      e.data.type === "slashdocs:print-snapshot" &&
+      e.data.type === "bochord:print-snapshot" &&
       typeof e.data.requestId === "string"
     ) {
       const d = doc();
@@ -2765,7 +2742,7 @@ type Theme = "dark" | "light";
         .then((html) => {
           parent.postMessage(
             {
-              type: "slashdocs:print-snapshot-result",
+              type: "bochord:print-snapshot-result",
               requestId: e.data.requestId,
               html,
               title: d.title,
@@ -2775,13 +2752,13 @@ type Theme = "dark" | "light";
         })
         .catch(() => {
           parent.postMessage(
-            { type: "slashdocs:print-snapshot-result", requestId: e.data.requestId },
+            { type: "bochord:print-snapshot-result", requestId: e.data.requestId },
             targetOrigin(),
           );
         });
       return;
     }
-    if (e.data.type === "slashdocs:print-finished") {
+    if (e.data.type === "bochord:print-finished") {
       printPreparing = false;
       const view = innerWindow();
       if (view) {
@@ -2790,24 +2767,24 @@ type Theme = "dark" | "light";
       }
       return;
     }
-    if (e.data.type === "slashdocs:export-response") {
+    if (e.data.type === "bochord:export-response") {
       const pending = exportPending.get(e.data.requestId);
       exportPending.delete(e.data.requestId);
       if (e.data.ok === true) pending?.resolve();
       else pending?.reject();
       return;
     }
-    if (e.data.type === "slashdocs:text-editing") {
+    if (e.data.type === "bochord:text-editing") {
       setTextEditing(e.data.on === true);
       return;
     }
     if (
-      e.data.type === "slashdocs:text-collect" &&
+      e.data.type === "bochord:text-collect" &&
       typeof e.data.requestId === "string"
     ) {
       parent.postMessage(
         {
-          type: "slashdocs:text-changes",
+          type: "bochord:text-changes",
           requestId: e.data.requestId,
           ...textChanges(true),
         },
@@ -2818,13 +2795,13 @@ type Theme = "dark" | "light";
     // A draft comment is sent on the text that its highlight holds now: the
     // highlight moves with the text that other people type.
     if (
-      e.data.type === "slashdocs:anchor" &&
+      e.data.type === "bochord:anchor" &&
       typeof e.data.requestId === "string" &&
       typeof e.data.id === "string"
     ) {
       parent.postMessage(
         {
-          type: "slashdocs:anchor-result",
+          type: "bochord:anchor-result",
           requestId: e.data.requestId,
           anchor: anchorOf(e.data.id),
         },
@@ -2833,7 +2810,7 @@ type Theme = "dark" | "light";
       return;
     }
     if (
-      e.data.type === "slashdocs:text-patch" &&
+      e.data.type === "bochord:text-patch" &&
       typeof e.data.requestId === "string" &&
       Array.isArray(e.data.patches)
     ) {
@@ -2843,7 +2820,7 @@ type Theme = "dark" | "light";
     // A saved script string shows its new text in every place, and the
     // places that changed flash.
     if (
-      e.data.type === "slashdocs:script-replace" &&
+      e.data.type === "bochord:script-replace" &&
       typeof e.data.from === "string" &&
       typeof e.data.to === "string"
     ) {
@@ -2853,7 +2830,7 @@ type Theme = "dark" | "light";
       return;
     }
     if (
-      e.data.type === "slashdocs:script-text-result" &&
+      e.data.type === "bochord:script-text-result" &&
       typeof e.data.requestId === "string"
     ) {
       scriptText?.answer(
@@ -2866,7 +2843,7 @@ type Theme = "dark" | "light";
     // The app renders a changed source in a hidden frame here, beside the
     // document, to make sure that a script change shows before it saves.
     if (
-      e.data.type === "slashdocs:probe" &&
+      e.data.type === "bochord:probe" &&
       typeof e.data.requestId === "string" &&
       typeof e.data.html === "string" &&
       Array.isArray(e.data.strings)
@@ -2881,17 +2858,17 @@ type Theme = "dark" | "light";
         }))
         .then((result) =>
           parent.postMessage(
-            { type: "slashdocs:probe-result", requestId, ...result },
+            { type: "bochord:probe-result", requestId, ...result },
             targetOrigin(),
           ),
         );
       return;
     }
-    if (e.data.type === "slashdocs:paint") paint(e.data.comments, e.data.active);
-    else if (e.data.type === "slashdocs:theme") {
+    if (e.data.type === "bochord:paint") paint(e.data.comments, e.data.active);
+    else if (e.data.type === "bochord:theme") {
       hostPointer = String(e.data.pointer ?? "");
       applyTheme(e.data.theme);
-    } else if (e.data.type === "slashdocs:kv-response") {
+    } else if (e.data.type === "bochord:kv-response") {
       const requestId = String(e.data.requestId || "");
       const pending = kvPending[requestId];
       if (!pending) return;
@@ -2901,7 +2878,7 @@ type Theme = "dark" | "light";
         pending.reject(
           new Error((e.data.error && e.data.error.message) || "KV request failed"),
         );
-    } else if (e.data.type === "slashdocs:github-response") {
+    } else if (e.data.type === "bochord:github-response") {
       const requestId = String(e.data.requestId || "");
       const pending = githubPending[requestId];
       if (!pending) return;
@@ -2912,22 +2889,22 @@ type Theme = "dark" | "light";
           new Error((e.data.error && e.data.error.message) || "GitHub request failed"),
         );
     } else if (
-      e.data.type === "slashdocs:room" &&
+      e.data.type === "bochord:room" &&
       typeof e.data.cover === "number" &&
       Number.isFinite(e.data.cover)
     ) {
       panel = e.data.cover;
       makeRoomForPanel();
-    } else if (e.data.type === "slashdocs:show-changes") {
+    } else if (e.data.type === "bochord:show-changes") {
       showChanges();
-    } else if (e.data.type === "slashdocs:navigate-text") {
+    } else if (e.data.type === "bochord:navigate-text") {
       navigateText(e.data.anchor);
-    } else if (e.data.type === "slashdocs:navigate-heading") {
+    } else if (e.data.type === "bochord:navigate-heading") {
       navigateHeading(String(e.data.id || ""));
-    } else if (e.data.type === "slashdocs:request-comment-positions") {
+    } else if (e.data.type === "bochord:request-comment-positions") {
       scheduleCommentPositions();
     } else if (
-      e.data.type === "slashdocs:scroll-to" &&
+      e.data.type === "bochord:scroll-to" &&
       typeof e.data.top === "number" &&
       Number.isFinite(e.data.top)
     ) {
@@ -2941,9 +2918,9 @@ type Theme = "dark" | "light";
         if (textEditing) d.body.focus({ preventScroll: true });
         placeCaret(d, e.data.caret);
       }
-    } else if (e.data.type === "slashdocs:history") {
+    } else if (e.data.type === "bochord:history") {
       textEditor?.run(e.data.redo === true ? "historyRedo" : "historyUndo");
-    } else if (e.data.type === "slashdocs:vim-key") {
+    } else if (e.data.type === "bochord:vim-key") {
       const d = doc();
       const KeyboardEventCtor = d?.defaultView?.KeyboardEvent;
       if (!d || !KeyboardEventCtor) return;
@@ -2956,46 +2933,46 @@ type Theme = "dark" | "light";
           repeat: e.data.repeat === true,
         }),
       );
-    } else if (e.data.type === "slashdocs:kv-event") {
+    } else if (e.data.type === "bochord:kv-event") {
       emitKVChange(e.data.detail || {});
-    } else if (e.data.type === "slashdocs:cursor") {
+    } else if (e.data.type === "bochord:cursor") {
       cursors.receive(e.data.cursor);
-    } else if (e.data.type === "slashdocs:clear-cursors") {
+    } else if (e.data.type === "bochord:clear-cursors") {
       cursors.clear();
-    } else if (e.data.type === "slashdocs:follow-cursor") {
+    } else if (e.data.type === "bochord:follow-cursor") {
       cursors.follow(String(e.data.session || ""), e.data.continuous === true);
-    } else if (e.data.type === "slashdocs:unfollow-cursor") {
+    } else if (e.data.type === "bochord:unfollow-cursor") {
       cursors.unfollow();
-    } else if (e.data.type === "slashdocs:open-cursor-chat") {
+    } else if (e.data.type === "bochord:open-cursor-chat") {
       chat?.open();
-    } else if (e.data.type === "slashdocs:chord") {
+    } else if (e.data.type === "bochord:chord") {
       armChord(e.data.armed === true);
-    } else if (e.data.type === "slashdocs:cursor-chat") {
+    } else if (e.data.type === "bochord:cursor-chat") {
       chatColor =
         typeof e.data.color === "string" && /^#[0-9a-f]{3,8}$/i.test(e.data.color)
           ? e.data.color
           : undefined;
-    } else if (e.data.type === "slashdocs:pins") {
+    } else if (e.data.type === "bochord:pins") {
       pins.setPins(
         parsePins(e.data.pins),
         typeof e.data.active === "string" ? e.data.active : undefined,
       );
-    } else if (e.data.type === "slashdocs:pin-placing") {
+    } else if (e.data.type === "bochord:pin-placing") {
       pins.setPlacing(
         e.data.on === true,
         typeof e.data.move === "string" ? e.data.move : undefined,
       );
-    } else if (e.data.type === "slashdocs:pins-release") {
+    } else if (e.data.type === "bochord:pins-release") {
       pins.releaseOutside();
-    } else if (e.data.type === "slashdocs:heading-copied") {
+    } else if (e.data.type === "bochord:heading-copied") {
       if (typeof e.data.id === "string") showCopied(e.data.id);
-    } else if (e.data.type === "slashdocs:pulse" && typeof e.data.id === "string") {
+    } else if (e.data.type === "bochord:pulse" && typeof e.data.id === "string") {
       pulse(e.data.id);
-    } else if (e.data.type === "slashdocs:thread-keys") {
+    } else if (e.data.type === "bochord:thread-keys") {
       threadKeys = e.data.on === true;
-    } else if (e.data.type === "slashdocs:watch") {
+    } else if (e.data.type === "bochord:watch") {
       watchAnchor(typeof e.data.id === "string" ? e.data.id : null);
-    } else if (e.data.type === "slashdocs:cover") {
+    } else if (e.data.type === "bochord:cover") {
       // A comment sheet covers the bottom of the document. Once the document
       // stops scrolling to the open thread, its pin or highlight comes up
       // above the sheet.
@@ -3006,7 +2983,7 @@ type Theme = "dark" | "light";
       if (bottom)
         settled(d.defaultView, () => {
           const cid = watched && CSS.escape(watched);
-          const mark = cid && d.querySelector(`mark.slashdocs-mark[data-cid="${cid}"]`);
+          const mark = cid && d.querySelector(`mark.bochord-mark[data-cid="${cid}"]`);
           if (!pins.reveal(watched ?? undefined) && mark) reveal(mark);
         });
     }

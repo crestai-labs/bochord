@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/razorpay/slashdocs/api/internal/testdb"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
 )
 
 // TestSearchDocumentsPlanUsesIndex checks two properties of the search plan

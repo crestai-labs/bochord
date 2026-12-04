@@ -126,7 +126,7 @@ func currentContext(g *globals) (string, *Context, Config) {
 }
 
 func currentContextFrom(g *globals, cfg Config) (string, *Context, Config) {
-	srv := first(g.server, env("SLASHDOCS_SERVER"), cfg.ActiveContext)
+	srv := first(g.server, env("BOCHORD_SERVER"), cfg.ActiveContext)
 	if srv == "" {
 		// No server anywhere: hand back an unnamed, unsaved context so
 		// read-only callers keep working; anything that needs a real server
@@ -176,14 +176,14 @@ func moveContext(oldServer, newServer string) error {
 	return saveConfig(cfg)
 }
 
-const cliName = "slashdocs"
+const cliName = "bochord"
 
 const keychainService = cliName
 
 // env reads an environment variable of the CLI.
 func env(name string) string { return os.Getenv(name) }
 
-func keychainDisabled() bool             { return env("SLASHDOCS_NO_KEYCHAIN") != "" }
+func keychainDisabled() bool             { return env("BOCHORD_NO_KEYCHAIN") != "" }
 func tokenRef(contextName string) string { return contextName + ":token" }
 
 func credentialToken(contextName string, cred map[string]any) string {

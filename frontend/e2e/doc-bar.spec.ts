@@ -19,14 +19,10 @@ for (const [width, people, account] of [
   [1024, true, true],
   [390, false, false],
 ] as const)
-  test(`the bar keeps its order at ${width}px`, async ({
-    page,
-    browser,
-    slashdocs,
-  }) => {
+  test(`the bar keeps its order at ${width}px`, async ({ page, browser, bochord }) => {
     const title = uniqueName("Bar order");
-    const document = await slashdocs.createDocument(title, `<h1>${title}</h1>`);
-    await slashdocs.shareWithAnyone(document.id, "viewer");
+    const document = await bochord.createDocument(title, `<h1>${title}</h1>`);
+    await bochord.shareWithAnyone(document.id, "viewer");
     const reviewer = await reviewerOn(browser, `/app/d/${document.id}`);
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/app/d/${document.id}`);
@@ -34,7 +30,7 @@ for (const [width, people, account] of [
     const viewers = page.getByRole("group", { name: "People viewing this document" });
     if (people) await expect(viewers.getByRole("button")).toHaveCount(1);
     const names = (await barOrder(page)).filter(
-      (name) => !/^(Rename|slashdocs home|Back to)/.test(name),
+      (name) => !/^(Rename|bochord home|Back to)/.test(name),
     );
     expect(names).toEqual([
       ...(people ? [expect.stringMatching(/reviewer/i)] : []),
@@ -58,10 +54,10 @@ for (const [width, people, account] of [
 
 test("Done takes the place of Edit, and the icons after it stay", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Bar done");
-  const document = await slashdocs.createDocument(title, `<p>${title}</p>`);
+  const document = await bochord.createDocument(title, `<p>${title}</p>`);
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto(`/app/d/${document.id}`);
   const comments = page.getByRole("button", { name: "Comments" });
@@ -80,11 +76,11 @@ const box = async (locator: Locator) => (await locator.boundingBox())!;
 test("a phone bar keeps the title, and gives 40px targets", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Phone bar title");
-  const document = await slashdocs.createDocument(title, `<h1>${title}</h1>`);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, `<h1>${title}</h1>`);
+  await bochord.shareWithAnyone(document.id, "viewer");
   // The document waits on one approval, so its chip would be in the bar.
   await page.route(`**/v1/documents/${document.id}`, async (route) => {
     const response = await route.fetch();

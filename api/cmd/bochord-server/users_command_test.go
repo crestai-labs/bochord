@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
-	"github.com/razorpay/slashdocs/api/internal/testdb"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
 )
 
 func TestUsersCommand(t *testing.T) {
@@ -62,7 +62,7 @@ func TestRunCommandRejectsUnknownCommands(t *testing.T) {
 	if code := runCommand(context.Background(), []string{"serve"}, &bytes.Buffer{}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	if !strings.Contains(stderr.String(), "usage: slashdocs-server users") {
+	if !strings.Contains(stderr.String(), "usage: bochord-server users") {
 		t.Fatalf("stderr = %q, want the usage", stderr.String())
 	}
 }

@@ -8,7 +8,7 @@ import {
   startEditing,
   test,
   uniqueName,
-  type SlashdocsAPI,
+  type BochordAPI,
 } from "./fixtures";
 
 // The owner asks a person who cannot open the document to approve it, and an
@@ -42,9 +42,9 @@ async function typeAtEnd(page: Page, text: string) {
 
 // withReviewer opens a new document for the admin, with the reviewer as its
 // approver. The reviewer has a page of their own, on the list of documents.
-async function withReviewer(page: Page, browser: Browser, slashdocs: SlashdocsAPI) {
-  const document = await slashdocs.createDocument(uniqueName("Approved"), HTML);
-  await slashdocs.addApprover(document.id, "reviewer@example.com");
+async function withReviewer(page: Page, browser: Browser, bochord: BochordAPI) {
+  const document = await bochord.createDocument(uniqueName("Approved"), HTML);
+  await bochord.addApprover(document.id, "reviewer@example.com");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   return { document, path, reviewer: await reviewerOn(browser, "/app/documents") };
@@ -56,12 +56,8 @@ async function approvedCount(page: Page, id: string): Promise<number> {
   return (await approvals.json()).summary.approved;
 }
 
-test("an edit warns that it resets an approval", async ({
-  page,
-  browser,
-  slashdocs,
-}) => {
-  const document = await slashdocs.createDocument(uniqueName("Approved"), HTML);
+test("an edit warns that it resets an approval", async ({ page, browser, bochord }) => {
+  const document = await bochord.createDocument(uniqueName("Approved"), HTML);
   const path = `/app/d/${document.id}`;
   await page.goto(path);
 
@@ -105,9 +101,9 @@ test("an edit warns that it resets an approval", async ({
 test("one key of an editor resets an approval, for the approver too", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, path, reviewer } = await withReviewer(page, browser, slashdocs);
+  const { document, path, reviewer } = await withReviewer(page, browser, bochord);
   await reviewer.goto(path);
   await chip(reviewer).click();
   await approve(reviewer).click();
@@ -132,10 +128,10 @@ test("one key of an editor resets an approval, for the approver too", async ({
 test("an approver cannot approve while another person types, or a page that is behind", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   test.setTimeout(90_000);
-  const { document, path, reviewer } = await withReviewer(page, browser, slashdocs);
+  const { document, path, reviewer } = await withReviewer(page, browser, bochord);
   // The page of the reviewer does not hear of the next edit: its stream does
   // not open, and its request for the changes waits.
   await reviewer.routeWebSocket(/\/live\b/, () => {});
@@ -185,10 +181,10 @@ for (const viewport of [
 ]) {
   test(`a pick of a person without access asks, and gives them editor access (${viewport.width} px)`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     await page.setViewportSize(viewport);
-    const document = await slashdocs.createDocument(uniqueName("Approvals"), HTML);
+    const document = await bochord.createDocument(uniqueName("Approvals"), HTML);
     await page.goto(`/app/d/${document.id}?approvals=1`);
     const dialog = page.getByRole("dialog", { name: "Approvals" });
     const field = dialog.getByRole("combobox", { name: "Approver" });

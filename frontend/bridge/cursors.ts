@@ -20,7 +20,7 @@ import { BRIDGE_NODE } from "./source-map.ts";
 // Elements the bridge adds to a document. Viewers do not all have the same
 // ones, so cursor paths skip them.
 const BRIDGE_ELEMENTS =
-  "mark.slashdocs-mark,.slashdocs-svg-mark-rect,.slashdocs-selection-action,.slashdocs-heading-link,.slashdocs-text-flash";
+  "mark.bochord-mark,.bochord-svg-mark-rect,.bochord-selection-action,.bochord-heading-link,.bochord-text-flash";
 const MAX_PATH_DEPTH = 64;
 
 // The playback delay follows how late batches arrive, within these limits.
@@ -415,10 +415,10 @@ export function createCursorChat(
   // this viewer cannot chat, as when signed out.
   color: () => string | undefined,
 ) {
-  document.getElementById("slashdocs-cursor-chat")?.remove();
+  document.getElementById("bochord-cursor-chat")?.remove();
   const box = document.createElement("div");
-  box.id = "slashdocs-cursor-chat";
-  box.className = "slashdocs-chat";
+  box.id = "bochord-cursor-chat";
+  box.className = "bochord-chat";
   box.hidden = true;
   // A textarea, so the sender sees the message wrap as others do.
   const input = document.createElement("textarea");
@@ -623,7 +623,7 @@ const FLAG_SHOWS = 2000;
 const POINT_AT = 6;
 // The selection toolbar of the reader, in the document. A flag is in the
 // window over the document, and so it must keep off the toolbar.
-const TOOLBAR = ".slashdocs-selection-action";
+const TOOLBAR = ".bochord-selection-action";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -632,23 +632,23 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // frame covers no text of the document.
 // --c is the followed viewer's color, or this viewer's own for the chat.
 const BRIDGE_CSS = `
-.slashdocs-follow{position:fixed;inset:0;z-index:2147483646;pointer-events:none;border:2px solid var(--c);opacity:0;visibility:hidden;transition:opacity 100ms ease-out,visibility 0s linear 100ms}
-.slashdocs-follow[data-on]{opacity:1;visibility:visible;transition:opacity 150ms cubic-bezier(.23,1,.32,1),visibility 0s}
-.slashdocs-edit{position:absolute;left:0;top:0;opacity:0;transition:opacity 120ms ease-out}
-.slashdocs-edit[data-on]{opacity:1;transition-duration:180ms}
-.slashdocs-edit>*{position:absolute;background:var(--c)}
-.slashdocs-edit[data-caret]>:is(i,span),.slashdocs-edit:not([data-caret])>:is(u,em,b){display:none}
-.slashdocs-edit>:is(i,u){border-radius:1px}
-.slashdocs-edit>b{opacity:.2;border-radius:2px}
-.slashdocs-edit>:is(span,em){color:#fff;font:500 11px/16px system-ui,-apple-system,sans-serif;white-space:nowrap}
-.slashdocs-edit>span{padding:1px 6px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.slashdocs-edit>:is(u,em){z-index:1}
-.slashdocs-edit>em{max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;font-weight:600;line-height:14px;opacity:0;transition:opacity 300ms ease-out}
-.slashdocs-edit[data-flag]>em{opacity:1;transition-duration:120ms}
-@media (prefers-reduced-motion:reduce){.slashdocs-edit,.slashdocs-edit>em{transition:none}}
-.slashdocs-chat{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none}
-.slashdocs-chat textarea{all:unset;display:block;box-sizing:border-box;field-sizing:content;min-width:120px;max-width:260px;padding:5px 10px;border-radius:3px 12px 12px 12px;background:var(--c,#27272a);color:#fff;font:500 13px/18px system-ui,-apple-system,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;resize:none;box-shadow:0 1px 3px rgba(0,0,0,.2);caret-color:#fff}
-.slashdocs-chat textarea::placeholder{color:rgba(255,255,255,.7)}
+.bochord-follow{position:fixed;inset:0;z-index:2147483646;pointer-events:none;border:2px solid var(--c);opacity:0;visibility:hidden;transition:opacity 100ms ease-out,visibility 0s linear 100ms}
+.bochord-follow[data-on]{opacity:1;visibility:visible;transition:opacity 150ms cubic-bezier(.23,1,.32,1),visibility 0s}
+.bochord-edit{position:absolute;left:0;top:0;opacity:0;transition:opacity 120ms ease-out}
+.bochord-edit[data-on]{opacity:1;transition-duration:180ms}
+.bochord-edit>*{position:absolute;background:var(--c)}
+.bochord-edit[data-caret]>:is(i,span),.bochord-edit:not([data-caret])>:is(u,em,b){display:none}
+.bochord-edit>:is(i,u){border-radius:1px}
+.bochord-edit>b{opacity:.2;border-radius:2px}
+.bochord-edit>:is(span,em){color:#fff;font:500 11px/16px system-ui,-apple-system,sans-serif;white-space:nowrap}
+.bochord-edit>span{padding:1px 6px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.bochord-edit>:is(u,em){z-index:1}
+.bochord-edit>em{max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;font-weight:600;line-height:14px;opacity:0;transition:opacity 300ms ease-out}
+.bochord-edit[data-flag]>em{opacity:1;transition-duration:120ms}
+@media (prefers-reduced-motion:reduce){.bochord-edit,.bochord-edit>em{transition:none}}
+.bochord-chat{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none}
+.bochord-chat textarea{all:unset;display:block;box-sizing:border-box;field-sizing:content;min-width:120px;max-width:260px;padding:5px 10px;border-radius:3px 12px 12px 12px;background:var(--c,#27272a);color:#fff;font:500 13px/18px system-ui,-apple-system,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;resize:none;box-shadow:0 1px 3px rgba(0,0,0,.2);caret-color:#fff}
+.bochord-chat textarea::placeholder{color:rgba(255,255,255,.7)}
 `;
 
 // createCursorLayer draws other viewers' cursors over the document frame,
@@ -685,7 +685,7 @@ export function createCursorLayer(
   style.textContent = BRIDGE_CSS;
   document.head.appendChild(style);
   const followFrame = document.createElement("div");
-  followFrame.className = "slashdocs-follow";
+  followFrame.className = "bochord-follow";
   followFrame.setAttribute("aria-hidden", "true");
   document.body.appendChild(followFrame);
 
@@ -749,7 +749,7 @@ export function createCursorLayer(
     const moved = mark?.path !== path || mark.c !== c || mark.a !== a;
     if (!mark) {
       const el = document.createElement("div");
-      el.className = "slashdocs-edit";
+      el.className = "bochord-edit";
       const [bar, label, caret, flag] = ["i", "span", "u", "em"].map((tag) =>
         el.appendChild(document.createElement(tag)),
       );
@@ -997,7 +997,7 @@ export function createCursorLayer(
   }
 
   // moveTo puts a place at the center of the view, at the given zoom. A
-  // document that pans and zooms by itself may take the "slashdocs:follow"
+  // document that pans and zooms by itself may take the "bochord:follow"
   // event: its detail has the place in the viewport (x, y) and how much to
   // zoom so that the content shows as large as the followed viewer sees it
   // (zoom, a factor). A document that cancels the event moves itself; for any
@@ -1017,7 +1017,7 @@ export function createCursorLayer(
       Math.abs(dy) <= FOLLOW_STILL_PX &&
       Math.abs(Math.log(zoom)) <= Math.log(FOLLOW_STILL_ZOOM);
     if (still) return;
-    const event = new view.CustomEvent("slashdocs:follow", {
+    const event = new view.CustomEvent("bochord:follow", {
       cancelable: true,
       detail: { x: place.x, y: place.y, zoom },
     });

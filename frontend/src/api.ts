@@ -111,7 +111,7 @@ export type Anchor = {
   // then holds the start of the element's text.
   point?: AnchorPoint;
 };
-// A spot in a rendered document: the element by its data-slashdocs-target
+// A spot in a rendered document: the element by its data-bochord-target
 // value or id, and by its child-index path (neither for the body), a label
 // for lists, and x and y as fractions of its box, outside 0 to 1 beside it.
 // page_x and page_y are the spot in the page, in a viewport viewport_w wide,
@@ -187,7 +187,7 @@ export type CommentPatch = {
   base_body?: string;
 };
 
-const COMMENT_MENTIONS_MEDIA_TYPE = "application/vnd.slashdocs.comment-mentions+json";
+const COMMENT_MENTIONS_MEDIA_TYPE = "application/vnd.bochord.comment-mentions+json";
 export type Grant = {
   id: string;
   principal?: Principal;
@@ -536,7 +536,7 @@ export const api = {
     const res = await send(
       `/v1/documents/${doc}/versions/${version}/html${seq === undefined ? "" : `?seq=${seq}`}`,
     );
-    const at = res.headers.get("X-Slashdocs-Seq") ?? "";
+    const at = res.headers.get("X-Bochord-Seq") ?? "";
     return {
       source: new TextDecoder("utf-8", { ignoreBOM: true }).decode(
         await res.arrayBuffer(),

@@ -110,7 +110,7 @@ async function facing(pin: Locator) {
 
 // textLines gives the boxes of the lines of text of the document, on the page.
 async function textLines(page: Page) {
-  const frame = (await bridge(page).locator("iframe#slashdocs-doc").boundingBox())!;
+  const frame = (await bridge(page).locator("iframe#bochord-doc").boundingBox())!;
   const lines = await renderedDocument(page)
     .locator("body")
     .evaluate((body) => {
@@ -147,7 +147,7 @@ async function expectClear(page: Page, face: { x: number; y: number }, name: str
 // expectInFrame makes sure that a face is wholly in the visible width of
 // the document.
 async function expectInFrame(page: Page, face: { x: number; width: number }) {
-  const frame = (await bridge(page).locator("iframe#slashdocs-doc").boundingBox())!;
+  const frame = (await bridge(page).locator("iframe#bochord-doc").boundingBox())!;
   const width = await renderedDocument(page)
     .locator("html")
     .evaluate((el) => el.clientWidth);
@@ -157,10 +157,10 @@ async function expectInFrame(page: Page, face: { x: number; width: number }) {
 
 test("margin pins from 1440 stay wholly on a phone screen, clear of the words beside them", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Margin pins");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
@@ -198,10 +198,10 @@ test("margin pins from 1440 stay wholly on a phone screen, clear of the words be
 for (const width of [1440, 390])
   test(`a pin on words takes clear space and points to its spot, at ${width} pixels`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Pins on words");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
+    const document = await bochord.createDocument(title, documentHTML(title));
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/app/d/${document.id}`);
     const doc = renderedDocument(page);
@@ -245,11 +245,11 @@ test.describe("on a touch screen", () => {
 
   test("a pin keeps its 28px face and takes a 40px hit area", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Touch pin");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    await slashdocs.createComment(document.id, "Tap me", {
+    const document = await bochord.createDocument(title, documentHTML(title));
+    await bochord.createComment(document.id, "Tap me", {
       point: { target: "steps", x: 0.5, y: 0.5 },
     });
     await page.goto(`/app/d/${document.id}`);
@@ -276,11 +276,11 @@ test.describe("on a touch screen", () => {
 
 test("an open moved pin wears one ring: the active one, dashed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Moved ring");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.createComment(document.id, "Keep this", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.createComment(document.id, "Keep this", {
     point: {
       target: "gone",
       x: 0.5,
@@ -307,11 +307,11 @@ test("an open moved pin wears one ring: the active one, dashed", async ({
 // letter under it shows, and the pointer line stops at the ring.
 test("the tip of a pin on a short word leaves the word readable", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Pin tip");
-  const document = await slashdocs.createDocument(title, denseHTML(title));
-  await slashdocs.createComment(document.id, "On the badge", {
+  const document = await bochord.createDocument(title, denseHTML(title));
+  await bochord.createComment(document.id, "On the badge", {
     point: { target: "badge", x: 0.5, y: 0.5 },
   });
   await page.goto(`/app/d/${document.id}`);

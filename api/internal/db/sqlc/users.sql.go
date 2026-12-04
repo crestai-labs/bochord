@@ -36,7 +36,7 @@ type ListUsersForOperatorRow struct {
 	Disabled bool
 }
 
-// Operator commands (slashdocs-server users ...) that lock users out.
+// Operator commands (bochord-server users ...) that lock users out.
 func (q *Queries) ListUsersForOperator(ctx context.Context) ([]ListUsersForOperatorRow, error) {
 	rows, err := q.db.Query(ctx, listUsersForOperator)
 	if err != nil {

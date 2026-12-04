@@ -5,7 +5,7 @@ Status: Proposed
 ## Summary
 
 Every page of the web app is served from one static `index.html`, so a
-document URL fetched without JavaScript reads `<title>slashdocs</title>` with
+document URL fetched without JavaScript reads `<title>bochord</title>` with
 no description and no preview image. The tab title is only set after the
 React app loads the document. Link unfurlers (Slack, chat apps, social sites),
 bookmarks saved before hydration, and the browser history all see the generic
@@ -69,13 +69,13 @@ It does not add the document to the reader's workspace as
 `GET /v1/documents/:id` does. Its lookups have a one-second budget, because the
 shell used to be static and must not wait on a slow database.
 
-The fragment replaces the `<title>slashdocs</title>` tag of the built
+The fragment replaces the `<title>bochord</title>` tag of the built
 `index.html`. Once both delivery steps below have landed, it reads:
 
 ```html
-<title>{title} · slashdocs</title>
+<title>{title} · bochord</title>
 <meta name="description" content="{description}" />
-<meta property="og:site_name" content="slashdocs" />
+<meta property="og:site_name" content="bochord" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="{title}" />
 <meta property="og:description" content="{description}" />
@@ -114,7 +114,7 @@ is removed.
 the same authentication and the same viewer-role check as
 `GET /v1/documents/:id`. It returns a 1200×630 PNG drawn in Go: the title
 (wrapped, at most three lines), one line of the excerpt, the owner's initials
-and name, the update date, and the slashdocs wordmark, using the fonts the web
+and name, the update date, and the bochord wordmark, using the fonts the web
 app already ships. The response carries an `ETag` over the card's inputs and
 `Cache-Control: private, max-age=3600`; the `v` query parameter in `og:image`
 is the same hash, so a new version or a rename changes the URL.
@@ -126,9 +126,9 @@ The card draws no owner photo, so the server makes no outbound request.
 
 ### Tab title on navigation
 
-The document page sets the tab title to `slashdocs` while it loads the
+The document page sets the tab title to `bochord` while it loads the
 document, which would replace the server-rendered title. `useTitle` gets a
-`loading` option that keeps the current title. It also resets to `slashdocs`,
+`loading` option that keeps the current title. It also resets to `bochord`,
 rather than restoring the previous title, when the title changes or the page
 unmounts: otherwise opening another document would show the previous
 document's title while it loads, or on its error page.
@@ -149,7 +149,7 @@ document's title while it loads, or on its error page.
 - Unit tests for the excerpt (title stripping, word-boundary cut, byline
   fallback).
 - A test that the frontend `index.html` still contains the exact
-  `<title>slashdocs</title>` tag the server replaces.
+  `<title>bochord</title>` tag the server replaces.
 
 ## Assumptions
 

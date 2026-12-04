@@ -18,13 +18,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 // defaultDocPermissionEnv is the CLI-side per-user override for the sharing
 // default applied when a document is created. The server does the granting;
 // the CLI only forwards the preference.
-const defaultDocPermissionEnv = "SLASHDOCS_DEFAULT_DOC_PERMISSION"
+const defaultDocPermissionEnv = "BOCHORD_DEFAULT_DOC_PERMISSION"
 
 func docsCmd(g *globals, out io.Writer) *cobra.Command {
 	c := &cobra.Command{Use: "docs", Short: "Manage documents"}
@@ -94,9 +94,9 @@ func documentListCmd(g *globals, out io.Writer) *cobra.Command {
 			"Search reads the first 256 KiB of the text of a document (about 40,000 words).\n" +
 			"An exact phrase matches in the first 16,383 words only.\n\n" +
 			"A list shows 25 documents. Use --limit for up to 100, and --offset to see the next documents.",
-		Example: "  slashdocs docs list 'incident from:alice@example.com label:api,review in:\"Product Specs\"'\n" +
-			"  slashdocs docs list 'title:\"rollout plan\"'\n" +
-			"  slashdocs docs list --query 'rollout -draft from:me after:last week'",
+		Example: "  bochord docs list 'incident from:alice@example.com label:api,review in:\"Product Specs\"'\n" +
+			"  bochord docs list 'title:\"rollout plan\"'\n" +
+			"  bochord docs list --query 'rollout -draft from:me after:last week'",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 1 && cmd.Flags().Changed("query") {
@@ -166,7 +166,7 @@ func documentLabelsSetCmd(g *globals, out io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:     "set <doc_id> <label>...",
 		Short:   "Replace a document's labels",
-		Example: "  slashdocs docs labels set doc_… api review-ready\n  slashdocs docs labels set doc_… api,review-ready",
+		Example: "  bochord docs labels set doc_… api review-ready\n  bochord docs labels set doc_… api,review-ready",
 		Args:    cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			labels, err := normalizedLabelArgs(args[1:])
@@ -215,7 +215,7 @@ func normalizedLabelArgs(args []string) ([]string, error) {
 
 func documentCreateCmd(g *globals, out io.Writer) *cobra.Command {
 	var title, folderID string
-	cmd := &cobra.Command{Use: "create <file>", Short: "Create a document from an HTML file", Long: "Create a document from a single self-contained HTML file.\n\nWith --folder-id, the document is in the folder from the start. Use 'slashdocs docs labels set' to label it.\n\nThe sharing default for new documents is controlled by the server. Set SLASHDOCS_DEFAULT_DOC_PERMISSION to viewer, commenter, editor, or private to override it per-user; private keeps new documents private.\n\nRun 'slashdocs guidelines' for authoring rules (single-file, base64 images, reader theme).", Example: "  slashdocs docs create report.html --title 'Report'\n  slashdocs docs create report.html --title 'Report' --folder-id fld_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "create <file>", Short: "Create a document from an HTML file", Long: "Create a document from a single self-contained HTML file.\n\nWith --folder-id, the document is in the folder from the start. Use 'bochord docs labels set' to label it.\n\nThe sharing default for new documents is controlled by the server. Set BOCHORD_DEFAULT_DOC_PERMISSION to viewer, commenter, editor, or private to override it per-user; private keeps new documents private.\n\nRun 'bochord guidelines' for authoring rules (single-file, base64 images, reader theme).", Example: "  bochord docs create report.html --title 'Report'\n  bochord docs create report.html --title 'Report' --folder-id fld_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		perm, err := defaultDocPermission()
 		if err != nil {
 			return err
@@ -347,7 +347,7 @@ func renderCreatedDocumentJSON(out io.Writer, g *globals, id, requestedPermissio
 
 func documentUpdateCmd(g *globals, out io.Writer) *cobra.Command {
 	var ut string
-	cmd := &cobra.Command{Use: "update <doc_id>", Short: "Update document metadata", Long: "Rename a document. Sharing is managed separately with 'slashdocs docs grants'.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "update <doc_id>", Short: "Update document metadata", Long: "Rename a document. Sharing is managed separately with 'bochord docs grants'.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if !cmd.Flags().Changed("title") {
 			return usageError{errors.New("nothing to update; pass --title")}
 		}
@@ -416,9 +416,9 @@ func grantsCmd(g *globals, out io.Writer) *cobra.Command {
 		Long: "Share a doc by passing an email or bot address, or use --everyone to grant\n" +
 			"access to everyone in the org.\n\n" +
 			"Examples:\n" +
-			"  slashdocs docs grants add doc_… --to user@org.example --role commenter\n" +
-			"  slashdocs docs grants add doc_… --to report-creator@brave.otter.bot --role editor\n" +
-			"  slashdocs docs grants add doc_… --everyone --role viewer",
+			"  bochord docs grants add doc_… --to user@org.example --role commenter\n" +
+			"  bochord docs grants add doc_… --to report-creator@brave.otter.bot --role editor\n" +
+			"  bochord docs grants add doc_… --everyone --role viewer",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body := map[string]any{"role": role}
@@ -496,7 +496,7 @@ func docVersionCmd(g *globals, out io.Writer, use, method, tmpl string) *cobra.C
 
 func pullCmd(g *globals, out io.Writer) *cobra.Command {
 	var ver, outp string
-	cmd := &cobra.Command{Use: "pull <doc_id>", Short: "Download a document HTML version", Long: "Download the HTML of a document version, the current one by default.\n\nWith --out, the CLI records the version and the seq of the HTML as the base of that file. A push of the file sends them, so the server keeps the edits that other people make after the pull.", Example: "  slashdocs docs pull doc_123 --out report.html\n  slashdocs docs pull doc_123 --version ver_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "pull <doc_id>", Short: "Download a document HTML version", Long: "Download the HTML of a document version, the current one by default.\n\nWith --out, the CLI records the version and the seq of the HTML as the base of that file. A push of the file sends them, so the server keeps the edits that other people make after the pull.", Example: "  bochord docs pull doc_123 --out report.html\n  bochord docs pull doc_123 --version ver_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		cl, err := client(g)
 		if err != nil {
 			return err
@@ -553,7 +553,7 @@ func pullCmd(g *globals, out io.Writer) *cobra.Command {
 }
 
 // seqHeader is the response header with the seq of version HTML.
-const seqHeader = "X-Slashdocs-Seq"
+const seqHeader = "X-Bochord-Seq"
 
 // recordBase saves base as the state of its document that file holds, and
 // its version as the one that the person got last. file is "-" for stdin
@@ -596,7 +596,7 @@ func baseOf(cx *Context, doc, file string) Base {
 
 func docsPushCmd(g *globals, out io.Writer) *cobra.Command {
 	var base, summary string
-	cmd := &cobra.Command{Use: "push <doc_id> <file>", Short: "Upload a new document version", Long: "Upload a file as a new version of a document. Pull the document with --out first, edit that file, and push it: the push sends the base that the pull recorded.\n\nWhen other people changed other text after the base, the server merges the push with their edits, and the CLI writes the merged version into the file. When they changed the same text, the push is refused and their text stays: pull again, and make the change again. A file that equals the document makes no version.", Example: "  slashdocs docs push doc_123 report.html --base-version ver_123\n  slashdocs docs push doc_123 report.html --summary 'Address comments'", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "push <doc_id> <file>", Short: "Upload a new document version", Long: "Upload a file as a new version of a document. Pull the document with --out first, edit that file, and push it: the push sends the base that the pull recorded.\n\nWhen other people changed other text after the base, the server merges the push with their edits, and the CLI writes the merged version into the file. When they changed the same text, the push is refused and their text stays: pull again, and make the change again. A file that equals the document makes no version.", Example: "  bochord docs push doc_123 report.html --base-version ver_123\n  bochord docs push doc_123 report.html --summary 'Address comments'", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
 		doc, file := args[0], args[1]
 		data, fn, err := readFileArg(file)
 		if err != nil {
@@ -612,7 +612,7 @@ func docsPushCmd(g *globals, out io.Writer) *cobra.Command {
 			base = held.VersionID
 		}
 		if base == "" {
-			return fmt.Errorf("slashdocs does not know which version of %s this file holds, and a push on a guessed version can remove the text of other people. Run %s, make your change in that file, and push that file", doc, pullBeside)
+			return fmt.Errorf("bochord does not know which version of %s this file holds, and a push on a guessed version can remove the text of other people. Run %s, make your change in that file, and push that file", doc, pullBeside)
 		}
 		fields["base_version_id"] = base
 		// The seq of the file is the seq of the HTML of its base version.
@@ -692,7 +692,7 @@ func pushRefusal(err error, doc, file, base string, named, seqSent bool) error {
 		if named {
 			push += " without --base-version"
 		}
-		apiErr.Message = fmt.Sprintf("People are editing this document, and slashdocs does not know which state of it this file holds. Run %s, make your change in that file, and %s.", pullCommand(doc, latestFile(file)), push)
+		apiErr.Message = fmt.Sprintf("People are editing this document, and bochord does not know which state of it this file holds. Run %s, make your change in that file, and %s.", pullCommand(doc, latestFile(file)), push)
 	case apiErr.Code == "stale":
 		apiErr.Message = "This document changed after your pull." + again
 	default:
@@ -731,7 +731,7 @@ func pullCommand(doc, file string) string {
 		// A shell splits or expands the path without quotes.
 		file = "'" + strings.ReplaceAll(file, "'", `'\''`) + "'"
 	}
-	return fmt.Sprintf("slashdocs docs pull %s --out %s", doc, file)
+	return fmt.Sprintf("bochord docs pull %s --out %s", doc, file)
 }
 
 // plainError is an API error that a person reads as its message only.
@@ -795,9 +795,9 @@ if one does not match, nothing is saved.
 
 The edits apply to the document as it is now, even when someone else changed
 another part of it since you read it.`,
-		Example: `  slashdocs docs edit doc_123 --old 'TTL of 10 minutes' --new 'TTL of 5 minutes'
-  slashdocs docs edit doc_123 --all --old 'Cache design' --new 'Cache plan'
-  slashdocs docs edit doc_123 --edits edits.json --summary 'Shorten cache TTLs'`,
+		Example: `  bochord docs edit doc_123 --old 'TTL of 10 minutes' --new 'TTL of 5 minutes'
+  bochord docs edit doc_123 --all --old 'Cache design' --new 'Cache plan'
+  bochord docs edit doc_123 --edits edits.json --summary 'Shorten cache TTLs'`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			edits, err := editArgs(olds, news, all, editsFile)
@@ -942,7 +942,7 @@ func commentsCmd(g *globals, out io.Writer) *cobra.Command {
 	create.Flags().StringVar(&createQuote, "quote", "", "anchor: the exact quoted text")
 	create.Flags().StringVar(&createPrefix, "prefix", "", "anchor: text immediately before the quote")
 	create.Flags().StringVar(&createSuffix, "suffix", "", "anchor: text immediately after the quote")
-	create.Flags().StringVar(&createTarget, "target", "", "point anchor: data-slashdocs-target value or id of the element to pin on; needs --x and --y, and --quote may give the start of its text")
+	create.Flags().StringVar(&createTarget, "target", "", "point anchor: data-bochord-target value or id of the element to pin on; needs --x and --y, and --quote may give the start of its text")
 	create.Flags().StringVar(&createLabel, "label", "", "point anchor: a short name for the element in comment lists")
 	create.Flags().Float64Var(&createX, "x", 0, "point anchor: horizontal position as a fraction of the element's box, 0 (left) to 1 (right); a value outside 0 to 1 is beside the box")
 	create.Flags().Float64Var(&createY, "y", 0, "point anchor: vertical position as a fraction of the element's box, 0 (top) to 1 (bottom); a value outside 0 to 1 is above or below the box")
@@ -990,8 +990,8 @@ const reactionSlugs = "+1, -1, laugh, hooray, confused, heart, rocket, eyes, plu
 func reactionCmd(g *globals, out io.Writer, name, short, method string, msg func(args []string) string) *cobra.Command {
 	cmd := mutate(g, out, name+" <doc_id> <comment_id> <emoji>", short, method, "/v1/documents/%s/comments/%s/reactions/%s", 3, msg)
 	cmd.Long = short + ".\n\nReactions work on both root comments and replies.\nValid values: " + reactionSlugs + "."
-	cmd.Example = "  slashdocs docs comments " + name + " doc_123 cmt_456 +1\n" +
-		"  slashdocs docs comments " + name + " doc_123 cmt_456 -- -1   # -- stops flag parsing, so -1 is the emoji"
+	cmd.Example = "  bochord docs comments " + name + " doc_123 cmt_456 +1\n" +
+		"  bochord docs comments " + name + " doc_123 cmt_456 -- -1   # -- stops flag parsing, so -1 is the emoji"
 	return cmd
 }
 
@@ -1053,8 +1053,8 @@ func openCmd(g *globals, out io.Writer) *cobra.Command {
 		if err := openBrowserErr(u); err != nil {
 			return err
 		}
-		if env("SLASHDOCS_NO_BROWSER") != "" {
-			return message(out, g, "Browser launch is disabled (SLASHDOCS_NO_BROWSER). Open this URL manually:\n"+u)
+		if env("BOCHORD_NO_BROWSER") != "" {
+			return message(out, g, "Browser launch is disabled (BOCHORD_NO_BROWSER). Open this URL manually:\n"+u)
 		}
 		return confirm(out, g, "Opened "+args[0]+" in your browser: "+u)
 	}}

@@ -23,8 +23,8 @@ RUN node scripts/bridge-source-hash.mjs > /src/bridge.source.hash
 FROM --platform=$BUILDPLATFORM ${BASE_IMAGE_PREFIX}golang:1.27-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
-ARG SLASHDOCS_VERSION="dev"
-ARG SLASHDOCS_COMMIT_SHA=""
+ARG BOCHORD_VERSION="dev"
+ARG BOCHORD_COMMIT_SHA=""
 WORKDIR /src
 RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
@@ -38,20 +38,20 @@ RUN set -e; \
     mkdir -p api/internal/server/download_dist; \
     for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do \
       os="${target%/*}"; arch="${target#*/}"; \
-      CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -X github.com/razorpay/slashdocs/cli/internal/cli.Version=$SLASHDOCS_VERSION -X github.com/razorpay/slashdocs/cli/internal/cli.Commit=$SLASHDOCS_COMMIT_SHA" -o "api/internal/server/download_dist/slashdocs-$os-$arch" ./cli; \
+      CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -X github.com/crestai-labs/bochord/cli/internal/cli.Version=$BOCHORD_VERSION -X github.com/crestai-labs/bochord/cli/internal/cli.Commit=$BOCHORD_COMMIT_SHA" -o "api/internal/server/download_dist/bochord-$os-$arch" ./cli; \
     done
-RUN BRIDGE_SOURCE_HASH="$(cat bridge.source.hash)" && test "${#BRIDGE_SOURCE_HASH}" -eq 64 && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/razorpay/slashdocs/api/internal/server.BuildCommit=$SLASHDOCS_COMMIT_SHA -X github.com/razorpay/slashdocs/api/internal/server.BuildBridgeSourceHash=$BRIDGE_SOURCE_HASH" -o /out/slashdocs-server ./api/cmd/slashdocs-server
-RUN env CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/razorpay/slashdocs/cli/internal/cli.Version=$SLASHDOCS_VERSION -X github.com/razorpay/slashdocs/cli/internal/cli.Commit=$SLASHDOCS_COMMIT_SHA" -o /out/slashdocs ./cli
+RUN BRIDGE_SOURCE_HASH="$(cat bridge.source.hash)" && test "${#BRIDGE_SOURCE_HASH}" -eq 64 && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/crestai-labs/bochord/api/internal/server.BuildCommit=$BOCHORD_COMMIT_SHA -X github.com/crestai-labs/bochord/api/internal/server.BuildBridgeSourceHash=$BRIDGE_SOURCE_HASH" -o /out/bochord-server ./api/cmd/bochord-server
+RUN env CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/crestai-labs/bochord/cli/internal/cli.Version=$BOCHORD_VERSION -X github.com/crestai-labs/bochord/cli/internal/cli.Commit=$BOCHORD_COMMIT_SHA" -o /out/bochord ./cli
 
 FROM ${BASE_IMAGE_PREFIX}alpine:3.23
-ARG SLASHDOCS_COMMIT_SHA=""
+ARG BOCHORD_COMMIT_SHA=""
 # CA certs are arch-independent data files; copy them from the builder rather
 # than running apk under emulation in the target-arch final stage.
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
-COPY --from=builder /out/slashdocs-server /usr/local/bin/slashdocs-server
-COPY --from=builder /out/slashdocs /usr/local/bin/slashdocs
+COPY --from=builder /out/bochord-server /usr/local/bin/bochord-server
+COPY --from=builder /out/bochord /usr/local/bin/bochord
 EXPOSE 8080
-ENV SLASHDOCS_PORT=8080
-ENV SLASHDOCS_COMMIT_SHA=$SLASHDOCS_COMMIT_SHA
-CMD ["slashdocs-server"]
+ENV BOCHORD_PORT=8080
+ENV BOCHORD_COMMIT_SHA=$BOCHORD_COMMIT_SHA
+CMD ["bochord-server"]

@@ -15,15 +15,15 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"golang.org/x/oauth2"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 const identityTestIssuer = "https://sso.example"
 
 // TestOIDCCallbackRelinksUsersAfterIssuerChange covers #203: a user keeps
-// their account after SLASHDOCS_OIDC_ISSUER_URL changes, when the earlier
+// their account after BOCHORD_OIDC_ISSUER_URL changes, when the earlier
 // issuer is listed and the subject is the same. Another subject with the same
 // email, such as a recreated IdP account, does not take the account over.
 func TestOIDCCallbackRelinksUsersAfterIssuerChange(t *testing.T) {
@@ -91,7 +91,7 @@ func oidcWebSignIn(t *testing.T, h http.Handler) *httptest.ResponseRecorder {
 func sessionUserID(t *testing.T, rr *httptest.ResponseRecorder) string {
 	t.Helper()
 	for _, cookie := range rr.Result().Cookies() {
-		if cookie.Name == "slashdocs_session" {
+		if cookie.Name == "bochord_session" {
 			id, _ := (auth.SessionCodec{Secret: []byte(oauthTestSigningMaterial)}).VerifySession(cookie.Value)
 			return id
 		}

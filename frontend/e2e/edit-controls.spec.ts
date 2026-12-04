@@ -156,26 +156,26 @@ for (const [width, height] of [
 
     test("the script note covers none of its text between rows 40px apart", async ({
       page,
-      slashdocs,
+      bochord,
     }) => {
       // At 390px, long rows leave no room beside the text either.
       const html = rowsHTML(width < 400 ? ", owned by the platform team" : "");
-      const document = await slashdocs.createDocument(uniqueName("Rows"), html);
+      const document = await bochord.createDocument(uniqueName("Rows"), html);
 
       await openEditable(page, document.id);
       await renderedDocument(page).locator("#open").click();
-      const hint = renderedDocument(page).locator(".slashdocs-script-hint");
+      const hint = renderedDocument(page).locator(".bochord-script-hint");
       await expect(hint).toContainText("A script on the page writes this text.");
       expect(await coveredText(hint)).not.toContain("3 open");
     });
 
     test("the selection actions sit next to the selection, cover none of it, and keep one row", async ({
       page,
-      slashdocs,
+      bochord,
     }) => {
       const row = "Each row of the board shows the state of one review. ";
       const prose = `<p id="prose">${row.repeat(6)}This is the middle word. ${row.repeat(6)}</p>`;
-      const document = await slashdocs.createDocument(
+      const document = await bochord.createDocument(
         uniqueName("Rows"),
         rowsHTML() + prose,
       );
@@ -189,7 +189,7 @@ for (const [width, height] of [
         ["#prose", "middle"],
       ]) {
         await selectText(page, selector, word);
-        const actions = renderedDocument(page).locator(".slashdocs-selection-action");
+        const actions = renderedDocument(page).locator(".bochord-selection-action");
         await expect(actions.getByRole("button", { name: "Bold" })).toBeVisible();
         // The space between the actions and the selection. The actions move
         // after the selection changes.
@@ -215,9 +215,9 @@ for (const [width, height] of [
 
     test("the link field covers none of its words after its note grows a line", async ({
       page,
-      slashdocs,
+      bochord,
     }) => {
-      const document = await slashdocs.createDocument(uniqueName("Rows"), rowsHTML());
+      const document = await bochord.createDocument(uniqueName("Rows"), rowsHTML());
 
       await openEditable(page, document.id);
       await selectText(page, ".row", "Payments");
@@ -226,7 +226,7 @@ for (const [width, height] of [
         name: "Link address",
       });
       await field.fill(`example.com/${"a-long-path/".repeat(8)}`);
-      const card = renderedDocument(page).locator(".slashdocs-link-input > div");
+      const card = renderedDocument(page).locator(".bochord-link-input > div");
       await expect(card).toContainText("Links to https://example.com/");
       await expect
         .poll(() => coveredText(card))
@@ -237,9 +237,9 @@ for (const [width, height] of [
 
 test("the link field refuses an address with a space, and puts the caret after a link", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Rows"), rowsHTML());
+  const document = await bochord.createDocument(uniqueName("Rows"), rowsHTML());
 
   await openEditable(page, document.id);
   await selectText(page, "#tail", "twice");
@@ -253,9 +253,9 @@ test("the link field refuses an address with a space, and puts the caret after a
   await field.fill("example.com");
   await field.press("Enter");
   await expect(field).toHaveCount(0);
-  await expect(
-    renderedDocument(page).locator(".slashdocs-selection-action"),
-  ).toHaveCount(0);
+  await expect(renderedDocument(page).locator(".bochord-selection-action")).toHaveCount(
+    0,
+  );
   await page.keyboard.type("!");
   await expect(renderedDocument(page).locator("#tail")).toContainText(
     "retry twice! before",
@@ -263,12 +263,12 @@ test("the link field refuses an address with a space, and puts the caret after a
   await expect(renderedDocument(page).locator("#tail a")).toHaveText("twice");
 });
 
-test("the copy link action has an icon of its own", async ({ page, slashdocs }) => {
-  const document = await slashdocs.createDocument(uniqueName("Rows"), rowsHTML());
+test("the copy link action has an icon of its own", async ({ page, bochord }) => {
+  const document = await bochord.createDocument(uniqueName("Rows"), rowsHTML());
 
   await openEditable(page, document.id);
   await selectText(page, "#tail", "twice");
-  const actions = renderedDocument(page).locator(".slashdocs-selection-action");
+  const actions = renderedDocument(page).locator(".bochord-selection-action");
   const icon = (name: string) =>
     actions
       .getByRole("button", { name, exact: true })
@@ -280,16 +280,16 @@ test("the copy link action has an icon of its own", async ({ page, slashdocs }) 
 test.describe("on a touch screen", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("the selection actions hide the key chip", async ({ page, slashdocs }) => {
-    const document = await slashdocs.createDocument(uniqueName("Rows"), rowsHTML());
+  test("the selection actions hide the key chip", async ({ page, bochord }) => {
+    const document = await bochord.createDocument(uniqueName("Rows"), rowsHTML());
 
     await openEditable(page, document.id);
     await expect(renderedDocument(page).locator("html")).toHaveAttribute(
-      "data-slashdocs-pointer",
+      "data-bochord-pointer",
       "coarse",
     );
     await selectText(page, "#tail", "twice");
-    const actions = renderedDocument(page).locator(".slashdocs-selection-action");
+    const actions = renderedDocument(page).locator(".bochord-selection-action");
     await expect(actions.getByRole("button", { name: "Bold" })).toBeVisible();
     await expect(actions.locator("kbd")).toBeHidden();
   });
@@ -302,9 +302,9 @@ test.describe("at 1440x900", () => {
 
   test("the selection actions name Comment and its key when they fit", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(uniqueName("Fit"), chipsHTML());
+    const document = await bochord.createDocument(uniqueName("Fit"), chipsHTML());
 
     await openEditable(page, document.id);
     await selectText(page, "#intro", "twice");
@@ -317,9 +317,9 @@ test.describe("at 1440x900", () => {
 
   test("the note of a string in several places is as wide as its lines, and shows on each entry", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(uniqueName("Note"), chipsHTML());
+    const document = await bochord.createDocument(uniqueName("Note"), chipsHTML());
 
     await openEditable(page, document.id);
     const chips = renderedDocument(page).locator("#chips b");
@@ -347,15 +347,15 @@ test.describe("at 1440x900", () => {
 
   test("the link field keeps clear of its words when its note grows a line", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(uniqueName("Link"), chipsHTML());
+    const document = await bochord.createDocument(uniqueName("Link"), chipsHTML());
 
     await openEditable(page, document.id);
     await selectText(page, "#intro", "twice");
     await page.keyboard.press("ControlOrMeta+k");
     const field = renderedDocument(page).getByRole("textbox", { name: "Link address" });
-    const card = renderedDocument(page).locator(".slashdocs-link-input > div");
+    const card = renderedDocument(page).locator(".bochord-link-input > div");
     for (const address of ["example.com", "This is not a link."]) {
       await field.fill(address);
       if (address.includes(" ")) await field.press("Enter");
@@ -370,14 +370,14 @@ test.describe("at 1440x900", () => {
   // and its note grows with no move of the field.
   test("the link field opens next to its words in a dense paragraph", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Link place");
-    const document = await slashdocs.createDocument(title, denseHTML(title));
+    const document = await bochord.createDocument(title, denseHTML(title));
     await page.goto(`/app/d/${document.id}`);
     const doc = renderedDocument(page);
     await startEditing(page);
-    const card = doc.locator(".slashdocs-link-input > div");
+    const card = doc.locator(".bochord-link-input > div");
     const field = doc.getByRole("textbox", { name: "Link address" });
     // The card holds its top, or its bottom when it grows up.
     const rect = () =>
@@ -462,13 +462,13 @@ test.describe("at 390x844 with touch", () => {
 
   test("with no clear place near the selection, the actions dock as a bar that covers no text", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(uniqueName("Dock"), chipsHTML());
+    const document = await bochord.createDocument(uniqueName("Dock"), chipsHTML());
 
     await openEditable(page, document.id);
     await selectText(page, "#intro", "giving");
-    const actions = renderedDocument(page).locator(".slashdocs-selection-action");
+    const actions = renderedDocument(page).locator(".bochord-selection-action");
     await expect(actions).toHaveAttribute("data-docked", "bottom");
     expect(await coveredText(actions)).toEqual([]);
     const [box, view] = await actions.evaluate((el) => {
@@ -485,17 +485,14 @@ test.describe("at 390x844 with touch", () => {
 
   test("a docked bar stays on scroll, and the end of the document scrolls out from under it", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const long = `<p>${"Each row of the board shows the state of one review. ".repeat(40)}</p><p id="end">The last words.</p>`;
-    const document = await slashdocs.createDocument(
-      uniqueName("Dock"),
-      chipsHTML(long),
-    );
+    const document = await bochord.createDocument(uniqueName("Dock"), chipsHTML(long));
 
     await openEditable(page, document.id);
     await selectText(page, "#intro", "giving");
-    const actions = renderedDocument(page).locator(".slashdocs-selection-action");
+    const actions = renderedDocument(page).locator(".bochord-selection-action");
     await expect(actions).toHaveAttribute("data-docked", "bottom");
     await actions.evaluate((el) => el.ownerDocument.defaultView!.scrollTo(0, 1e6));
     await expect(actions).toBeVisible();
@@ -505,16 +502,16 @@ test.describe("at 390x844 with touch", () => {
 
 test("the link field keeps its place and its width while the reader types", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Link");
-  const document = await slashdocs.createDocument(title, plainHTML(title));
+  const document = await bochord.createDocument(title, plainHTML(title));
   await openEditable(page, document.id);
   const doc = renderedDocument(page);
   await selectText(page, "#intro", "twice");
   await page.keyboard.press("ControlOrMeta+k");
   const field = doc.getByRole("textbox", { name: "Link address" });
-  const card = doc.locator(".slashdocs-link-input > div");
+  const card = doc.locator(".bochord-link-input > div");
   await expect(field).toBeFocused();
   // The card waits out its entrance before it is measured.
   await page.waitForTimeout(300);
@@ -538,15 +535,15 @@ test("the link field keeps its place and its width while the reader types", asyn
 
 // The bridge's controls in the document are not its text: Cmd+A does not
 // select the actions at the selection.
-test("select all leaves the selection actions out", async ({ page, slashdocs }) => {
+test("select all leaves the selection actions out", async ({ page, bochord }) => {
   const title = uniqueName("Select all");
-  const document = await slashdocs.createDocument(title, denseHTML(title));
+  const document = await bochord.createDocument(title, denseHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await startEditing(page);
   await doc.locator("#p0").click();
   await page.keyboard.press("ControlOrMeta+a");
-  const actions = doc.locator(".slashdocs-selection-action");
+  const actions = doc.locator(".bochord-selection-action");
   await expect(actions).toBeVisible();
   const selected = await actions.evaluate((el) => ({
     held: el.ownerDocument.getSelection()!.containsNode(el, true),

@@ -2,7 +2,7 @@ import { assert, test } from "vitest";
 
 import { describeAnchor, resolveAnchor } from "../bridge/anchoring/index.ts";
 
-// Regression tests for razorpay/slashdocs#187: a comment on one copy of a
+// Regression tests for crestai-labs/bochord#187: a comment on one copy of a
 // repeated phrase must not jump to another copy when its own copy is edited.
 
 function render(html: string): HTMLElement {

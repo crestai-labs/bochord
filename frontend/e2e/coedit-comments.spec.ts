@@ -45,10 +45,10 @@ const phrase = (n: number) =>
 test("a highlight on a repeated phrase stays on its text while another person edits it, and detaches when the text goes", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit comments");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     `<!doctype html>
 <html>
@@ -59,7 +59,7 @@ test("a highlight on a repeated phrase stays on its text while another person ed
   </body>
 </html>`,
   );
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -71,7 +71,7 @@ test("a highlight on a repeated phrase stays on its text while another person ed
     .click();
   await page.getByPlaceholder("Add a comment…").fill("Which kilo?");
   await page.getByRole("button", { name: "Post comment" }).click();
-  const highlight = renderedDocument(page).locator("mark.slashdocs-mark");
+  const highlight = renderedDocument(page).locator("mark.bochord-mark");
   await expect(highlight).toHaveText("kilo lima mike");
   const paragraph = () => highlight.first().evaluate((el) => el.closest("p")?.id);
   expect(await paragraph()).toBe("p2");
@@ -127,10 +127,10 @@ async function openThread(page: Page, body: string) {
 test("a comment posted while another person types in its words, and a push that changes them, stays on its text after a load", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit comment race");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     `<!doctype html>
 <html>
@@ -141,7 +141,7 @@ test("a comment posted while another person types in its words, and a push that 
   </body>
 </html>`,
   );
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -159,7 +159,7 @@ test("a comment posted while another person types in its words, and a push that 
   await reviewer.keyboard.press("ArrowRight");
   await reviewer.keyboard.type("XX", { delay: 50 });
   await page.getByRole("button", { name: "Post comment" }).click();
-  const highlight = renderedDocument(page).locator("mark.slashdocs-mark");
+  const highlight = renderedDocument(page).locator("mark.bochord-mark");
   await expect(highlight).toHaveText("kilo liXXma mike");
 
   // The reviewer types more in the phrase after it posts.
@@ -174,11 +174,11 @@ test("a comment posted while another person types in its words, and a push that 
 
   // An agent pushes a change of a word in the phrase. After a load, the
   // comment is on the changed text.
-  const live = await slashdocs.getDocument(document.id);
+  const live = await bochord.getDocument(document.id);
   const html = await page.request
     .get(`/v1/documents/${document.id}/versions/${live.current_version_id}/html`)
     .then((r) => r.text());
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html.replace("kilo liXXYYma", "KILO liXXYYma"),
   );

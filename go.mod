@@ -1,4 +1,4 @@
-module github.com/razorpay/slashdocs
+module github.com/crestai-labs/bochord
 
 go 1.27.1
 

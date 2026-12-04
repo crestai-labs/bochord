@@ -31,9 +31,9 @@ function commentPosted(page: Page, documentID: string) {
   });
 }
 
-test("pins a comment to any spot, and keeps it there", async ({ page, slashdocs }) => {
+test("pins a comment to any spot, and keeps it there", async ({ page, bochord }) => {
   const title = uniqueName("Pins");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await expect(doc.locator("#chart")).toBeVisible();
@@ -97,12 +97,12 @@ test("pins a comment to any spot, and keeps it there", async ({ page, slashdocs 
 
 test("C with nothing selected places a pin, and Esc stops", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Pin key");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   // An earlier edit does not take typing, so C places a pin there.
-  await slashdocs.pushVersion(document.id, documentHTML(`${title} again`));
+  await bochord.pushVersion(document.id, documentHTML(`${title} again`));
   await page.goto(`/app/d/${document.id}?version=${document.current_version_id}`);
   const doc = renderedDocument(page);
   await doc.locator("h1").click();
@@ -127,15 +127,15 @@ test("C with nothing selected places a pin, and Esc stops", async ({
 
 test("pins close together merge, and the cluster lists its threads", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Cluster");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   for (const [body, x] of [
     ["First pin", 0.5],
     ["Second pin", 0.51],
   ] as const)
-    await slashdocs.createComment(document.id, body, {
+    await bochord.createComment(document.id, body, {
       point: { target: "chart", x, y: 0.5 },
     });
   await page.goto(`/app/d/${document.id}`);
@@ -152,14 +152,14 @@ test("pins close together merge, and the cluster lists its threads", async ({
   ).toBeVisible();
 });
 
-test("the strip of comment ticks marks pins too", async ({ page, slashdocs }) => {
+test("the strip of comment ticks marks pins too", async ({ page, bochord }) => {
   const title = uniqueName("Pin ticks");
   const long = documentHTML(title).replace(
     "</body>",
     '<div style="height:3000px"></div></body>',
   );
-  const document = await slashdocs.createDocument(title, long);
-  await slashdocs.createComment(document.id, "Label this axis", {
+  const document = await bochord.createDocument(title, long);
+  await bochord.createComment(document.id, "Label this axis", {
     quote: "Revenue chart",
     point: { target: "chart", x: 0.5, y: 0.5 },
   });
@@ -172,7 +172,7 @@ test("the strip of comment ticks marks pins too", async ({ page, slashdocs }) =>
 
 test("C is the document's own when the document takes it", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Own C");
   const html = documentHTML(title).replace(
@@ -181,9 +181,9 @@ test("C is the document's own when the document takes it", async ({
       if (e.key === "c") { e.preventDefault(); document.body.dataset.took = "c"; }
     });</script></body>`,
   );
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   // An earlier version does not take typing, as the C key test does.
-  await slashdocs.pushVersion(document.id, html);
+  await bochord.pushVersion(document.id, html);
   await page.goto(`/app/d/${document.id}?version=${document.current_version_id}`);
   const doc = renderedDocument(page);
   await doc.locator("h1").click();
@@ -205,11 +205,11 @@ async function pinTip(pin: ReturnType<FrameLocator["getByRole"]>) {
 
 test("the author drags a pin to a new spot, and it stays there", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Drag pin");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.createComment(document.id, "Move me", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.createComment(document.id, "Move me", {
     point: { target: "chart", x: 0.25, y: 0.25 },
   });
   await page.goto(`/app/d/${document.id}`);
@@ -247,11 +247,11 @@ test("the author drags a pin to a new spot, and it stays there", async ({
   expect(Math.abs((await pinTip(pin)).y - (from.y + 50))).toBeLessThan(3);
 });
 
-test("a commenter cannot drag someone else's pin", async ({ browser, slashdocs }) => {
+test("a commenter cannot drag someone else's pin", async ({ browser, bochord }) => {
   const title = uniqueName("Fixed pin");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
-  await slashdocs.createComment(document.id, "Not yours", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
+  await bochord.createComment(document.id, "Not yours", {
     point: { target: "chart", x: 0.25, y: 0.25 },
   });
   const reviewer = await reviewerOn(browser, `/app/d/${document.id}`);

@@ -14,7 +14,7 @@ import {
   type DraftText,
 } from "./comment-drafts";
 
-const KEY = "slashdocs.comment-drafts";
+const KEY = "bochord.comment-drafts";
 const draft = (id: string, updatedAt = Date.now()): CommentDraft => ({
   id,
   version: "ver_1",
@@ -69,7 +69,7 @@ describe("useReplyDraft", () => {
 
     act(() => a.result.current[1]({ body: "  ", mentions: [] }));
     expect(a.result.current[0]).toBeUndefined();
-    expect(localStorage.getItem("slashdocs.reply-drafts")).toBe("{}");
+    expect(localStorage.getItem("bochord.reply-drafts")).toBe("{}");
   });
 
   it("forgets every reply on clear", () => {
@@ -220,7 +220,7 @@ describe("setEdit", () => {
     expect(readEdit("doc_a", "cmt_1")).toMatchObject(edit);
     expect(readEdit("doc_b", "cmt_1")).toBeUndefined();
     expect(
-      JSON.parse(localStorage.getItem("slashdocs.comment-edits")!).doc_a.cmt_1,
+      JSON.parse(localStorage.getItem("bochord.comment-edits")!).doc_a.cmt_1,
     ).toMatchObject({ body: "Old and new" });
     act(() => setEdit("doc_a", "cmt_1"));
     expect(readEdit("doc_a", "cmt_1")).toBeUndefined();

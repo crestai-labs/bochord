@@ -1,6 +1,6 @@
-# Contributing to slashdocs
+# Contributing to bochord
 
-Thank you for your interest in contributing to slashdocs! This document outlines the process for contributing to this project.
+Thank you for your interest in contributing to bochord! This document outlines the process for contributing to this project.
 
 ## Code of Conduct
 
@@ -18,19 +18,19 @@ make format
 
 We use a fork-based workflow for all contributions:
 
-1. **Fork the repository**: Start by forking the [slashdocs repository](https://github.com/razorpay/slashdocs) to your GitHub account.
+1. **Fork the repository**: Start by forking the [bochord repository](https://github.com/crestai-labs/bochord) to your GitHub account.
 
 2. **Clone your fork**: Clone your fork to your local machine:
 
    ```bash
-   git clone https://github.com/YOUR-USERNAME/slashdocs.git
-   cd slashdocs
+   git clone https://github.com/YOUR-USERNAME/bochord.git
+   cd bochord
    ```
 
 3. **Add upstream remote**: Add the original repository as an "upstream" remote:
 
    ```bash
-   git remote add upstream https://github.com/razorpay/slashdocs.git
+   git remote add upstream https://github.com/crestai-labs/bochord.git
    ```
 
 4. **Create a branch**: Create a new branch for your changes:
@@ -69,7 +69,7 @@ We use a fork-based workflow for all contributions:
    git rebase upstream/master
    ```
 
-10. **Push to your fork** and open a pull request against `razorpay/slashdocs`.
+10. **Push to your fork** and open a pull request against `crestai-labs/bochord`.
 
 ## Pull Request Process
 
@@ -111,13 +111,13 @@ make build-frontend  # embedded frontend assets
 make swagger         # regenerate OpenAPI docs
 ```
 
-Binaries are written to `bin/slashdocs-server` and `bin/slashdocs`.
+Binaries are written to `bin/bochord-server` and `bin/bochord`.
 
 ### Running the Server Locally
 
 ```bash
 set -a && source .env && set +a
-./bin/slashdocs-server
+./bin/bochord-server
 ```
 
 ### Running Tests
@@ -126,7 +126,7 @@ set -a && source .env && set +a
 make test
 ```
 
-This regenerates the Swagger docs, rebuilds and type-checks the frontend, runs the Go API and CLI tests, and runs the frontend unit tests with `npm test`. The frontend tests use the type stripping built into Node.js 22.18 and later. Handler and repository tests run against a real PostgreSQL database: with Docker available they start a disposable `postgres:17-alpine` container automatically (via testcontainers); otherwise set `SLASHDOCS_TEST_DATABASE_URL` to a PostgreSQL server whose role may `CREATE DATABASE`. Without either, the database-backed tests are skipped.
+This regenerates the Swagger docs, rebuilds and type-checks the frontend, runs the Go API and CLI tests, and runs the frontend unit tests with `npm test`. The frontend tests use the type stripping built into Node.js 22.18 and later. Handler and repository tests run against a real PostgreSQL database: with Docker available they start a disposable `postgres:17-alpine` container automatically (via testcontainers); otherwise set `BOCHORD_TEST_DATABASE_URL` to a PostgreSQL server whose role may `CREATE DATABASE`. Without either, the database-backed tests are skipped.
 
 On macOS with [colima](https://github.com/abiosoft/colima), point testcontainers at the colima socket first:
 
@@ -142,8 +142,8 @@ headless Chromium:
 make e2e-browser
 ```
 
-The target reuses a healthy slashdocs + Dex stack already listening on ports 8080
-and 5556; otherwise it boots the isolated `slashdocs-e2e` project, installs the
+The target reuses a healthy bochord + Dex stack already listening on ports 8080
+and 5556; otherwise it boots the isolated `bochord-e2e` project, installs the
 matching Chromium build, and leaves the stack up for debugging. For a manual
 frontend-only run, use `npm ci`, `npm run e2e:install`, and `npm run e2e` from
 `frontend/`. On Linux, if Playwright reports missing browser libraries, run
@@ -176,6 +176,6 @@ Maintainers cut releases by pushing a `v*` tag; CI builds and publishes the
 Docker image and CLI archives from that tag. Contributors do not
 need to touch versions or tags; see [docs/releasing.md](docs/releasing.md).
 
-If you have questions or need help with the contribution process, please open a [GitHub issue](https://github.com/razorpay/slashdocs/issues).
+If you have questions or need help with the contribution process, please open a [GitHub issue](https://github.com/crestai-labs/bochord/issues).
 
-Thank you for contributing to slashdocs!
+Thank you for contributing to bochord!

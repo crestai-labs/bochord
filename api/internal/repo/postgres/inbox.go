@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func (s *Store) Inbox(ctx context.Context, p auth.Principal, offset int) ([]repo.InboxItem, error) {
@@ -44,7 +44,7 @@ func (s *Store) Inbox(ctx context.Context, p auth.Principal, offset int) ([]repo
 		JOIN documents d ON d.id=r.document_id
 		JOIN versions cv ON cv.id=d.current_version_id
 		LEFT JOIN users u ON r.requested_by_type='user' AND u.id=r.requested_by_id
-		LEFT JOIN service_accounts sa ON r.requested_by_type='service_account' AND sa.id=r.requested_by_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+		LEFT JOIN service_accounts sa ON r.requested_by_type='service_account' AND sa.id=r.requested_by_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 		WHERE r.approver_type=$1 AND r.approver_id=$2 AND r.revoked_at IS NULL
 		AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.document_id=r.document_id AND a.sha256=cv.sha256
 			AND a.revoked_at IS NULL AND a.approver_type=r.approver_type AND a.approver_id=r.approver_id)

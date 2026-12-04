@@ -8,14 +8,14 @@ import {
   startEditing,
   test,
   uniqueName,
-  type SlashdocsAPI,
+  type BochordAPI,
 } from "./fixtures";
 
 // Two people have one document open: the admin and a reviewer
 // (dev/dex-config.yaml). What one changes shows for the other in place,
 // without a load of the frame.
 
-const SHOTS = process.env.SLASHDOCS_E2E_SHOTS;
+const SHOTS = process.env.BOCHORD_E2E_SHOTS;
 
 function documentHTML(title: string, sections = 6) {
   const body = Array.from(
@@ -70,11 +70,11 @@ const shot = async (page: Page, name: string) => {
 test("two people type in one paragraph at once, and both texts stay", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -136,7 +136,7 @@ test("two people type in one paragraph at once, and both texts stay", async ({
     "Section 6 holds the notes of the team.",
     "Section 6 holds the notes of the agent.",
   );
-  await slashdocs.pushVersion(document.id, pushed);
+  await bochord.pushVersion(document.id, pushed);
   await expect(renderedDocument(reviewer).locator("#s6")).toContainText("agent");
   await reviewer.keyboard.type(" and July", { delay: 60 });
   await expect
@@ -174,11 +174,11 @@ for (const [where, mine, theirs, merged] of [
   test(`two people type fast ${where}, and the words of each stay whole`, async ({
     page,
     browser,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Coedit fast");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    await slashdocs.shareWithAnyone(document.id, "editor");
+    const document = await bochord.createDocument(title, documentHTML(title));
+    await bochord.shareWithAnyone(document.id, "editor");
     const path = `/app/d/${document.id}`;
     await page.goto(path);
     const reviewer = await reviewerOn(browser, path);
@@ -210,11 +210,11 @@ for (const [where, mine, theirs, merged] of [
 test("two people start a sentence at one caret at the same moment, and each sentence stays whole", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit caret");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -258,11 +258,11 @@ for (const gap of [30, 60, 90, 120])
   test(`two people type in turn at one caret, ${gap} ms apart, and the text of each stays whole`, async ({
     page,
     browser,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Coedit turns");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    await slashdocs.shareWithAnyone(document.id, "editor");
+    const document = await bochord.createDocument(title, documentHTML(title));
+    await bochord.shareWithAnyone(document.id, "editor");
     const path = `/app/d/${document.id}`;
     await page.goto(path);
     const reviewer = await reviewerOn(browser, path);
@@ -304,11 +304,11 @@ for (const gap of [30, 60, 90, 120])
 test("a person who types in a paragraph that another person empties keeps their text in order", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit delete");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -399,12 +399,12 @@ for (const [name, remove, held] of removals) {
   test(`a person who types while another person ${name} keeps the later keys as text, out of the tags`, async ({
     page,
     browser,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Coedit remove");
     const html = paragraphsHTML(title, "Before.", "Third paragraph here.", "After.");
-    const document = await slashdocs.createDocument(title, html);
-    await slashdocs.shareWithAnyone(document.id, "editor");
+    const document = await bochord.createDocument(title, html);
+    await bochord.shareWithAnyone(document.id, "editor");
     const path = `/app/d/${document.id}`;
     await page.goto(path);
     const reviewer = await reviewerOn(browser, path);
@@ -451,12 +451,12 @@ const bareText = (page: Page) =>
 test("a person who types while another person deletes all the text keeps the text in its paragraph", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit select all");
   const html = paragraphsHTML(title, "Before.", "Third paragraph here.", "After.");
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -491,7 +491,7 @@ test("a person who types while another person deletes all the text keeps the tex
 test("a person whose paragraph another person removes types on after their own text", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit replace");
   const html = paragraphsHTML(
@@ -501,8 +501,8 @@ test("a person whose paragraph another person removes types on after their own t
     "Lower line.",
     "Bottom line.",
   );
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -542,21 +542,21 @@ test("a person whose paragraph another person removes types on after their own t
 test("a reader sees what an editor types, live and in place", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit reader");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reader = await reviewerOn(browser, path);
   await expect(renderedDocument(reader).locator("#shared")).toBeVisible();
   await mark(reader);
   // A comment on text below the paragraph keeps its highlight.
-  await slashdocs.createComment(document.id, "Which team?", {
+  await bochord.createComment(document.id, "Which team?", {
     quote: "Section 2 holds the notes of the team.",
   });
-  const highlight = renderedDocument(reader).locator("mark.slashdocs-mark");
+  const highlight = renderedDocument(reader).locator("mark.bochord-mark");
   await expect(highlight).toHaveText("Section 2 holds the notes of the team.");
 
   await startEditing(page);
@@ -581,12 +581,12 @@ test("a reader sees what an editor types, live and in place", async ({
 test("a push of a few words goes in, and one that rewrites what the reader reads waits behind the banner", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit push");
   const html = documentHTML(title, 12);
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reader = await reviewerOn(browser, path);
@@ -596,7 +596,7 @@ test("a push of a few words goes in, and one that rewrites what the reader reads
 
   // An agent corrects a few words: the reader gets them in place.
   const small = html.replace("ends there", "ends in the third quarter");
-  await slashdocs.pushVersion(document.id, small);
+  await bochord.pushVersion(document.id, small);
   await expect(renderedDocument(reader).locator("#shared")).toHaveText(
     "The plan starts here and ends in the third quarter.",
   );
@@ -610,7 +610,7 @@ test("a push of a few words goes in, and one that rewrites what the reader reads
     "holds the notes of the team.",
     "now lists every open decision, its owner, and the date that the team set for it.",
   );
-  await slashdocs.pushVersion(document.id, large);
+  await bochord.pushVersion(document.id, large);
   await expect(banner).toBeVisible();
   await expect(reader.getByRole("status").filter({ has: banner })).toHaveText(
     "admin updated this document.Show the latest",
@@ -637,12 +637,12 @@ const topOf = async (page: Page, selector: string) =>
 test("a push that changes nothing in the reader's view goes in with no banner, far below or above", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit view");
   const html = documentHTML(title, 40);
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reader = await reviewerOn(browser, path);
@@ -658,7 +658,7 @@ test("a push that changes nothing in the reader's view goes in with no banner, f
       `Section ${i} holds the notes of the team.`,
       `Section ${i} now lists every open decision, its owner, and the date.`,
     );
-  await slashdocs.pushVersion(document.id, next);
+  await bochord.pushVersion(document.id, next);
   await expect(renderedDocument(reader).locator("#s40")).toHaveText(
     "Section 40 now lists every open decision, its owner, and the date.",
   );
@@ -676,7 +676,7 @@ test("a push that changes nothing in the reader's view goes in with no banner, f
     '<p id="shared">',
     '<p id="n1">A new first paragraph.</p>\n    <p id="n2">A new second paragraph.</p>\n    <p id="n3">A new third paragraph.</p>\n    <p id="shared">',
   );
-  await slashdocs.pushVersion(document.id, next);
+  await bochord.pushVersion(document.id, next);
   await expect(renderedDocument(reader).locator("#n3")).toHaveText(
     "A new third paragraph.",
   );
@@ -694,7 +694,7 @@ test("a push that changes nothing in the reader's view goes in with no banner, f
       .map((n) => `<p id="n${n}">Paragraph ${n} that an agent adds right here.</p>`)
       .join("\n    ") + '\n    <p id="s30">',
   );
-  await slashdocs.pushVersion(document.id, next);
+  await bochord.pushVersion(document.id, next);
   await expect(banner).toBeVisible();
   await expect(renderedDocument(reader).locator("#n4")).toHaveCount(0);
   const room = (await reader.getByRole("status").filter({ has: banner }).boundingBox())!
@@ -709,15 +709,15 @@ test("a push that changes nothing in the reader's view goes in with no banner, f
 test("a push that changes only styles goes in with no banner unless it moves what the reader reads", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit styles");
   const html = documentHTML(title, 40).replace(
     "</title>",
     "</title><style>p { color: rgb(0, 0, 0); }</style>",
   );
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reader = await reviewerOn(browser, path);
@@ -729,7 +729,7 @@ test("a push that changes only styles goes in with no banner unless it moves wha
   const before = await topOf(reader, "#s30");
   const restyle = async (css: string) => {
     const source = await latestSource(page, document.id);
-    await slashdocs.pushVersion(
+    await bochord.pushVersion(
       document.id,
       source.replace(/<style>.*<\/style>/, `<style>${css}</style>`),
     );
@@ -772,18 +772,18 @@ test("a push that changes only styles goes in with no banner unless it moves wha
 
 test("an editor who types while an agent pushes keeps the text of both", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit agent");
   const html = documentHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await page.goto(`/app/d/${document.id}`);
   await startEditing(page);
   await mark(page);
   await placeCaret(page, "#shared", "starts here");
   await page.keyboard.type(" on Monday", { delay: 30 });
   // The push starts from the version before the editor typed.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html.replace("Section 3 holds", "Section 3 now holds"),
     document.current_version_id,
@@ -811,13 +811,13 @@ test("an editor who types while an agent pushes keeps the text of both", async (
 async function together(
   page: Page,
   browser: Browser,
-  slashdocs: SlashdocsAPI,
+  bochord: BochordAPI,
   role: "viewer" | "editor",
 ) {
   const title = uniqueName("Coedit");
   const html = documentHTML(title);
-  const document = await slashdocs.createDocument(title, html);
-  const grant = await slashdocs.shareWithAnyone(document.id, role);
+  const document = await bochord.createDocument(title, html);
+  const grant = await bochord.shareWithAnyone(document.id, role);
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -828,18 +828,18 @@ async function together(
 test("a pin and a highlight stay on their element when another person types above them", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, reviewer } = await together(page, browser, slashdocs, "editor");
-  await slashdocs.createComment(document.id, "Which notes?", {
+  const { document, reviewer } = await together(page, browser, bochord, "editor");
+  await bochord.createComment(document.id, "Which notes?", {
     point: { target: "s2", x: 0.5, y: 0.5 },
   });
-  await slashdocs.createComment(document.id, "Which team?", {
+  await bochord.createComment(document.id, "Which team?", {
     quote: "Section 3 holds the notes of the team.",
   });
   const pin = page.frameLocator('iframe[title="Rendered document"]').locator(".sd-pin");
   const pinned = renderedDocument(page).locator("#s2");
-  const highlight = renderedDocument(page).locator("mark.slashdocs-mark");
+  const highlight = renderedDocument(page).locator("mark.bochord-mark");
   await expect(pin).toHaveCount(1);
   await expect(highlight).toHaveText("Section 3 holds the notes of the team.");
   // Where the pin is from its element, and where the element is on the page.
@@ -875,9 +875,9 @@ test("a pin and a highlight stay on their element when another person types abov
 test("an editor who types offline saves on return, and gets the text of the other person", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, reviewer } = await together(page, browser, slashdocs, "editor");
+  const { document, reviewer } = await together(page, browser, bochord, "editor");
   await startEditing(page);
   await startEditing(reviewer);
 
@@ -910,14 +910,9 @@ test("an editor who types offline saves on return, and gets the text of the othe
 test("an editor who got live changes in Comment mode, and then types, saves both texts once", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, html, reviewer } = await together(
-    page,
-    browser,
-    slashdocs,
-    "editor",
-  );
+  const { document, html, reviewer } = await together(page, browser, bochord, "editor");
   await mark(page);
   await startEditing(reviewer);
   await placeCaret(reviewer, "#shared", "ends there");
@@ -948,12 +943,12 @@ test("an editor who got live changes in Comment mode, and then types, saves both
 test("a viewer whose access goes while the editor types sees the access page", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const { document, grant, reviewer } = await together(
     page,
     browser,
-    slashdocs,
+    bochord,
     "viewer",
   );
   const errors: Error[] = [];
@@ -965,7 +960,7 @@ test("a viewer whose access goes while the editor types sees the access page", a
     "The plan starts here on Monday and ends there.",
   );
 
-  await slashdocs.removeGrant(document.id, grant.id);
+  await bochord.removeGrant(document.id, grant.id);
   await page.keyboard.type(" at nine", { delay: 30 });
   await expect(
     reviewer.getByText("You don't have access to this document"),
@@ -981,14 +976,9 @@ test("a viewer whose access goes while the editor types sees the access page", a
 test("Undo takes back the editor's own typing after another person typed elsewhere", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, html, reviewer } = await together(
-    page,
-    browser,
-    slashdocs,
-    "editor",
-  );
+  const { document, html, reviewer } = await together(page, browser, bochord, "editor");
   await startEditing(page);
   await startEditing(reviewer);
   await placeCaret(page, "#shared", "starts here");
@@ -1024,12 +1014,12 @@ const rewritten = (html: string) =>
 test("a reader sees the typing of another person live while a push waits behind the banner", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit typing behind banner");
   const html = documentHTML(title, 12);
-  const document = await slashdocs.createDocument(title, html);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, html);
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reader = await reviewerOn(browser, path);
@@ -1038,7 +1028,7 @@ test("a reader sees the typing of another person live while a push waits behind 
   await mark(reader);
   const banner = reader.getByRole("button", { name: "Show the latest" });
 
-  await slashdocs.pushVersion(document.id, rewritten(html));
+  await bochord.pushVersion(document.id, rewritten(html));
   await expect(banner).toBeVisible();
 
   // The admin types above the sections that wait. The reader sees the
@@ -1073,14 +1063,9 @@ test("a reader sees the typing of another person live while a push waits behind 
 test("a word that one person types and takes out again goes out of the frames of an editor and a reader, with no load", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const { document, html, reviewer } = await together(
-    page,
-    browser,
-    slashdocs,
-    "editor",
-  );
+  const { document, html, reviewer } = await together(page, browser, bochord, "editor");
   // The admin reads in a second tab, and the reviewer edits.
   const reader = await page.context().newPage();
   await reader.goto(`/app/d/${document.id}`);

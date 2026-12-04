@@ -70,7 +70,7 @@ import { CommentBody, MentionTextarea } from "./doc-comment-text";
 import { ReactionBar } from "./doc-comment-reactions";
 
 // The parts of a comment thread, which the comments panel uses. The structure
-// follows Figma, in slashdocs' own look. Each message has its avatar, name and
+// follows Figma, in bochord' own look. Each message has its avatar, name and
 // time on one line with its text beneath. Hairlines split the replies, and a
 // reply field is always there.
 

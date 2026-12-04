@@ -23,7 +23,7 @@ const fromApp = (data: object) =>
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "requestAnimationFrame"] });
-  document.body.innerHTML = '<iframe id="slashdocs-doc"></iframe>';
+  document.body.innerHTML = '<iframe id="bochord-doc"></iframe>';
   frame = document.querySelector("iframe")!;
   await import("../bridge/bridge.ts");
   const source = `<!doctype html>
@@ -63,14 +63,14 @@ function comment(id: string, element: string, quote: string) {
 }
 
 const sourceOf = (element: string) =>
-  Number(d.getElementById(element)!.getAttribute("data-slashdocs-source"));
+  Number(d.getElementById(element)!.getAttribute("data-bochord-source"));
 
 // patch shows the new content of an element as the app sends it, and gives
 // the results of the paint after it.
 function patch(element: string, html: string, edits = 0) {
   posted = [];
   fromApp({
-    type: "slashdocs:text-patch",
+    type: "bochord:text-patch",
     requestId: "r",
     edits,
     patches: [
@@ -82,12 +82,12 @@ function patch(element: string, html: string, edits = 0) {
       },
     ],
   });
-  expect(posted.at(-1)).toMatchObject({ type: "slashdocs:text-patched", ok: true });
-  return posted.find(({ type }) => type === "slashdocs:paint-result")?.results;
+  expect(posted.at(-1)).toMatchObject({ type: "bochord:text-patched", ok: true });
+  return posted.find(({ type }) => type === "bochord:paint-result")?.results;
 }
 
 const marks = (id: string) =>
-  Array.from(d.querySelectorAll(`mark.slashdocs-mark[data-cid="${id}"]`));
+  Array.from(d.querySelectorAll(`mark.bochord-mark[data-cid="${id}"]`));
 const marked = (id: string) => ({
   in: marks(id).map((m) => m.closest("p")!.id),
   text: marks(id)
@@ -97,7 +97,7 @@ const marked = (id: string) => ({
 
 test("a highlight on a repeated phrase grows, shrinks, and detaches with its own text", () => {
   const items = [comment("c1", "b", "kilo lima mike")];
-  fromApp({ type: "slashdocs:paint", comments: items });
+  fromApp({ type: "bochord:paint", comments: items });
   expect(marked("c1")).toEqual({ in: ["b"], text: "kilo lima mike" });
 
   // Typing in the phrase makes the highlight grow. The phrase is still in
@@ -116,20 +116,20 @@ test("a highlight on a repeated phrase grows, shrinks, and detaches with its own
   expect(patch("b", "Eleven november.")).toEqual([{ id: "c1", anchored: false }]);
   expect(marks("c1")).toEqual([]);
   posted = [];
-  fromApp({ type: "slashdocs:paint", comments: items, active: "c1" });
+  fromApp({ type: "bochord:paint", comments: items, active: "c1" });
   expect(posted.at(-1)).toMatchObject({ results: [{ id: "c1", anchored: false }] });
   expect(marks("c1")).toEqual([]);
 });
 
 test("a draft gives the anchor of the text that its highlight holds after a patch", () => {
   const draft = comment("draft:1", "c", "kilo lima mike");
-  fromApp({ type: "slashdocs:paint", comments: [draft] });
+  fromApp({ type: "bochord:paint", comments: [draft] });
   patch("c", "Twelve kilo lima INSIDE mike november.");
   posted = [];
-  fromApp({ type: "slashdocs:anchor", requestId: "q", id: "draft:1" });
+  fromApp({ type: "bochord:anchor", requestId: "q", id: "draft:1" });
   expect(posted).toEqual([
     {
-      type: "slashdocs:anchor-result",
+      type: "bochord:anchor-result",
       requestId: "q",
       anchor: {
         dom_path: "body",
@@ -143,31 +143,31 @@ test("a draft gives the anchor of the text that its highlight holds after a patc
   ]);
   // A comment with no highlight has no anchor.
   posted = [];
-  fromApp({ type: "slashdocs:anchor", requestId: "q", id: "draft:2" });
+  fromApp({ type: "bochord:anchor", requestId: "q", id: "draft:2" });
   expect(posted).toEqual([
-    { type: "slashdocs:anchor-result", requestId: "q", anchor: null },
+    { type: "bochord:anchor-result", requestId: "q", anchor: null },
   ]);
   patch("c", "Twelve kilo lima mike november.");
 });
 
 test("a comment whose unique word goes is detached, and not on a similar word", () => {
   const items = [comment("c2", "d", "LONG-OFFLINE")];
-  fromApp({ type: "slashdocs:paint", comments: items });
+  fromApp({ type: "bochord:paint", comments: items });
   expect(marked("c2")).toEqual({ in: ["d"], text: "LONG-OFFLINE" });
 
   expect(patch("d", "Typing here hotel and MORE-OFFLINE india.")).toEqual([
     { id: "c2", anchored: false },
   ]);
-  expect(d.querySelector("mark.slashdocs-mark")).toBeNull();
+  expect(d.querySelector("mark.bochord-mark")).toBeNull();
 });
 
 test("a withdrawn patch leaves a held highlight on its text", () => {
   const items = [comment("c3", "a", "lima")];
-  fromApp({ type: "slashdocs:paint", comments: items });
+  fromApp({ type: "bochord:paint", comments: items });
   expect(marked("c3")).toEqual({ in: ["a"], text: "lima" });
   posted = [];
   fromApp({
-    type: "slashdocs:text-patch",
+    type: "bochord:text-patch",
     requestId: "r",
     edits: 0,
     ask: true,
@@ -180,8 +180,8 @@ test("a withdrawn patch leaves a held highlight on its text", () => {
 
 test("a highlight stays on its word when Enter splits the paragraph before it", () => {
   const items = [comment("c4", "c", "november")];
-  fromApp({ type: "slashdocs:paint", comments: items });
-  fromApp({ type: "slashdocs:text-editing", on: true });
+  fromApp({ type: "bochord:paint", comments: items });
+  fromApp({ type: "bochord:text-editing", on: true });
   const node = d.getElementById("c")!.firstChild as Text;
   // The caret is before the space before the highlight.
   expect(node.data).toBe("Twelve kilo lima mike ");
@@ -196,7 +196,7 @@ test("a highlight stays on its word when Enter splits the paragraph before it", 
   const impl = implForWrapper(event);
   impl.isTrusted = true;
   implForWrapper(d.body)._dispatch(impl);
-  fromApp({ type: "slashdocs:text-collect", requestId: "t" });
+  fromApp({ type: "bochord:text-collect", requestId: "t" });
   expect(marks("c4")).toHaveLength(1);
   expect(marks("c4")[0]).toHaveTextContent("november");
   expect(marks("c4")[0].closest("p")!.textContent).toBe("\u00a0november.");
@@ -234,42 +234,42 @@ async function type(element: string, after: string, text: string) {
   caret.collapse(at, place + text.length);
   d.body.dispatchEvent(new view.Event("input", { bubbles: true }));
   await Promise.resolve();
-  const drafts = posted.filter(({ type }) => type === "slashdocs:text-draft");
+  const drafts = posted.filter(({ type }) => type === "bochord:text-draft");
   return drafts.at(-1)!.edits as number;
 }
 
 test("a comment that comes back with the anchor that the server moved keeps its highlight", async () => {
-  fromApp({ type: "slashdocs:text-editing", on: true });
+  fromApp({ type: "bochord:text-editing", on: true });
   fromApp({
-    type: "slashdocs:paint",
+    type: "bochord:paint",
     comments: [comment("c5", "a", "kilo lima mike")],
   });
   await type("a", "kilo li", "XX");
   // The highlights come back with the take of the typing.
-  fromApp({ type: "slashdocs:text-collect", requestId: "t" });
+  fromApp({ type: "bochord:text-collect", requestId: "t" });
   expect(marked("c5")).toEqual({ in: ["a"], text: "kilo liXXma mike" });
 
   // The server moved the anchor over the typing, as the highlight did. The
   // highlight shows that text already, so it stays as it is: it does not
   // flash or move.
   posted = [];
-  fromApp({ type: "slashdocs:anchor", requestId: "a", id: "c5" });
-  const { anchor } = posted.find(({ type }) => type === "slashdocs:anchor-result")!;
+  fromApp({ type: "bochord:anchor", requestId: "a", id: "c5" });
+  const { anchor } = posted.find(({ type }) => type === "bochord:anchor-result")!;
   expect(anchor).toMatchObject({ quote: "kilo liXXma mike" });
   const [mark] = marks("c5");
   posted = [];
-  fromApp({ type: "slashdocs:paint", comments: [{ id: "c5", anchor }] });
+  fromApp({ type: "bochord:paint", comments: [{ id: "c5", anchor }] });
   expect(posted.at(-1)).toMatchObject({ results: [{ id: "c5", anchored: true }] });
   expect(marks("c5")).toEqual([mark]);
 });
 
 test("a new comment on the text at the caret of an editor leaves the caret where it is", async () => {
-  fromApp({ type: "slashdocs:text-editing", on: true });
+  fromApp({ type: "bochord:text-editing", on: true });
   await type("d", "MORE-OFF", "XX");
-  fromApp({ type: "slashdocs:text-collect", requestId: "t" });
+  fromApp({ type: "bochord:text-collect", requestId: "t" });
   // Another person posts a comment on the text around the caret.
   fromApp({
-    type: "slashdocs:paint",
+    type: "bochord:paint",
     comments: [comment("c6", "d", "MORE-OFFXXLINE")],
   });
   expect(marked("c6")).toEqual({ in: ["d"], text: "MORE-OFFXXLINE" });

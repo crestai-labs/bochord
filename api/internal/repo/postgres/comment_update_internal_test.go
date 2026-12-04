@@ -3,7 +3,7 @@ package postgres
 import (
 	"testing"
 
-	dbsqlc "github.com/razorpay/slashdocs/api/internal/db/sqlc"
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
 )
 
 func TestCommentFromUpdateEdited(t *testing.T) {

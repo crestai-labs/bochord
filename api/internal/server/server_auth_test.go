@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 const oauthTestSigningMaterial = "test-oauth-session-signing-material"
@@ -42,11 +42,11 @@ func TestAuthFailureIsNotARefusal(t *testing.T) {
 
 func TestLogoutDeletesSessionCookie(t *testing.T) {
 	rr := do(t, newTestEnv(t).h, http.MethodPost, "/v1/auth/logout", "", map[string]string{
-		"Cookie": "slashdocs_session=test-session",
+		"Cookie": "bochord_session=test-session",
 	})
 	assertStatus(t, rr, http.StatusNoContent)
 	cookies := rr.Result().Cookies()
-	if len(cookies) != 1 || cookies[0].Name != "slashdocs_session" || cookies[0].Value != "" || cookies[0].MaxAge >= 0 || cookies[0].Path != "/" || !cookies[0].HttpOnly {
+	if len(cookies) != 1 || cookies[0].Name != "bochord_session" || cookies[0].Value != "" || cookies[0].MaxAge >= 0 || cookies[0].Path != "/" || !cookies[0].HttpOnly {
 		t.Fatalf("logout did not delete the session cookie: %+v", cookies)
 	}
 }
@@ -93,10 +93,10 @@ func TestMeWithMissingServiceAccountReturnsInternalError(t *testing.T) {
 // Over HTTPS the session cookie has the __Host- prefix, and logout also drops
 // the cookie with the old name.
 func TestLogoutOverHTTPSDeletesHostPrefixedSessionCookie(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/auth/logout", "", map[string]string{
-		"Cookie": "__Host-slashdocs_session=test-session",
-		"Origin": "https://slashdocs.example.com",
+		"Cookie": "__Host-bochord_session=test-session",
+		"Origin": "https://bochord.example.com",
 	})
 	assertStatus(t, rr, http.StatusNoContent)
 	deleted := map[string]bool{}
@@ -106,20 +106,20 @@ func TestLogoutOverHTTPSDeletesHostPrefixedSessionCookie(t *testing.T) {
 		}
 		deleted[c.Name] = true
 	}
-	if !deleted["__Host-slashdocs_session"] || !deleted["slashdocs_session"] || len(deleted) != 2 {
+	if !deleted["__Host-bochord_session"] || !deleted["bochord_session"] || len(deleted) != 2 {
 		t.Fatalf("logout deleted %v, want the __Host- cookie and the old one", deleted)
 	}
 }
 
 func TestCookieAuthRejectsRenderOriginUnsafeRequest(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants", `{
 	  "principal": { "type": "anyone" },
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "__Host-slashdocs_session=test-session",
-		"Origin":           "https://slashdocs-render.example.com",
+		"Cookie":           "__Host-bochord_session=test-session",
+		"Origin":           "https://bochord-render.example.com",
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
 
@@ -130,14 +130,14 @@ func TestCookieAuthRejectsRenderOriginUnsafeRequest(t *testing.T) {
 }
 
 func TestCookieAuthAllowsAppOriginUnsafeRequest(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants", `{
 	  "principal": { "type": "anyone" },
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "__Host-slashdocs_session=test-session",
-		"Origin":           "https://slashdocs.example.com",
+		"Cookie":           "__Host-bochord_session=test-session",
+		"Origin":           "https://bochord.example.com",
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
 
@@ -145,14 +145,14 @@ func TestCookieAuthAllowsAppOriginUnsafeRequest(t *testing.T) {
 }
 
 func TestCookieAuthAllowsAppRefererUnsafeRequest(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants", `{
 	  "principal": { "type": "anyone" },
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "__Host-slashdocs_session=test-session",
-		"Referer":          "https://slashdocs.example.com/app/d/" + e.doc.ID,
+		"Cookie":           "__Host-bochord_session=test-session",
+		"Referer":          "https://bochord.example.com/app/d/" + e.doc.ID,
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
 
@@ -160,13 +160,13 @@ func TestCookieAuthAllowsAppRefererUnsafeRequest(t *testing.T) {
 }
 
 func TestUnsafeRequestWithoutSessionCookieBypassesCSRFGuard(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants", `{
 	  "principal": { "type": "anyone" },
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Origin":           "https://slashdocs-render.example.com",
+		"Origin":           "https://bochord-render.example.com",
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
 
@@ -439,7 +439,7 @@ func oauthStateCookie(t *testing.T, rr *httptest.ResponseRecorder, state string)
 }
 
 func isOAuthStateCookieName(name string) bool {
-	return strings.HasPrefix(name, "__Host-slashdocs_oauth_state_") || strings.HasPrefix(name, "slashdocs_oauth_state_")
+	return strings.HasPrefix(name, "__Host-bochord_oauth_state_") || strings.HasPrefix(name, "bochord_oauth_state_")
 }
 
 func oauthRequestCookie(name, value string) string {

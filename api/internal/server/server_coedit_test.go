@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 func getChanges(t *testing.T, e *testEnv, docID, after string, p auth.Principal) *httptest.ResponseRecorder {
@@ -298,7 +298,7 @@ func TestPushThatTouchesTextOfOtherPeopleIsAConflict(t *testing.T) {
 	// A file from the open version needs the seq that it was made from.
 	rr := push(t, e, docID, typed.VersionID, strings.Replace(live, "Centre.", "Mine.", 1), fixtureOwner)
 	assertStatus(t, rr, http.StatusConflict)
-	assertJSON(t, rr.Body.Bytes(), `{"error": {"code": "stale", "message": "People are editing this document, and the push did not send base_seq, so the server does not know which state of the document it changes. Send the seq of your read as base_seq. With the slashdocs CLI, update it, then pull the document and push again."}}`)
+	assertJSON(t, rr.Body.Bytes(), `{"error": {"code": "stale", "message": "People are editing this document, and the push did not send base_seq, so the server does not know which state of the document it changes. Send the seq of your read as base_seq. With the bochord CLI, update it, then pull the document and push again."}}`)
 	rr = pushAt(t, e, docID, typed.VersionID, 2, strings.Replace(live, "Centre.", "Mine.", 1), fixtureOwner)
 	out := pushedVersion(t, rr)
 	if !out.Rebased || out.BaseVersionID != typed.VersionID || out.Seq != 4 {

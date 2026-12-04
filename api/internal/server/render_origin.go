@@ -40,10 +40,10 @@ func ExpandRenderOrigin(origin, label string) string {
 // "*" label, and an error when the "*" is anywhere but the first label.
 func CheckRenderOriginIsolation(origin string) error {
 	if strings.Count(origin, "*") == 0 {
-		return fmt.Errorf("%w: set SLASHDOCS_RENDER_ORIGIN to a wildcard such as https://*.render.example.com so that each document gets a hostname of its own", ErrSharedRenderOrigin)
+		return fmt.Errorf("%w: set BOCHORD_RENDER_ORIGIN to a wildcard such as https://*.render.example.com so that each document gets a hostname of its own", ErrSharedRenderOrigin)
 	}
 	if strings.Count(origin, "*") != 1 || !renderOriginPerDocument(origin) {
-		return fmt.Errorf("SLASHDOCS_RENDER_ORIGIN (%q) may hold one \"*\", as the first label of the hostname", origin)
+		return fmt.Errorf("BOCHORD_RENDER_ORIGIN (%q) may hold one \"*\", as the first label of the hostname", origin)
 	}
 	return nil
 }

@@ -119,15 +119,15 @@ func waitForLoginCode(ctx context.Context, resultCh <-chan callbackResult, serve
 	case err := <-serveErrCh:
 		return "", fmt.Errorf("serve login callback: %w", err)
 	case <-ctx.Done():
-		return "", fmt.Errorf("timed out waiting for login callback after %s; run slashdocs auth login again", loginTimeout)
+		return "", fmt.Errorf("timed out waiting for login callback after %s; run bochord auth login again", loginTimeout)
 	}
 }
 
 func loginCmd(g *globals, out io.Writer) *cobra.Command {
 	var name string
 	var noBrowser bool
-	cmd := &cobra.Command{Use: "login [server]", Short: "Log in through a slashdocs server", Example: "  slashdocs auth login slashdocs.example.com\n  slashdocs auth login   # reuses the active context's server", Args: cobra.MaximumNArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
-		srv := first(g.server, env("SLASHDOCS_SERVER"))
+	cmd := &cobra.Command{Use: "login [server]", Short: "Log in through a bochord server", Example: "  bochord auth login bochord.example.com\n  bochord auth login   # reuses the active context's server", Args: cobra.MaximumNArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+		srv := first(g.server, env("BOCHORD_SERVER"))
 		if len(args) > 0 {
 			srv = args[0]
 		}
@@ -271,7 +271,7 @@ var loginPageHTML string
 
 var loginPageTmpl = template.Must(template.New("login").Parse(loginPageHTML))
 
-// writeLoginPage serves the OAuth callback tab, styled to match the slashdocs web
+// writeLoginPage serves the OAuth callback tab, styled to match the bochord web
 // theme. The page lives in login_page.html (embedded); tone is selected by a
 // body class so no markup or styles are injected.
 func writeLoginPage(w http.ResponseWriter, status int, ok bool, detail string) {

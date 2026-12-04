@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func postComment(t *testing.T, e *testEnv, p auth.Principal, anchor string) *httptest.ResponseRecorder {
@@ -191,7 +191,7 @@ func TestPointCommentPlacementAcrossVersions(t *testing.T) {
 	moved := mk(`{"point":{"target":"t_gone","x":0.5,"y":0.5,"page_x":40,"page_y":300,"viewport_w":1280}}`)
 	onBody := mk(`{"point":{"x":-0.1,"y":0.5,"page_x":40,"page_y":300,"viewport_w":1280}}`)
 
-	if _, _, err := e.store.SaveVersion(context.Background(), e.doc.ID, e.ver.ID, nil, fixtureOwner, repo.Upload([]byte(`<html><body><div data-slashdocs-target='t_mob'></div><svg id="chart"></svg><p data-id="t_data">Revenue</p></body></html>`), "points")); err != nil {
+	if _, _, err := e.store.SaveVersion(context.Background(), e.doc.ID, e.ver.ID, nil, fixtureOwner, repo.Upload([]byte(`<html><body><div data-bochord-target='t_mob'></div><svg id="chart"></svg><p data-id="t_data">Revenue</p></body></html>`), "points")); err != nil {
 		t.Fatal(err)
 	}
 

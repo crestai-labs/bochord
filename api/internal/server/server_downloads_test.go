@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 func TestInstallScriptUsesConfiguredAppOriginNotForwardedHost(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example", SessionSecret: "test-secret"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example", SessionSecret: "test-secret"})
 	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
-	req.Host = "slashdocs.example"
+	req.Host = "bochord.example"
 	req.Header.Set("X-Forwarded-Host", "evil.example")
 	req.Header.Set("X-Forwarded-Proto", "https")
 	rr := httptest.NewRecorder()
@@ -24,7 +24,7 @@ func TestInstallScriptUsesConfiguredAppOriginNotForwardedHost(t *testing.T) {
 	if strings.Contains(body, "evil.example") {
 		t.Fatalf("install script reflected attacker-controlled forwarded host: %q", body)
 	}
-	if !strings.Contains(body, `BASE_URL="${SLASHDOCS_BASE_URL:-https://slashdocs.example}"`) {
+	if !strings.Contains(body, `BASE_URL="${BOCHORD_BASE_URL:-https://bochord.example}"`) {
 		t.Fatalf("install script did not use configured app origin: %q", body)
 	}
 }
@@ -33,7 +33,7 @@ func TestInstallScriptUsesConfiguredAppOriginNotForwardedHost(t *testing.T) {
 // fresh CLI at the serving instance (and never clobbers an existing config),
 // since the CLI has no baked-in default server.
 func TestInstallScriptSeedsCLIConfig(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example", SessionSecret: "test-secret"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example", SessionSecret: "test-secret"})
 	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
 	rr := httptest.NewRecorder()
 	e.h.ServeHTTP(rr, req)
@@ -54,7 +54,7 @@ func TestInstallScriptSeedsCLIConfig(t *testing.T) {
 }
 
 func TestInstallScriptIsValidPOSIXShell(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example", SessionSecret: "test-secret"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example", SessionSecret: "test-secret"})
 	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
 	rr := httptest.NewRecorder()
 	e.h.ServeHTTP(rr, req)
@@ -70,7 +70,7 @@ func TestInstallScriptIsValidPOSIXShell(t *testing.T) {
 }
 
 func TestInstallScriptAddsInstallDirToPath(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example", SessionSecret: "test-secret"})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://bochord.example", SessionSecret: "test-secret"})
 	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
 	rr := httptest.NewRecorder()
 	e.h.ServeHTTP(rr, req)
@@ -80,7 +80,7 @@ func TestInstallScriptAddsInstallDirToPath(t *testing.T) {
 	for _, want := range []string{
 		`ensure_bin_dir_on_path`,
 		`export PATH="$BIN_DIR:$PATH"`,
-		`echo "# Added by slashdocs installer"`,
+		`echo "# Added by bochord installer"`,
 		`echo "Added $BIN_DIR to PATH in $profile."`,
 		`echo "$HOME/.zshrc"`,
 		`echo "$HOME/.bashrc"`,
@@ -95,13 +95,13 @@ func TestInstallScriptAddsInstallDirToPath(t *testing.T) {
 func TestInstallScriptRequiresConfiguredAppOriginForNonLocalHost(t *testing.T) {
 	e := newConfiguredTestEnv(t, server.Config{Environment: "test", SessionSecret: "test-secret"})
 	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
-	req.Host = "slashdocs.example"
+	req.Host = "bochord.example"
 	req.Header.Set("X-Forwarded-Host", "evil.example")
 	rr := httptest.NewRecorder()
 	e.h.ServeHTTP(rr, req)
 
 	assertStatus(t, rr, http.StatusInternalServerError)
-	if strings.Contains(rr.Body.String(), "evil.example") || strings.Contains(rr.Body.String(), "slashdocs.example") {
+	if strings.Contains(rr.Body.String(), "evil.example") || strings.Contains(rr.Body.String(), "bochord.example") {
 		t.Fatalf("misconfigured installer response reflected request host: %q", rr.Body.String())
 	}
 }

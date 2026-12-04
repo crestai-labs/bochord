@@ -24,7 +24,7 @@ What you expected to happen instead.
 
 ## Environment
 
-- slashdocs version (`/commit.txt` or `slashdocs version`):
+- bochord version (`/commit.txt` or `bochord version`):
 - Deployment (Docker, bare metal):
 - Browser (for UI issues):
 - OS (for CLI issues):

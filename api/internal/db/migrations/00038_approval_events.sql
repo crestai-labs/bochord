@@ -1,6 +1,6 @@
 -- +goose Up
 -- Approval events for an external system, such as a task tracker. When
--- SLASHDOCS_APPROVAL_WEBHOOK_URL is set, each change to a document's approvals
+-- BOCHORD_APPROVAL_WEBHOOK_URL is set, each change to a document's approvals
 -- writes one row in the transaction of the change, and a worker posts it to the
 -- webhook and deletes it once the webhook accepts it. The id is the idempotency
 -- key. There is no foreign key: an event outlives its document.
