@@ -34,8 +34,13 @@ type userAdmin interface {
 // runCommand runs an operator command (os.Args after the program name) and
 // returns the process exit code: 0 on success, 1 on failure, 2 on bad usage.
 func runCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	if args[0] != "users" {
-		_, _ = fmt.Fprintf(stderr, "unknown command %q\n%s\n", args[0], usersUsage)
+	usage := usersUsage
+	switch args[0] {
+	case "users":
+	case "docs":
+		usage = docsUsage
+	default:
+		_, _ = fmt.Fprintf(stderr, "unknown command %q\n%s\n\n%s\n", args[0], usersUsage, docsUsage)
 		return 2
 	}
 	databaseURL, err := requiredEnv("DATABASE_URL")
@@ -49,10 +54,14 @@ func runCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return 1
 	}
 	defer store.Close()
-	err = usersCommand(ctx, store, args[1:], stdout)
+	if args[0] == "docs" {
+		err = docsCommand(ctx, store, args[1:], stdout)
+	} else {
+		err = usersCommand(ctx, store, args[1:], stdout)
+	}
 	switch {
 	case errors.Is(err, errUsage):
-		_, _ = fmt.Fprintln(stderr, usersUsage)
+		_, _ = fmt.Fprintln(stderr, usage)
 		return 2
 	case err != nil:
 		_, _ = fmt.Fprintln(stderr, err)

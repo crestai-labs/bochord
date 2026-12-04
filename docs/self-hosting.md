@@ -56,6 +56,27 @@ scripts, styles, fonts, images, media, frames, workers and `fetch`/WebSocket
 connections are limited to those hosts and the render origin, and forms cannot
 be submitted anywhere. Links still open normally.
 
+By default a document renders without its scripts (`SLASHDOCS_RENDER_SCRIPTS`,
+default `per-document`): only the scripts of slashdocs itself run in the render
+frame. The document's own scripts, event handler attributes and `javascript:`
+links do nothing, and the document cannot connect, submit a form or load a
+frame. Its inline styles work, and it can load styles, fonts, images and media
+from `data:` URLs and from the hosts of `SLASHDOCS_RENDER_ALLOWED_HOSTS`.
+Comments work as before. A document whose reader needs its scripts (a chart
+with a hover, a tab switch) gets them when the operator allows it:
+
+```bash
+slashdocs-server docs scripts                # documents whose scripts may run
+slashdocs-server docs allow-scripts doc_abc
+slashdocs-server docs deny-scripts doc_abc
+```
+
+The `docs` commands connect to `DATABASE_URL` directly, like the `users`
+commands below. An allowed document renders under the rules of the paragraph
+above this one. `SLASHDOCS_RENDER_SCRIPTS=allow` runs the scripts of every
+document. The document KV API (`window.slashdocs`) and editing of
+text that a script draws need the scripts of the document.
+
 Direct visits to frontend pages on the render hostname redirect to the app
 hostname. Tokenized `/v/...` and `/print/...` document routes continue to run
 on the render hostname.
@@ -395,6 +416,7 @@ Terminate TLS at nginx, Caddy, or any reverse proxy of your choice.
 | `SLASHDOCS_APP_ORIGIN`    | Public URL where the web UI is served. Also injected into the served `index.html` so the frontend can render correct copy-paste commands (CLI, curl, agent prompts). |
 | `SLASHDOCS_RENDER_ORIGIN` | Public URL where uploaded HTML is sandbox-rendered. Use a wildcard (`https://*.render.example.com`) so each document gets its own hostname. Must be outside the hostname of `SLASHDOCS_APP_ORIGIN` (see `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`). |
 | `SLASHDOCS_RENDER_ALLOWED_HOSTS` | Optional. Comma-separated hostnames documents may load from and connect to; unset allows any host. See the render origin notes under Requirements. |
+| `SLASHDOCS_RENDER_SCRIPTS` | Optional. `per-document` (default) renders a document without its scripts unless the operator allowed them with `slashdocs-server docs allow-scripts`; `allow` runs the scripts of every document. |
 | `SESSION_SECRET`          | Session signing key. At least 32 random bytes.                                                                                                                       |
 
 ### Sign-in (exactly one provider)

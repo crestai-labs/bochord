@@ -89,7 +89,10 @@ ci: build test lint
 e2e:
 	scripts/e2e.sh
 
-# Browser E2E is advisory and intentionally separate from `make ci`. Reuse a
+# Browser E2E is advisory and intentionally separate from `make ci`. The suite
+# has documents with scripts, so its stack runs the scripts of every document.
+# e2e/static-render.spec.ts covers the default: run it with
+# SLASHDOCS_E2E_STATIC=1 against a stack without SLASHDOCS_RENDER_SCRIPTS. Reuse a
 # healthy local app + Dex stack when present; otherwise boot the isolated
 # project and leave it running for inspection.
 e2e-browser:
@@ -101,7 +104,7 @@ e2e-browser:
 			exit 1; \
 		fi; \
 	else \
-		COMPOSE_PROJECT_NAME=$(E2E_COMPOSE_PROJECT) SLASHDOCS_IMAGE=$${SLASHDOCS_IMAGE:-slashdocs-e2e:local} docker compose up -d --build --wait; \
+		COMPOSE_PROJECT_NAME=$(E2E_COMPOSE_PROJECT) SLASHDOCS_IMAGE=$${SLASHDOCS_IMAGE:-slashdocs-e2e:local} SLASHDOCS_RENDER_SCRIPTS=allow docker compose up -d --build --wait; \
 	fi
 	cd frontend && npm ci
 	cd frontend && npm run e2e:install
