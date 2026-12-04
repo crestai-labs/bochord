@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/razorpay/slashdocs/api/internal/server"
 )
 
 func TestOIDCCallbackRejectsADisabledUser(t *testing.T) {
@@ -37,7 +37,7 @@ func TestOIDCCallbackRejectsADisabledUser(t *testing.T) {
 	assertStatus(t, oidcWebSignIn(t, h), http.StatusFound)
 }
 
-func TestRevokingSessionsLocksOutBrowserCLIAndMCP(t *testing.T) {
+func TestRevokingSessionsLocksOutBrowserAndCLI(t *testing.T) {
 	for _, disable := range []bool{false, true} {
 		name := "revoke-sessions"
 		if disable {
@@ -45,75 +45,62 @@ func TestRevokingSessionsLocksOutBrowserCLIAndMCP(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
-			e := newMCPOAuthTestEnv(t)
+			store := newTestStore(t)
+			for _, p := range []auth.Principal{fixtureOwner, fixtureUser} {
+				if _, err := store.UpsertGoogleUser(ctx, p.ID, p.Email, p.Name, "sub-"+p.ID, ""); err != nil {
+					t.Fatalf("seed user %s: %v", p.ID, err)
+				}
+			}
+			const origin = "https://app.example"
+			cookieName := server.SessionCookieName(origin)
+			h := server.New(server.Config{Environment: "test", AppOrigin: origin, SessionSecret: oauthTestSigningMaterial},
+				server.WithRepository(store),
+				server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: oauthTestSigningMaterial, SessionCookieName: cookieName}),
+				server.WithStateStore(auth.NewPostgresStateStore(store.Pool())),
+			).Handler()
+			sessionCookie := func(userID string) string {
+				session := (auth.SessionCodec{Secret: []byte(oauthTestSigningMaterial)}).Sign(userID)
+				//nolint:gosec // G124: this test-only cookie is injected directly into httptest requests; no network transport is used.
+				return (&http.Cookie{Name: cookieName, Value: session}).String()
+			}
+			cookie, otherCookie := sessionCookie(fixtureUser.ID), sessionCookie(fixtureOwner.ID)
 			cliToken, cliHash, err := auth.NewBearerToken("slashdocs_cli_")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := e.store.CreateCLICredential(ctx, fixtureUser.ID, "laptop", cliHash); err != nil {
+			if _, err := store.CreateCLICredential(ctx, fixtureUser.ID, "laptop", cliHash); err != nil {
 				t.Fatal(err)
 			}
-			clientID := registeredMCPClientID(t, e, "Revoked client", []string{mcpTestRedirectURI})
-			code := approveMCPAuthorization(t, e, clientID, mcpTestRedirectURI, mcpTestVerifier, "revoke")
-			exchanged := postMCPToken(t, e, mcpTokenValues(e, code, clientID, mcpTestRedirectURI, mcpTestVerifier))
-			assertStatus(t, exchanged, http.StatusOK)
-			accessToken := jsonField(t, exchanged.Body.Bytes(), "access_token")
-			refreshToken := jsonField(t, exchanged.Body.Bytes(), "refresh_token")
-			mcpAuth := auth.MCPAuthenticator{Users: e.store, SessionSecret: oauthTestSigningMaterial, Resource: e.resource}
 			credentials := func(headers map[string]string) int {
-				return do(t, e.h, http.MethodGet, "/v1/auth/cli/credentials", "", headers).Code
+				return do(t, h, http.MethodGet, "/v1/auth/cli/credentials", "", headers).Code
 			}
-			if got := credentials(map[string]string{"Cookie": e.cookie}); got != http.StatusOK {
+			if got := credentials(map[string]string{"Cookie": cookie}); got != http.StatusOK {
 				t.Fatalf("browser session before revocation = %d, want 200", got)
 			}
 			if got := credentials(map[string]string{"Authorization": "Bearer " + cliToken}); got != http.StatusOK {
 				t.Fatalf("CLI token before revocation = %d, want 200", got)
 			}
-			authenticateMCP(t, mcpAuth, accessToken, "")
 
 			if disable {
-				_, err = e.store.DisableUser(ctx, fixtureUser.Email)
+				_, err = store.DisableUser(ctx, fixtureUser.Email)
 			} else {
-				_, err = e.store.RevokeUserSessions(ctx, fixtureUser.Email)
+				_, err = store.RevokeUserSessions(ctx, fixtureUser.Email)
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if got := credentials(map[string]string{"Cookie": e.cookie}); got != http.StatusUnauthorized {
+			if got := credentials(map[string]string{"Cookie": cookie}); got != http.StatusUnauthorized {
 				t.Fatalf("browser session after revocation = %d, want 401", got)
 			}
 			if got := credentials(map[string]string{"Authorization": "Bearer " + cliToken}); got != http.StatusUnauthorized {
 				t.Fatalf("CLI token after revocation = %d, want 401", got)
 			}
-			assertMCPUnauthorized(t, mcpAuth, accessToken, "")
-			assertOAuthError(t, postMCPToken(t, e, mcpRefreshTokenValues(e, refreshToken, clientID)), http.StatusBadRequest, "invalid_grant")
 
 			// Other users are unaffected.
-			other := auth.NewMCPAccessToken(fixtureOwner.ID, e.resource, oauthTestSigningMaterial, time.Minute)
-			authenticateMCP(t, mcpAuth, other, "")
+			if got := credentials(map[string]string{"Cookie": otherCookie}); got != http.StatusOK {
+				t.Fatalf("another user's session after revocation = %d, want 200", got)
+			}
 		})
 	}
-}
-
-// A refresh token stored after the user was disabled, as by a token request
-// that raced the operator's command, is refused when redeemed.
-func TestMCPRefreshRefusesADisabledUser(t *testing.T) {
-	ctx := context.Background()
-	e := newMCPOAuthTestEnv(t)
-	clientID := registeredMCPClientID(t, e, "Racing client", []string{mcpTestRedirectURI})
-	if _, err := e.store.DisableUser(ctx, fixtureUser.Email); err != nil {
-		t.Fatal(err)
-	}
-	refreshToken, refreshHash, err := auth.NewBearerToken("slashdocs_mcp_refresh_")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := e.stateStore.PutState(ctx, "mcp_refresh:"+refreshHash, auth.LoginState{
-		Mode: "mcp_refresh", UserID: fixtureUser.ID, OAuthClientID: clientID, OAuthResource: e.resource,
-		OAuthScope: "mcp", ExpiresAt: time.Now().Add(time.Hour),
-	}); err != nil {
-		t.Fatal(err)
-	}
-	assertOAuthError(t, postMCPToken(t, e, mcpRefreshTokenValues(e, refreshToken, clientID)), http.StatusBadRequest, "invalid_grant")
 }

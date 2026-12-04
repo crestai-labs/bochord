@@ -518,7 +518,7 @@ func (h handlers) writeSessionCookie(c *gin.Context, value string, maxAge int) {
 // @Success 200 {object} discoveryResponse
 // @Router /.well-known/slashdocs.json [get]
 func (h handlers) discovery(c *gin.Context) {
-	c.JSON(http.StatusOK, discoveryResponse{Name: "slashdocs", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI, "mcp"}}})
+	c.JSON(http.StatusOK, discoveryResponse{Name: "slashdocs", APIVersion: "v1", Auth: discoveryAuth{Modes: []string{authModeWeb, authModeCLI}}})
 }
 
 // everyoneLabel is the human label for the "anyone" grant on this deployment.

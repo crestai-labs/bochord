@@ -113,25 +113,6 @@ Disable all `sa` commands in a packaged environment:
 SLASHDOCS_DISABLE_SA_COMMANDS=1 slashdocs sa list
 ```
 
-## MCP server
-
-The slashdocs application server exposes a remote Streamable HTTP MCP endpoint at:
-
-```bash
-https://<your-slashdocs-host>/mcp
-```
-
-Connect that URL directly from an MCP client—there is no local MCP process or
-CLI installation to manage. Interactive clients use the server's browser OAuth
-flow. Headless clients can send a service-account key as an `Authorization:
-Bearer …` header; create one in the slashdocs web application's service-account
-settings.
-
-The remote server exposes document, version, comment, sharing, and folder
-operations, plus management of existing service accounts. It intentionally
-does not expose service-account or bearer-key creation; use the web application
-or CLI to mint credentials.
-
 ## Skills
 
 Reinstall the agent skill that is bundled with the CLI:

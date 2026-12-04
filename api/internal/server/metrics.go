@@ -73,24 +73,6 @@ var (
 		Help:    "Uploaded or downloaded HTML payload sizes.",
 		Buckets: byteBuckets,
 	}, []string{"operation"})
-	mcpRequestsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_mcp_requests_total",
-		Help: "MCP protocol requests by bounded method and outcome.",
-	}, []string{"method", "outcome"})
-	mcpRequestDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_mcp_request_duration_seconds",
-		Help:    "MCP protocol request latency by bounded method and outcome.",
-		Buckets: prometheus.DefBuckets,
-	}, []string{"method", "outcome"})
-	mcpToolCallsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_mcp_tool_calls_total",
-		Help: "MCP tool calls by registered tool, outcome, and actor type.",
-	}, []string{"tool", "outcome", "actor_type"})
-	mcpToolCallDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_mcp_tool_call_duration_seconds",
-		Help:    "MCP tool call latency by registered tool and outcome.",
-		Buckets: prometheus.DefBuckets,
-	}, []string{"tool", "outcome"})
 	googleGroupRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "slashdocs_google_group_requests_total",
 		Help: "Cloud Identity requests by operation and low-cardinality outcome.",
@@ -131,10 +113,6 @@ func init() {
 		serviceAccountEventsTotal,
 		renderEventsTotal,
 		htmlBytes,
-		mcpRequestsTotal,
-		mcpRequestDuration,
-		mcpToolCallsTotal,
-		mcpToolCallDuration,
 		googleGroupRequests,
 		googleGroupRequestDuration,
 		googleGroupMembershipEvents,
@@ -204,16 +182,6 @@ func incServiceAccount(event, actor string) {
 func incRender(event, outcome string) { renderEventsTotal.WithLabelValues(event, outcome).Inc() }
 func observeHTML(operation string, size int) {
 	htmlBytes.WithLabelValues(operation).Observe(float64(size))
-}
-
-func observeMCPRequest(method, outcome string, duration time.Duration) {
-	mcpRequestsTotal.WithLabelValues(method, outcome).Inc()
-	mcpRequestDuration.WithLabelValues(method, outcome).Observe(duration.Seconds())
-}
-
-func observeMCPToolCall(tool, outcome, actor string, duration time.Duration) {
-	mcpToolCallsTotal.WithLabelValues(tool, outcome, actor).Inc()
-	mcpToolCallDuration.WithLabelValues(tool, outcome).Observe(duration.Seconds())
 }
 
 func ObserveGoogleGroupRequest(operation, outcome string, elapsed time.Duration) {

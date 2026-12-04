@@ -1,8 +1,7 @@
 // Package guidelines holds the slashdocs document authoring guidelines shared by
-// the CLI (slashdocs guidelines) and the server-side MCP tool
-// (get_authoring_guidelines). Content is intentionally plain text so agents
-// can read it directly before writing a slashdocs document; both surfaces offer
-// the same sections with progressive disclosure from an index.
+// the CLI (slashdocs guidelines). Content is intentionally plain text so agents
+// can read it directly before writing a slashdocs document, with progressive
+// disclosure from an index.
 package guidelines
 
 import "strings"
@@ -537,14 +536,6 @@ Commands:
 
 The document response includes approval_status and approval_summary once
 approvers are assigned; use --json for machine-readable output.
-
-Over MCP, the owner's side is available (the rules above apply unchanged):
-  request_document_approval  ask a person or bot to approve (share first)
-  list_document_approvers    who was asked, with the approval-request IDs
-  list_document_approvals    what each decided on a version, and the status
-  remove_document_approver   take a request back
-Approving, rejecting and revoking are not available over MCP: an approval is the
-approver's own decision, made through the UI, the CLI or the API.
 `,
 	},
 }

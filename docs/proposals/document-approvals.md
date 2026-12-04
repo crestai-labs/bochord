@@ -137,7 +137,7 @@ GET /v1/documents/:id/approvals?version=ver_8
 
 Document responses carry `approval_status` and `approval_summary` only when approvers are assigned.
 
-## CLI and MCP
+## CLI
 
 ```
 slashdocs docs approvers list|add|remove
@@ -147,7 +147,7 @@ slashdocs docs reject <doc_id> [--version <version_id>] [--note "what needs to c
 slashdocs docs revoke-approval <doc_id> [--version <version_id>]
 ```
 
-`--version` defaults to the version remembered from `slashdocs docs pull`, then the current version. Over MCP, the owner's side is available: `request_document_approval`, `list_document_approvers`, `list_document_approvals`, `remove_document_approver`. Deciding is not: an approval is the approver's own decision.
+`--version` defaults to the version remembered from `slashdocs docs pull`, then the current version.
 
 ## Frontend
 

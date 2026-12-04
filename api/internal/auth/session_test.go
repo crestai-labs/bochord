@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -119,9 +118,8 @@ func TestSessionRevoked(t *testing.T) {
 
 func TestOnlyUserSessionsCarryIssuedAt(t *testing.T) {
 	codec := auth.SessionCodec{Secret: []byte("test-secret")}
-	mcp := strings.TrimPrefix(auth.NewMCPAccessToken("usr_1", "https://app.example/mcp", "test-secret", time.Hour), auth.MCPAccessTokenPrefix)
-	if c, ok := codec.Verify(mcp, "mcp:https://app.example/mcp"); !ok || c.IssuedAt.IsZero() {
-		t.Fatalf("MCP access token claims = (%+v, %v), want an IssuedAt", c, ok)
+	if c, ok := codec.Verify(codec.Sign("usr_1"), "session"); !ok || c.IssuedAt.IsZero() {
+		t.Fatalf("session claims = (%+v, %v), want an IssuedAt", c, ok)
 	}
 	if c, ok := codec.Verify(codec.SignForAudience("ver_1", "render", time.Hour), "render"); !ok || !c.IssuedAt.IsZero() {
 		t.Fatalf("render token claims = (%+v, %v), want no IssuedAt", c, ok)

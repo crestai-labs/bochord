@@ -506,10 +506,6 @@ func (h handlers) deleteComment(c *gin.Context) {
 // allowedCommentReactions is the closed set of reaction slugs. Values are
 // stable ASCII identifiers rather than literal emoji so they survive URLs,
 // logs, and font differences, and each client picks its own glyph.
-//
-// This check is load-bearing rather than cosmetic: the MCP adapter passes tool
-// arguments straight to c.Param without a router match, so nothing else stands
-// between an agent-supplied value and the database.
 var allowedCommentReactions = map[string]bool{
 	"+1": true, "-1": true, "laugh": true, "hooray": true,
 	"confused": true, "heart": true, "rocket": true, "eyes": true,

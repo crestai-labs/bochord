@@ -307,15 +307,6 @@ func (s *Server) routes(deps dependencies) {
 	h := handlers{deps: deps}
 	s.engine.GET("/.well-known/slashdocs.json", h.discovery)
 	s.engine.GET("/.well-known/aidocs.json", h.discovery) // pre-rename path
-	s.engine.GET("/.well-known/oauth-protected-resource", h.mcpProtectedResourceMetadata)
-	s.engine.GET("/.well-known/oauth-protected-resource/mcp", h.mcpProtectedResourceMetadata)
-	s.engine.GET("/.well-known/oauth-authorization-server", h.mcpAuthorizationServerMetadata)
-	s.engine.POST("/oauth/register", h.mcpRegisterClient)
-	s.engine.POST("/oauth/token", h.mcpToken)
-	mcpOAuth := s.engine.Group("/oauth", requireAuth(deps.authenticator, deps.appOrigin, deps.googleGroupResolver))
-	mcpOAuth.GET("/authorize", h.mcpAuthorize)
-	mcpOAuth.POST("/authorize", h.mcpAuthorize)
-	registerMCPRoutes(s.engine, deps)
 	s.engine.GET("/commit.txt", h.commitTXT)
 	s.engine.GET("/version.json", h.versionJSON)
 	s.engine.GET("/install.sh", h.installScript)

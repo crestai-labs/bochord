@@ -1,7 +1,7 @@
 import { Page, PageHeader, SettingsNav } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { useTitle } from "@/lib/use-title";
-import { ArrowRight, Bot, Cable, ExternalLink, KeyRound, Rocket } from "lucide-react";
+import { ArrowRight, Bot, ExternalLink, KeyRound, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/misc";
 import { publicURL } from "@/lib/config";
-import { McpConnect } from "@/components/mcp-connect";
 
 export function DevelopersPage() {
   useTitle("Developers");
@@ -23,29 +22,10 @@ export function DevelopersPage() {
       <SettingsNav />
       <PageHeader
         title="Developers"
-        description="Connect an agent over MCP, use slashdocs from a terminal, or build directly against the API."
+        description="Use slashdocs from a terminal, or build directly against the API."
       />
 
       <div className="enter space-y-4" style={beat(2)}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cable className="h-4 w-4" /> Connect an MCP client
-            </CardTitle>
-            <CardDescription>
-              Connect directly to this slashdocs server. There is no CLI, local bridge,
-              or separate MCP process to install.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <McpConnect />
-            <p className="text-pretty text-xs text-[var(--color-fg-muted)]">
-              Interactive clients open the normal slashdocs sign-in flow automatically;
-              unattended agents can use a bot token.
-            </p>
-          </CardContent>
-        </Card>
-
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -78,9 +58,9 @@ export function DevelopersPage() {
             <div>
               <div className="text-sm font-medium">Interactive sign-in</div>
               <p className="mt-1 text-pretty text-xs text-[var(--color-fg-muted)]">
-                OpenID Connect through this server's configured identity provider.
-                Remote MCP clients open the sign-in flow automatically; the CLI uses it
-                when you run <code className="font-mono">slashdocs auth login</code>.
+                OpenID Connect through this server's configured identity provider. The
+                CLI uses it when you run{" "}
+                <code className="font-mono">slashdocs auth login</code>.
               </p>
             </div>
             <div>
@@ -109,8 +89,8 @@ export function DevelopersPage() {
             <CardDescription>
               Bots (service accounts in the API) are headless identities for agents that
               can’t run OAuth (n8n, CI, scheduled jobs). Mint bearer tokens here. Most
-              users should ignore this — remote MCP clients and the CLI both handle
-              interactive sign-in automatically.
+              users should ignore this — the CLI handles interactive sign-in
+              automatically.
             </CardDescription>
           </CardHeader>
           <CardContent>

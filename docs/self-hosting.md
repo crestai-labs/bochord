@@ -291,20 +291,6 @@ title, and the key order is the page order:
 
 The server does not start if the JSON is not valid.
 
-### MCP Server
-
-Although the preferred usage method is via the CLI, every deployment serves
-a remote Streamable HTTP MCP endpoint at `$SLASHDOCS_APP_ORIGIN/mcp`.
-The idea is to allow agents that might not have access to a shell environment
-to still use Slashdocs. It can also be used for operating systems with weird installation processes like windows.
-The server publishes OAuth protected-resource and authorization-server
-metadata under `/.well-known/`, so compatible clients can register, open the
-normal slashdocs OIDC sign-in, show an explicit consent page, and complete an
-authorization-code flow with S256 PKCE.
-
-For unattended automation, a slashdocs service-account key can be supplied as the
-Bearer token instead of using browser OAuth.
-
 ## Local dev stack (docker compose)
 
 The repository ships a ready-made compose stack —
@@ -659,7 +645,7 @@ a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
 | `SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL` | unset       | Direct or session-pooled URL to the same database for the dedicated LISTEN connection. Never use a transaction-pooling endpoint.                                                                                                                                                                    |
 | `SLASHDOCS_APPROVAL_WEBHOOK_URL`            | unset       | Webhook that receives [approval events](#approval-events). Unset turns them off.                                                                                                                                                                                                                    |
 | `SLASHDOCS_APPROVAL_WEBHOOK_SECRET`         | unset       | At least 32 random bytes that sign each approval event. Required with the URL.                                                                                                                                                                                                                      |
-| `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. MCP clients on an old origin get one tool that tells the agent the new MCP URL. Route these hosts to the server. |
+| `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. Route these hosts to the server. |
 | `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`      | `false`     | Set `true` to allow app and render origins on the same hostname. Unsafe: documents can script against the app. Never in prod.                                                                                                                                                                       |
 | `SLASHDOCS_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                                                                                                            |
 | `ALLOWED_OAUTH_DOMAINS`                     | unset       | Comma-separated email-domain allowlist for OAuth logins (public deployments).                                                                                                                                                                                                                       |
@@ -890,9 +876,9 @@ slashdocs-server users revoke-sessions alice@acme.com
 
 `revoke-sessions` ends, at once:
 
-- the browser sessions and MCP access tokens issued before the command,
+- the browser sessions issued before the command,
 - every CLI token of the user,
-- the MCP refresh tokens, and the CLI and MCP sign-ins not yet completed.
+- the CLI sign-ins not yet completed.
 
 The user can sign in again and gets new credentials.
 

@@ -25,7 +25,6 @@ const ONBOARDING_STATE = {
   steps: {
     cli_installed: false,
     cli_authed: false,
-    agent_configured: false,
     first_doc_seen: false,
   },
 };

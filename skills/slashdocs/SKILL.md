@@ -76,20 +76,18 @@ people may fix in the HTML or in such one-string values, not in strings that
 code builds.
 
 For changes to existing text, such as a fixed number, a reworded sentence, or
-a few addressed comments, use `slashdocs docs edit` (MCP: `edit_document`)
+a few addressed comments, use `slashdocs docs edit`
 instead of pushing the whole file. It sends only exact find-and-replace pairs,
 so it is fast, leaves the rest of the document byte-for-byte unchanged, and
 keeps comments elsewhere anchored. Each old string must occur exactly once in
-the current HTML; add surrounding text to make it unique, or pass `--all`
-(MCP: `replace_all`) when every occurrence should change, such as a renamed
+the current HTML; add surrounding text to make it unique, or pass `--all` when every occurrence should change, such as a renamed
 term. If one does not match, nothing is saved. Push the whole file
 only for restructuring or large rewrites.
 
 ### Comments
 
-A comment is on exact text (`docs comments create --quote`, MCP:
-`create_comment`) or on a spot in an element, such as a chart, a diagram or an
-image (`docs comments create --target --x --y`, MCP: `create_point_comment`).
+A comment is on exact text (`docs comments create --quote`) or on a spot in an element, such as a chart, a diagram or an
+image (`docs comments create --target --x --y`).
 The target is the element's id or `data-slashdocs-target` value, and x and y
 are fractions of its box: 0 to 1 inside it, and below 0 or above 1 beside it,
 from -1000 to 1000 in all. To keep a point comment when the target
@@ -148,8 +146,7 @@ A list shows 25 documents, and `--limit` shows up to 100. When the JSON has
 `"has_more": true`, more documents follow: `--offset` skips the documents that
 you have, for example `--offset 25` for the second page of 25.
 
-Manage labels directly from the CLI, or with the MCP `set_document_labels`
-tool:
+Manage labels directly from the CLI:
 
 ```bash
 slashdocs docs labels list doc_123
@@ -175,20 +172,6 @@ comments, but not sharing, version history, full-text search, labels, or
 notifications.
 When the user wants to share a document or get reviews from the team, tell
 them that a slashdocs server does this, and publish there if they have one.
-
-## MCP server (optional)
-
-The slashdocs application server exposes MCP directly over Streamable HTTP at:
-
-```bash
-https://<your-slashdocs-host>/mcp
-```
-
-Connect the URL from the MCP client; no slashdocs CLI installation or local MCP
-process is required. Interactive clients authenticate through the server's
-browser flow. Headless clients can use a service-account bearer key created in
-the slashdocs web application. If the remote slashdocs MCP tools are already available
-in your session, prefer them; otherwise use the CLI commands described above.
 
 ## Authentication and setup
 
