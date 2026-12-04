@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -580,12 +581,50 @@ func (h handlers) renderVersion(c *gin.Context) {
 	if appOrigin == "" {
 		appOrigin = "'self'"
 	}
-	c.Header("Content-Security-Policy", render.AllowedHostsCSP(appOrigin, h.deps.renderAllowedHosts))
+	scripts, err := h.deps.documentScriptsAllowed(c.Request.Context(), docID)
+	if err != nil {
+		incRender("rendered", "error")
+		internalErr(c, err)
+		return
+	}
+	var page []byte
+	if scripts {
+		c.Header("Content-Security-Policy", render.AllowedHostsCSP(appOrigin, h.deps.renderAllowedHosts))
+		page = render.Wrap(b, appOrigin)
+	} else {
+		nonce := render.NewNonce()
+		c.Header("Content-Security-Policy", render.StaticCSP(appOrigin, nonce, h.deps.renderAllowedHosts))
+		page = render.WrapStatic(b, appOrigin, nonce)
+	}
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Content-Type-Options", "nosniff")
 	observeHTML("render", len(b))
 	incRender("rendered", "success")
-	c.Data(http.StatusOK, "text/html; charset=utf-8", render.Wrap(b, appOrigin))
+	c.Data(http.StatusOK, "text/html; charset=utf-8", page)
+}
+
+// scriptPolicyStore is the store of the per-document script setting.
+type scriptPolicyStore interface {
+	DocumentScriptsAllowed(ctx context.Context, docID string) (bool, error)
+}
+
+// documentScriptsAllowed reports whether the scripts of the document run when
+// it renders. When the deployment sets scripts per document, they run only for
+// a document that the operator allowed; a store without the setting allows
+// none.
+func (d dependencies) documentScriptsAllowed(ctx context.Context, docID string) (bool, error) {
+	if !d.renderScriptsPerDoc {
+		return true, nil
+	}
+	store, ok := d.repository.(scriptPolicyStore)
+	if !ok {
+		return false, nil
+	}
+	allowed, err := store.DocumentScriptsAllowed(ctx, docID)
+	if errors.Is(err, repo.ErrNotFound) {
+		return false, nil
+	}
+	return allowed, err
 }
 
 func secureRenderCookie(c *gin.Context, appOrigin string) bool {

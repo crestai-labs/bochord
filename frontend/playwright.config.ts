@@ -36,5 +36,17 @@ export default defineConfig({
         storageState: "e2e/.auth/user.json",
       },
     },
+    // Safari's engine, for the tests that hold in it. Opt in with
+    // SLASHDOCS_E2E_WEBKIT=1 and --project=webkit.
+    ...(process.env.SLASHDOCS_E2E_WEBKIT
+      ? [
+          {
+            name: "webkit",
+            dependencies: ["setup"],
+            testIgnore: /auth\.setup\.ts/,
+            use: { ...devices["Desktop Safari"], storageState: "e2e/.auth/user.json" },
+          },
+        ]
+      : []),
   ],
 });

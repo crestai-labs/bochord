@@ -102,6 +102,9 @@ services:
       # Distinct browser origin, same listener: the server only serves /v/…
       # renders when the request's Host matches this origin.
       SLASHDOCS_RENDER_ORIGIN: http://127.0.0.1:8080
+      # per-document renders a document without its scripts unless the
+      # operator allowed them; allow runs the scripts of every document.
+      SLASHDOCS_RENDER_SCRIPTS: ${SLASHDOCS_RENDER_SCRIPTS:-per-document}
 
       # Split horizon: browsers reach Dex on localhost:5556, the server
       # reaches it on the compose network at dex:5556.
