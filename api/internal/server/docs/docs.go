@@ -2982,15 +2982,13 @@ const docTemplate = `{
                 "user",
                 "service_account",
                 "google_group",
-                "anyone",
-                "anonymous"
+                "anyone"
             ],
             "x-enum-varnames": [
                 "PrincipalUser",
                 "PrincipalServiceAccount",
                 "PrincipalGoogleGroup",
-                "PrincipalAnyone",
-                "PrincipalAnonymous"
+                "PrincipalAnyone"
             ]
         },
         "repo.AccessRequest": {
@@ -3783,7 +3781,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "unread": {
-                    "description": "Unread is set on a thread with a message by someone else that the\nsigned-in reader did not read. Anonymous readers get no read state.",
+                    "description": "Unread is set on a thread with a message by someone else that the\nreader did not read.",
                     "type": "boolean"
                 }
             }
@@ -3792,9 +3790,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "default_doc_permission": {
-                    "type": "string"
-                },
-                "deployment": {
                     "type": "string"
                 },
                 "everyone_label": {

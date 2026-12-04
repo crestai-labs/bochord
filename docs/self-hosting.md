@@ -127,10 +127,7 @@ federation), and configure it as a generic OIDC provider.
    and **Client secret** into `GOOGLE_OAUTH_CLIENT_ID` and
    `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store).
 
-Optionally restrict logins to specific email domains with
-`ALLOWED_OAUTH_DOMAINS=example.com,company.com` (public deployments only).
-
-> On an `org` deployment with a single org domain, slashdocs automatically adds
+> With a single org domain, slashdocs automatically adds
 > Google's `hd=<domain>` parameter to the sign-in URL so the account picker is
 > pre-filtered to your Workspace domain. The email-domain check after login
 > remains the actual gate.
@@ -226,69 +223,29 @@ SLASHDOCS_OIDC_CLIENT_SECRET=dex-client-secret
 SLASHDOCS_OIDC_PROVIDER_NAME=Dex
 ```
 
-### Deployment type: public vs org
+### The org and its login gate
 
-slashdocs runs in one of two modes, set by `SLASHDOCS_DEPLOYMENT`:
+Login is gated to your organization's domains (`SLASHDOCS_ORG_DOMAINS`, a
+comma-separated list that supports multiple domains for acquisitions). The
+server does not start without it. Sharing with "everyone" means _anyone in the
+org_, because only org members can authenticate, and every reader must sign
+in. Set `SLASHDOCS_ORG_NAME` to label the org in the UI (e.g. "Anyone in
+Acme"). People search finds every user who has signed in.
 
-- **`public`** (default) — anyone who can authenticate with the identity
-  provider can sign in. Sharing a document with "everyone" means _anyone with
-  the link_, and that includes readers who are not signed in: they can read
-  the document, its versions, and its comments. To comment or edit, the app
-  sends them to sign in first, whatever role the link gives. People search
-  finds only your contacts: the people you share with and the people who
-  share with you. Other users appear only when you type their full email
-  address.
-- **`org`** — login is gated to your organization's domains
-  (`SLASHDOCS_ORG_DOMAINS`, a comma-separated list that supports multiple domains
-  for acquisitions). Sharing with "everyone" then means _anyone in the org_,
-  because only org members can authenticate. Set `SLASHDOCS_ORG_NAME` to label the
-  org in the UI (e.g. "Anyone in Razorpay"). People search finds every user
-  who has signed in.
-
-On an org deployment the org domains are the login gate, so you do not also
-need `ALLOWED_OAUTH_DOMAINS`. The document permission model is identical in both
-modes; only the login gate, people search, and the wording differ.
-
-> For an `org` deployment, set the OAuth consent screen to **Internal** so
-> Google itself restricts sign-in to your Workspace organization, and set
+> With Google, set the OAuth consent screen to **Internal** so Google itself
+> restricts sign-in to your Workspace organization, and set
 > `SLASHDOCS_ORG_DOMAINS` to the same email domain(s). The two together ensure
 > only org members can authenticate.
 
 ```text
-SLASHDOCS_DEPLOYMENT=org
 SLASHDOCS_ORG_DOMAINS=acme.com,acme-labs.io
 SLASHDOCS_ORG_NAME=Acme
 ```
 
-Org deployments can also set a server-wide sharing default applied to every
+You can also set a server-wide sharing default applied to every
 created document (`SLASHDOCS_DEFAULT_DOC_PERMISSION`: `viewer`, `commenter`,
 `editor`, or `private`, the default). Users can set a different preference on the CLI by
 setting the same env variable on their system while using the CLI.
-
-### Featured sections
-
-The Documents page can show sections of documents and folders above each
-user's own items, for example team tutorials on an org deployment or examples
-on a public one. Set `SLASHDOCS_FEATURED` to a JSON object. Each key is a section
-title, and the key order is the page order:
-
-```json
-{
-  "Dev tutorials": {
-    "description": "Guides for every engineer.",
-    "permanent": true,
-    "items": ["fld_abc", "doc_def"]
-  },
-  "Examples": { "items": ["doc_ghi"] }
-}
-```
-
-- `items` holds document (`doc_`) and folder (`fld_`) IDs. Users only see
-  the items that they can open, so share each item with everyone.
-- Users can hide each item, unless `permanent` is `true`.
-- `description` is optional.
-
-The server does not start if the JSON is not valid.
 
 ## Local dev stack (docker compose)
 
@@ -480,8 +437,7 @@ a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
 | `SLASHDOCS_PORT`                            | `8080`      | Public app/API listen port.                                                                                                                                                                                                                                                                         |
 | `SLASHDOCS_METRICS_PORT`                    | `9090`      | Port for the separate listener that serves `/metrics`. Keep private (scrape over internal networking); never give it a public domain.                                                                                                                                                               |
 | `SLASHDOCS_MIGRATE`                         | `true`      | Run database migrations on boot. Set `false` to skip.                                                                                                                                                                                                                                               |
-| `SLASHDOCS_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Non-private values require `SLASHDOCS_DEPLOYMENT=org`; requests may override per document via the `default_permission` form field.                                        |
-| `SLASHDOCS_FEATURED`                        | unset       | JSON object of sections that the Documents page shows above each user's own items. See [Featured sections](#featured-sections).                                                                                                                                                                     |
+| `SLASHDOCS_DEFAULT_DOC_PERMISSION`          | `private`   | Server-wide default sharing applied when a document is created: `viewer`, `commenter`, `editor`, or `private` (no grant). Requests may override per document via the `default_permission` form field.                                        |
 | `SLASHDOCS_LABELS_ENABLED`                  | `false`     | Set `true` to turn on document labels: the labels API, `label:` in search, and labels in the UI.                                                                                                                                                                                                    |
 | `SLASHDOCS_KV_EVENTS_MODE`                  | `auto`      | `auto`, `notify`, or `poll`; controls how document KV streams discover persisted events.                                                                                                                                                                                                            |
 | `SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL` | unset       | Direct or session-pooled URL to the same database for the dedicated LISTEN connection. Never use a transaction-pooling endpoint.                                                                                                                                                                    |
@@ -490,9 +446,7 @@ a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
 | `SLASHDOCS_PREVIOUS_ORIGINS`                | unset       | Comma-separated app origins that this deployment used before. Requests to them get a permanent redirect to the same path on `SLASHDOCS_APP_ORIGIN`, and the CLI saves the new URL. Route these hosts to the server. |
 | `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`      | `false`     | Set `true` to allow app and render origins on the same hostname. Unsafe: documents can script against the app. Never in prod.                                                                                                                                                                       |
 | `SLASHDOCS_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                                                                                                            |
-| `ALLOWED_OAUTH_DOMAINS`                     | unset       | Comma-separated email-domain allowlist for OAuth logins (public deployments).                                                                                                                                                                                                                       |
-| `SLASHDOCS_DEPLOYMENT`                      | `public`    | `public` or `org`. An org deployment gates login to `SLASHDOCS_ORG_DOMAINS`.                                                                                                                                                                                                                        |
-| `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required when `SLASHDOCS_DEPLOYMENT=org`; also the login gate.                                                                                                                                                                                                         |
+| `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                                                                         |
 | `SLASHDOCS_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Razorpay").                                                                                                                                                                                                                                 |
 | `SLASHDOCS_SLACK_LINK_PREVIEWS`             | `false`     | Set `true` to unfurl document links in Slack. Requires `SLASHDOCS_SLACK_BOT_TOKEN` and `SLASHDOCS_SLACK_SIGNING_SECRET`; startup fails without them. See [Slack link previews](comment-notifications.md#slack-link-previews).                                                                       |
 | `SLASHDOCS_SLACK_SIGNING_SECRET`            | unset       | Slack app signing secret, used to verify `/v1/slack/events` requests. Keep it in your secret store.                                                                                                                                                                                                 |
@@ -516,8 +470,7 @@ after ten minutes, so the event table does not grow with viewing time.
 Live cursors use the same stream but are never stored. Each cursor also
 carries the center of its viewer's view, so another viewer can follow them, and
 a cursor chat message of at most 100 characters, which the viewer types after /.
-A signed-out reader of a public document sees the cursors and their chat, but
-sends neither. In `notify` mode, each
+In `notify` mode, each
 batch of pointer positions goes to every replica as a notification. In `poll`
 mode, a viewer sees only the cursors of viewers that the same replica serves.
 Thus, use `notify` when you run more than one replica.
@@ -775,7 +728,6 @@ after its last edit, so apply it when nobody edited for that time.
 - [ ] `SESSION_SECRET` rotated to a fresh 32+ byte value, stored in a
       secret manager.
 - [ ] OAuth/OIDC redirect URIs registered at the IdP match `SLASHDOCS_APP_ORIGIN`.
-- [ ] `ALLOWED_OAUTH_DOMAINS` set if you don't want public sign-ups.
 - [ ] Postgres backups configured.
 - [ ] If notifications are on: each provider's secret in a secret manager, and
       outbound HTTPS to each configured provider allowed.

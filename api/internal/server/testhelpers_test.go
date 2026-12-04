@@ -183,20 +183,19 @@ func newOAuthTestServer(t *testing.T) http.Handler {
 }
 
 func newOAuthTestServerForOrigin(t *testing.T, appOrigin string) http.Handler {
-	return newOIDCTestServerForOrigin(t, appOrigin, "https://accounts.example", "", nil)
+	return newOIDCTestServerForOrigin(t, appOrigin, "https://accounts.example", nil)
 }
 
-func newOIDCTestServer(t *testing.T, issuer, deployment string, allowedDomains []string) http.Handler {
-	return newOIDCTestServerForOrigin(t, "https://app.example", issuer, deployment, allowedDomains)
+func newOIDCTestServer(t *testing.T, issuer string, allowedDomains []string) http.Handler {
+	return newOIDCTestServerForOrigin(t, "https://app.example", issuer, allowedDomains)
 }
 
-func newOIDCTestServerForOrigin(t *testing.T, appOrigin, issuer, deployment string, allowedDomains []string) http.Handler {
+func newOIDCTestServerForOrigin(t *testing.T, appOrigin, issuer string, allowedDomains []string) http.Handler {
 	t.Helper()
 	return server.New(server.Config{
 		Environment:         "test",
 		AppOrigin:           appOrigin,
 		SessionSecret:       oauthTestSigningMaterial,
-		Deployment:          deployment,
 		AllowedOAuthDomains: allowedDomains,
 		OIDC: auth.OIDC{
 			Issuer: issuer,

@@ -234,8 +234,7 @@ func (h handlers) searchFolders(c *gin.Context, q string, minRole repo.Role) {
 		badRequest(c, "invalid min_role")
 		return
 	}
-	includeOrgWide := h.deps.deployment == DeploymentOrg
-	folders, err := h.deps.repository.SearchFoldersByTitle(c.Request.Context(), *current(c), q, includeOrgWide, minRole, 25)
+	folders, err := h.deps.repository.SearchFoldersByTitle(c.Request.Context(), *current(c), q, minRole, 25)
 	if err != nil {
 		internalErr(c, err)
 		return

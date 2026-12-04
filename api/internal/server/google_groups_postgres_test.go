@@ -39,7 +39,6 @@ func TestGoogleGroupGrantAndMembershipWithPostgres(t *testing.T) {
 	}
 	e := newConfiguredTestEnv(t, server.Config{
 		Environment:               server.EnvProduction,
-		Deployment:                server.DeploymentOrg,
 		GoogleGroupsEnabled:       true,
 		GoogleGroupsMembershipTTL: time.Nanosecond,
 	}, server.WithGoogleGroupDirectory(directory))

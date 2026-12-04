@@ -130,13 +130,10 @@ func TestMarkCommentThreadReadAccess(t *testing.T) {
 	}
 }
 
-// A signed-out reader gets no read state and cannot mark threads.
-func TestSignedOutReaderHasNoReadState(t *testing.T) {
+// A signed-out reader cannot mark threads.
+func TestSignedOutReaderCannotMarkThreads(t *testing.T) {
 	e := newTestEnv(t)
 	e.shareWithAnyone("viewer")
-	if got := unreadOf(t, e, nil)[e.cmt.ID]; got != nil {
-		t.Fatalf("anonymous unread = %v, want none", got)
-	}
 	rr := do(t, e.h, http.MethodPut, readPath(e.doc.ID, e.cmt.ID), "", nil)
 	assertStatus(t, rr, http.StatusUnauthorized)
 }

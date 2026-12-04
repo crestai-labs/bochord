@@ -113,8 +113,7 @@ func (l *liveConn) reportPresence(place presence) {
 
 // listen takes the reports of the viewer until the connection ends. Each
 // kind of report has the budget and the size limit of its POST route. A
-// report over either one, or one that is not valid, is dropped. An anonymous
-// reader reports nothing.
+// report over either one, or one that is not valid, is dropped.
 func (l *liveConn) listen(presenceLimit, cursorLimit *activityLimit, key string) {
 	for {
 		_, message, err := l.conn.Read(l.ctx)

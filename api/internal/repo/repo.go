@@ -738,7 +738,7 @@ type Repository interface {
 	// ListDocuments and SearchDocuments return one page of documents, and
 	// whether more documents follow it.
 	ListDocuments(ctx context.Context, principal auth.Principal, page Page, includeLabels bool) ([]Document, bool, error)
-	SearchDocuments(ctx context.Context, principal auth.Principal, search DocumentSearch, includeOrgWide bool, page Page) ([]Document, bool, error)
+	SearchDocuments(ctx context.Context, principal auth.Principal, search DocumentSearch, page Page) ([]Document, bool, error)
 	// RecordDocumentOpened notes that a principal opened a document, so a
 	// broadly-shared ("anyone") document joins their workspace listing after
 	// first open. Idempotent.
@@ -771,7 +771,6 @@ type Repository interface {
 	PrincipalExists(ctx context.Context, principal auth.Principal) (bool, error)
 	UserByEmail(ctx context.Context, email string) (auth.Principal, error)
 	SearchUsersByEmail(ctx context.Context, query string) ([]auth.Principal, error)
-	SearchContacts(ctx context.Context, caller auth.Principal, query string) ([]auth.Principal, error)
 	EnsureUserByEmail(ctx context.Context, email string) (auth.Principal, error)
 	GoogleGroupMembershipSnapshot(ctx context.Context, userID string) (GoogleGroupMembershipSnapshot, error)
 	ReplaceGoogleGroupMemberships(ctx context.Context, userID string, groups []GoogleGroup, syncedAt time.Time) error
@@ -877,7 +876,7 @@ type Repository interface {
 	ListDocumentPresence(ctx context.Context, documentID string, maxAge time.Duration) ([]DocumentKVEvent, error)
 	CreateFolder(ctx context.Context, owner auth.Principal, title, parentFolderID string) (Folder, error)
 	ListFolder(ctx context.Context, principal auth.Principal, folderID, path string) ([]FolderEntry, bool, *Folder, error)
-	SearchFoldersByTitle(ctx context.Context, principal auth.Principal, query string, includeOrgWide bool, minRole Role, limit int32) ([]Folder, error)
+	SearchFoldersByTitle(ctx context.Context, principal auth.Principal, query string, minRole Role, limit int32) ([]Folder, error)
 	RecordFolderOpened(ctx context.Context, folderID string, principal auth.Principal) error
 	GetFolder(ctx context.Context, id string) (Folder, error)
 	UpdateFolder(ctx context.Context, id, title string, parentFolderID *string) (Folder, error)
@@ -893,8 +892,6 @@ type Repository interface {
 	ListPins(ctx context.Context, principal auth.Principal) ([]Pin, error)
 	PutPin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
 	DeletePin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
-	ListHiddenFeaturedItems(ctx context.Context, principal auth.Principal) ([]string, error)
-	HideFeaturedItem(ctx context.Context, principal auth.Principal, resourceID string) error
 	// CreateApprovalRequest assigns an approver. It returns ErrConflict when
 	// the approver is already assigned. It seals no version.
 	// DeleteApprovalRequest removes the assignment and revokes all of that

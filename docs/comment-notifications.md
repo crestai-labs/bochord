@@ -182,9 +182,8 @@ A link gets a card with the title, a summary (the same one as the
 [document page description](self-hosting.md#document-titles-and-link-previews)), `vN · N open threads · owner` and
 an **Open doc** button only when:
 
-1. `SLASHDOCS_DEPLOYMENT=org`;
-2. anyone in the organization can open the document, directly or through a folder;
-3. nobody from another organization is in the conversation. The bot cannot
+1. anyone in the organization can open the document, directly or through a folder;
+2. nobody from another organization is in the conversation. The bot cannot
    read a direct message between people, so for a direct message the server
    uses the `is_ext_shared_channel` field of the Slack event.
 

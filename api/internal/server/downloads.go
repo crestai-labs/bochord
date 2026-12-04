@@ -115,13 +115,7 @@ case "$arch" in
   *) echo "unsupported arch: $arch" >&2; exit 1 ;;
 esac
 
-if command -v brew >/dev/null 2>&1 && brew list aidocs >/dev/null 2>&1; then
-  echo "Removing Homebrew aidocs..."
-  brew uninstall aidocs
-fi
-
-# The CLI was named aidocs before. An install under either name counts.
-old_path="$(command -v slashdocs 2>/dev/null || command -v aidocs 2>/dev/null || true)"
+old_path="$(command -v slashdocs 2>/dev/null || true)"
 
 # Replace an existing install in place. Otherwise prefer a writable dir that
 # is already on PATH, so slashdocs works in this terminal with no extra step.
@@ -177,8 +171,6 @@ else
   exit 1
 fi
 $sudo mv "$bin_tmp" "$BIN_PATH"
-# The old aidocs name runs the same binary, which tells callers about the rename.
-$sudo ln -sf slashdocs "$BIN_DIR/aidocs"
 
 echo "Installed $($BIN_PATH version 2>/dev/null || echo slashdocs) at $BIN_PATH"
 

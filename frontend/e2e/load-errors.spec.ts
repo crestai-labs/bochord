@@ -492,33 +492,25 @@ for (const [name, failure] of FAILURES) {
 }
 
 for (const [name, failure] of FAILURES) {
-  test(`pins, featured and access requests that fail with ${name} each say so on Documents`, async ({
+  test(`pins and access requests that fail with ${name} each say so on Documents`, async ({
     page,
   }) => {
-    for (const path of ["**/v1/pins", "**/v1/featured", "**/v1/access-requests"])
+    for (const path of ["**/v1/pins", "**/v1/access-requests"])
       await page.route(path, failure);
     await page.goto("/app/documents");
 
     await expect(page.getByText("Could not load your pins.")).toBeVisible(afterRetries);
-    await expect(page.getByText("Could not load the featured documents.")).toBeVisible(
-      afterRetries,
-    );
     await expect(page.getByRole("button", { name: "Inbox did not load" })).toBeVisible(
       afterRetries,
     );
 
     await page.unrouteAll();
-    for (const text of [
-      "Could not load your pins.",
-      "Could not load the featured documents.",
-    ])
-      await page
-        .getByRole("alert")
-        .filter({ hasText: text })
-        .getByRole("button", { name: "Retry" })
-        .click();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Could not load your pins." })
+      .getByRole("button", { name: "Retry" })
+      .click();
     await expect(page.getByText("Could not load your pins.")).toBeHidden();
-    await expect(page.getByText("Could not load the featured documents.")).toBeHidden();
   });
 }
 

@@ -315,14 +315,8 @@ func renderCreatedDocument(out io.Writer, g *globals, cl *Client, title, request
 		return err
 	}
 	if grantID != "" {
-		// The confirm line must not claim "org-wide" on a public deployment,
-		// where the anyone grant admits anyone with the link.
 		cfg := serverConfigFor(g)
-		audience := "org-wide"
-		if cfg.Deployment == "public" {
-			audience = "anyone with the link"
-		}
-		if err := confirm(out, g, fmt.Sprintf("Gave %s %s access by default.", audience, roleAccess(role))); err != nil {
+		if err := confirm(out, g, fmt.Sprintf("Gave org-wide %s access by default.", roleAccess(role))); err != nil {
 			return err
 		}
 		_, err := fmt.Fprintln(out, defaultShareNotice(cfg, id, role, grantID))
@@ -421,8 +415,7 @@ func grantsCmd(g *globals, out io.Writer) *cobra.Command {
 		Use:   "add <doc_id>",
 		Short: "Share a doc with a person, bot, Google Group, or everyone",
 		Long: "Share a doc by passing an email, bot address, or verified Google Group, or use --everyone to grant\n" +
-			"access to everyone who can reach this server (anyone with the link on a\n" +
-			"public deployment, or everyone in the org on an org deployment).\n\n" +
+			"access to everyone in the org.\n\n" +
 			"Examples:\n" +
 			"  slashdocs docs grants add doc_… --to user@org.example --role commenter\n" +
 			"  slashdocs docs grants add doc_… --to report-creator@brave.otter.bot --role editor\n" +

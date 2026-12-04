@@ -66,9 +66,8 @@ func (h handlers) createDocument(c *gin.Context) {
 		return
 	}
 	title := c.PostForm("title")
-	// The request override beats the server-wide default regardless of
-	// deployment mode: only the server env is org-gated (at startup), because
-	// a caller who sets the field makes an explicit per-document choice.
+	// The request override beats the server-wide default: a caller who sets
+	// the field makes an explicit per-document choice.
 	permission := h.deps.defaultDocPermission
 	if raw, ok := c.GetPostForm("default_permission"); ok {
 		role, valid := ParseDefaultDocPermission(raw)
@@ -208,8 +207,7 @@ func (h handlers) listDocuments(c *gin.Context) {
 		search.Labels = append(search.Labels, label)
 	}
 	if q != "" || len(search.Labels) > 0 {
-		includeOrgWide := h.deps.deployment == DeploymentOrg
-		items, more, err := h.deps.repository.SearchDocuments(c.Request.Context(), *current(c), search, includeOrgWide, page)
+		items, more, err := h.deps.repository.SearchDocuments(c.Request.Context(), *current(c), search, page)
 		if err != nil {
 			internalErr(c, err)
 			return
@@ -278,8 +276,8 @@ func (h handlers) getDocument(c *gin.Context) {
 		return
 	}
 	p := current(c)
-	// The workspace lists documents that a signed-in principal opened.
-	if p.Type != auth.PrincipalAnonymous && (p.Type != d.Owner.Type || p.ID != d.Owner.ID) {
+	// The workspace lists documents that a principal opened.
+	if p.Type != d.Owner.Type || p.ID != d.Owner.ID {
 		_ = h.deps.repository.RecordDocumentOpened(c.Request.Context(), d.ID, *p)
 	}
 	// The document view offers Move only to those who can move the document.

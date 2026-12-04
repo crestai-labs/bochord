@@ -110,6 +110,8 @@ services:
       SLASHDOCS_OIDC_CLIENT_ID: slashdocs
       SLASHDOCS_OIDC_CLIENT_SECRET: slashdocs-dev-secret
       SLASHDOCS_OIDC_PROVIDER_NAME: Dex
+      # The login gate: the domain of the Dex dev users.
+      SLASHDOCS_ORG_DOMAINS: example.com
 
       # Optional per-user GitHub OAuth App credentials. Export these before
       # running Compose to exercise GitHub-backed documents locally.

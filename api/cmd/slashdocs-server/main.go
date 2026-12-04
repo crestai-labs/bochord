@@ -240,31 +240,26 @@ func loadOriginSettings() (originSettings, error) {
 }
 
 type deploymentSettings struct {
-	name                 string
 	orgName              string
 	allowedOAuthDomains  []string
 	defaultDocPermission repo.Role
 }
 
+// loadDeploymentSettings reads the org of the deployment. Sign-in is gated to
+// the email domains of the org: there is no mode that lets other accounts in.
 func loadDeploymentSettings() (deploymentSettings, error) {
-	deployment := envOrDefault("SLASHDOCS_DEPLOYMENT", server.DeploymentPublic)
-	allowedOAuthDomains := splitCSV(os.Getenv("ALLOWED_OAUTH_DOMAINS"))
-	switch deployment {
-	case server.DeploymentPublic:
-	case server.DeploymentOrg:
-		allowedOAuthDomains = splitCSV(os.Getenv("SLASHDOCS_ORG_DOMAINS"))
-		if len(allowedOAuthDomains) == 0 {
-			return deploymentSettings{}, errors.New("SLASHDOCS_ORG_DOMAINS is required when SLASHDOCS_DEPLOYMENT=org")
-		}
-	default:
-		return deploymentSettings{}, fmt.Errorf("SLASHDOCS_DEPLOYMENT must be %q or %q (got %q)", server.DeploymentPublic, server.DeploymentOrg, deployment)
+	if mode := os.Getenv("SLASHDOCS_DEPLOYMENT"); mode != "" && mode != "org" {
+		return deploymentSettings{}, fmt.Errorf("SLASHDOCS_DEPLOYMENT=%q is not supported: this server is always an org deployment", mode)
 	}
-	defaultDocPermission, err := loadDefaultDocPermission(deployment)
+	allowedOAuthDomains := splitCSV(os.Getenv("SLASHDOCS_ORG_DOMAINS"))
+	if len(allowedOAuthDomains) == 0 {
+		return deploymentSettings{}, errors.New("SLASHDOCS_ORG_DOMAINS is required")
+	}
+	defaultDocPermission, err := loadDefaultDocPermission()
 	if err != nil {
 		return deploymentSettings{}, err
 	}
 	return deploymentSettings{
-		name:                 deployment,
 		orgName:              os.Getenv("SLASHDOCS_ORG_NAME"),
 		allowedOAuthDomains:  allowedOAuthDomains,
 		defaultDocPermission: defaultDocPermission,
@@ -273,9 +268,8 @@ func loadDeploymentSettings() (deploymentSettings, error) {
 
 // loadDefaultDocPermission parses SLASHDOCS_DEFAULT_DOC_PERMISSION, the
 // server-wide default sharing applied at document create. Unset means
-// private. Non-private defaults are only meaningful behind an org login
-// gate, so they require SLASHDOCS_DEPLOYMENT=org.
-func loadDefaultDocPermission(deployment string) (repo.Role, error) {
+// private.
+func loadDefaultDocPermission() (repo.Role, error) {
 	raw := os.Getenv("SLASHDOCS_DEFAULT_DOC_PERMISSION")
 	if raw == "" {
 		return repo.RoleNone, nil
@@ -283,9 +277,6 @@ func loadDefaultDocPermission(deployment string) (repo.Role, error) {
 	role, ok := server.ParseDefaultDocPermission(raw)
 	if !ok {
 		return repo.RoleNone, fmt.Errorf("SLASHDOCS_DEFAULT_DOC_PERMISSION must be %q, %q, %q or %q (got %q)", repo.RoleViewer, repo.RoleCommenter, repo.RoleEditor, "private", raw)
-	}
-	if role != repo.RoleNone && deployment != server.DeploymentOrg {
-		return repo.RoleNone, fmt.Errorf("SLASHDOCS_DEFAULT_DOC_PERMISSION=%s requires SLASHDOCS_DEPLOYMENT=org: on a public server the default \"anyone\" grant admits anyone with the link, not just your org", role)
 	}
 	if role == repo.RoleEditor {
 		slog.Warn("SLASHDOCS_DEFAULT_DOC_PERMISSION=editor grants org-wide write access to every newly created document")
@@ -321,11 +312,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 	if err != nil {
 		return nil, err
 	}
-	featured, err := server.ParseFeatured(os.Getenv("SLASHDOCS_FEATURED"))
-	if err != nil {
-		return nil, fmt.Errorf("SLASHDOCS_FEATURED: %w", err)
-	}
-	googleGroups, err := loadGoogleGroupsConfig(ctx, deployment.name)
+	googleGroups, err := loadGoogleGroupsConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -382,10 +369,8 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		OIDCProviderName:          providerName,
 		SessionSecret:             origins.sessionSecret,
 		AllowedOAuthDomains:       deployment.allowedOAuthDomains,
-		Deployment:                deployment.name,
 		OrgName:                   deployment.orgName,
 		DefaultDocPermission:      deployment.defaultDocPermission,
-		Featured:                  featured,
 		GitHubClientID:            os.Getenv("SLASHDOCS_GITHUB_CLIENT_ID"),
 		GitHubClientSecret:        os.Getenv("SLASHDOCS_GITHUB_CLIENT_SECRET"),
 		GoogleGroupsEnabled:       googleGroups.enabled,
@@ -527,7 +512,7 @@ func readGoogleGroupsWorkspaceEnv() (googleGroupsWorkspace, error) {
 	return workspace, nil
 }
 
-func loadGoogleGroupsConfig(ctx context.Context, deployment string) (googleGroupsConfig, error) {
+func loadGoogleGroupsConfig(ctx context.Context) (googleGroupsConfig, error) {
 	var cfg googleGroupsConfig
 	enabledRaw := os.Getenv("SLASHDOCS_GOOGLE_GROUPS_ENABLED")
 	if enabledRaw == "" {
@@ -540,9 +525,6 @@ func loadGoogleGroupsConfig(ctx context.Context, deployment string) (googleGroup
 	cfg.enabled = enabled
 	if !enabled {
 		return cfg, nil
-	}
-	if deployment != server.DeploymentOrg {
-		return cfg, fmt.Errorf("SLASHDOCS_GOOGLE_GROUPS_ENABLED requires SLASHDOCS_DEPLOYMENT=org")
 	}
 	workspace, err := readGoogleGroupsWorkspaceEnv()
 	if err != nil {

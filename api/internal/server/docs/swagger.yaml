@@ -19,14 +19,12 @@ definitions:
     - service_account
     - google_group
     - anyone
-    - anonymous
     type: string
     x-enum-varnames:
     - PrincipalUser
     - PrincipalServiceAccount
     - PrincipalGoogleGroup
     - PrincipalAnyone
-    - PrincipalAnonymous
   repo.AccessRequest:
     properties:
       requested_at:
@@ -586,14 +584,12 @@ definitions:
       unread:
         description: |-
           Unread is set on a thread with a message by someone else that the
-          signed-in reader did not read. Anonymous readers get no read state.
+          reader did not read.
         type: boolean
     type: object
   server.configResponse:
     properties:
       default_doc_permission:
-        type: string
-      deployment:
         type: string
       everyone_label:
         type: string

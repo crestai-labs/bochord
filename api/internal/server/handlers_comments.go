@@ -244,9 +244,6 @@ func (h handlers) listComments(c *gin.Context) {
 // read. It answers the client when it fails.
 func (h handlers) markUnread(c *gin.Context, threads []commentResponse) bool {
 	reader := current(c)
-	if reader.Type == auth.PrincipalAnonymous {
-		return true
-	}
 	unread, err := h.deps.repository.UnreadCommentThreads(c.Request.Context(), c.Param("id"), *reader)
 	if err != nil {
 		internalErr(c, err)

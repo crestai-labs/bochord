@@ -37,7 +37,6 @@ func everyoneLabelFor(g *globals) string {
 }
 
 type serverConfig struct {
-	Deployment    string `json:"deployment"`
 	OrgName       string `json:"org_name"`
 	EveryoneLabel string `json:"everyone_label"`
 }
@@ -84,15 +83,10 @@ func roleVerb(role string) string {
 
 // defaultShareNotice is printed after the server applies its default grant so
 // neither an agent nor a human can miss how widely the new document is
-// shared. Public deployments admit anyone with the link, so the org wording
-// would understate the exposure there. An empty deployment means a server
-// that predates /v1/config's deployment field; those were org installs.
+// shared.
 func defaultShareNotice(cfg serverConfig, docID, role, grantID string) string {
 	verb := roleVerb(role)
 	revoke := fmt.Sprintf("To make it private, revoke the default grant: slashdocs docs grants revoke %s %s.", docID, grantID)
-	if cfg.Deployment == "public" {
-		return fmt.Sprintf("Anyone with the link can %s by default. Make sure your user knows it is publicly accessible. %s", verb, revoke)
-	}
 	org := cfg.OrgName
 	if org == "" {
 		org = "your org"
@@ -105,9 +99,6 @@ func orgWideViewerNudge(g *globals, docID string) string {
 		return ""
 	}
 	cfg := serverConfigFor(g)
-	if cfg.Deployment == "public" {
-		return fmt.Sprintf("Give read-only access to anyone with the link? You can do it with: slashdocs docs grants add %s --everyone --role viewer", docID)
-	}
 	org := cfg.OrgName
 	if org == "" {
 		org = "your org"

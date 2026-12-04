@@ -29,23 +29,6 @@ func TestInstallScriptUsesConfiguredAppOriginNotForwardedHost(t *testing.T) {
 	}
 }
 
-func TestInstallScriptKeepsTheOldName(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example", SessionSecret: "test-secret"})
-	req := httptest.NewRequest(http.MethodGet, "/install.sh", nil)
-	rr := httptest.NewRecorder()
-	e.h.ServeHTTP(rr, req)
-
-	assertStatus(t, rr, http.StatusOK)
-	body := rr.Body.String()
-	for _, want := range []string{
-		`ln -sf slashdocs "$BIN_DIR/aidocs"`,
-	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("install script missing %q in:\n%s", want, body)
-		}
-	}
-}
-
 // TestInstallScriptSeedsCLIConfig locks in that the served installer points a
 // fresh CLI at the serving instance (and never clobbers an existing config),
 // since the CLI has no baked-in default server.

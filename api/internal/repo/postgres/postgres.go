@@ -168,18 +168,6 @@ func (s *Store) SearchUsersByEmail(ctx context.Context, query string) ([]auth.Pr
 	return out, nil
 }
 
-func (s *Store) SearchContacts(ctx context.Context, caller auth.Principal, query string) ([]auth.Principal, error) {
-	rows, err := s.q.SearchContacts(ctx, dbsqlc.SearchContactsParams{Query: query, CallerType: string(caller.Type), CallerID: caller.ID})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]auth.Principal, 0, len(rows))
-	for _, u := range rows {
-		out = append(out, auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl})
-	}
-	return out, nil
-}
-
 func (s *Store) EnsureUserByEmail(ctx context.Context, email string) (auth.Principal, error) {
 	u, err := s.UserByEmail(ctx, email)
 	if err == nil {
@@ -875,7 +863,7 @@ func (s *Store) ListDocuments(ctx context.Context, p auth.Principal, page repo.P
 	}
 	return out, more, err
 }
-func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search repo.DocumentSearch, includeOrgWide bool, page repo.Page) ([]repo.Document, bool, error) {
+func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search repo.DocumentSearch, page repo.Page) ([]repo.Document, bool, error) {
 	queries := searchQueries(search)
 	rows, err := s.q.SearchDocuments(ctx, dbsqlc.SearchDocumentsParams{
 		MatchQuery:     queries.match,
@@ -891,7 +879,6 @@ func (s *Store) SearchDocuments(ctx context.Context, p auth.Principal, search re
 		OwnerID:        p.ID,
 		OwnerType:      string(p.Type),
 		GoogleGroupIds: p.GoogleGroupIDs,
-		IncludeOrgWide: includeOrgWide,
 		RowLimit:       page.Limit + 1,
 		RowOffset:      page.Offset,
 	})
@@ -2018,10 +2005,4 @@ func (s *Store) PutPin(ctx context.Context, p auth.Principal, rt, rid string) er
 }
 func (s *Store) DeletePin(ctx context.Context, p auth.Principal, rt, rid string) error {
 	return s.q.DeletePin(ctx, dbsqlc.DeletePinParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
-}
-func (s *Store) ListHiddenFeaturedItems(ctx context.Context, p auth.Principal) ([]string, error) {
-	return s.q.ListHiddenFeaturedItems(ctx, dbsqlc.ListHiddenFeaturedItemsParams{PrincipalType: string(p.Type), PrincipalID: p.ID})
-}
-func (s *Store) HideFeaturedItem(ctx context.Context, p auth.Principal, rid string) error {
-	return s.q.HideFeaturedItem(ctx, dbsqlc.HideFeaturedItemParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceID: rid})
 }

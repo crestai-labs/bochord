@@ -72,12 +72,11 @@ func (f *fakeUnfurler) none(t *testing.T) {
 	}
 }
 
-func slackEnv(t *testing.T, deployment string, u *fakeUnfurler) *testEnv {
+func slackEnv(t *testing.T, u *fakeUnfurler) *testEnv {
 	return newConfiguredTestEnv(t, server.Config{
 		Environment:     "test",
 		AppOrigin:       "https://docs.example",
 		PreviousOrigins: []string{"https://aidocs.example"},
-		Deployment:      deployment,
 	}, server.WithSlackLinkPreviews(testSlackSecret, u))
 }
 
@@ -165,7 +164,7 @@ func orgDoc(t *testing.T, e *testEnv) (doc repo.Document, v1, v2 repo.Version) {
 
 func TestSlackEventsRejectUnsignedAndStaleRequests(t *testing.T) {
 	u := newFakeUnfurler(false)
-	e := slackEnv(t, server.DeploymentOrg, u)
+	e := slackEnv(t, u)
 	body := linkEvent("C1", "conversations_history", "https://docs.example/app/d/"+e.doc.ID)
 
 	bad := doRaw(t, e.h, http.MethodPost, "/v1/slack/events", strings.NewReader(body), map[string]string{
@@ -182,7 +181,7 @@ func TestSlackEventsRejectUnsignedAndStaleRequests(t *testing.T) {
 }
 
 func TestSlackEventsAnswerURLVerification(t *testing.T) {
-	e := slackEnv(t, server.DeploymentOrg, newFakeUnfurler(false))
+	e := slackEnv(t, newFakeUnfurler(false))
 	rr := postSlack(t, e.h, `{"type":"url_verification","challenge":"abc123"}`, time.Now(), nil)
 	assertStatus(t, rr, http.StatusOK)
 	assertJSON(t, rr.Body.Bytes(), `{"challenge":"abc123"}`)
@@ -190,7 +189,7 @@ func TestSlackEventsAnswerURLVerification(t *testing.T) {
 
 func TestSlackEventsGiveLiveCardsOnlyToOrgWideDocs(t *testing.T) {
 	u := newFakeUnfurler(false)
-	e := slackEnv(t, server.DeploymentOrg, u)
+	e := slackEnv(t, u)
 	ctx := context.Background()
 	doc, v1, _ := orgDoc(t, e)
 	_, otherV1, _ := orgDoc(t, e)
@@ -284,18 +283,17 @@ func TestSlackEventsGiveLiveCardsOnlyToOrgWideDocs(t *testing.T) {
 
 func TestSlackEventsUseNeutralCardsWhenOutsidersMightSee(t *testing.T) {
 	cases := []struct {
-		name, deployment, channel, source string
-		external, sharedEvent, wantInfo   bool
+		name, channel, source           string
+		external, sharedEvent, wantInfo bool
 	}{
-		{name: "shared with another org", deployment: server.DeploymentOrg, channel: "C1", source: "conversations_history", external: true, wantInfo: true},
-		{name: "direct message with another org", deployment: server.DeploymentOrg, channel: "D1", source: "conversations_history", sharedEvent: true},
-		{name: "preview while typing", deployment: server.DeploymentOrg, channel: "COMPOSER", source: "composer"},
-		{name: "public deployment", deployment: server.DeploymentPublic, channel: "C1", source: "conversations_history"},
+		{name: "shared with another org", channel: "C1", source: "conversations_history", external: true, wantInfo: true},
+		{name: "direct message with another org", channel: "D1", source: "conversations_history", sharedEvent: true},
+		{name: "preview while typing", channel: "COMPOSER", source: "composer"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			u := newFakeUnfurler(tc.external)
-			e := slackEnv(t, tc.deployment, u)
+			e := slackEnv(t, u)
 			doc, _, _ := orgDoc(t, e)
 			link := "https://docs.example/app/d/" + doc.ID
 			body := linkEvent(tc.channel, tc.source, link)
@@ -320,7 +318,7 @@ func TestSlackEventsUseNeutralCardsWhenOutsidersMightSee(t *testing.T) {
 // whether another org is in it.
 func TestSlackEventsGiveLiveCardsInDirectMessagesInsideTheOrg(t *testing.T) {
 	u := newFakeUnfurler(true)
-	e := slackEnv(t, server.DeploymentOrg, u)
+	e := slackEnv(t, u)
 	doc, _, _ := orgDoc(t, e)
 	link := "https://docs.example/app/d/" + doc.ID
 	assertStatus(t, postSlack(t, e.h, linkEvent("D1", "conversations_history", link), time.Now(), nil), http.StatusOK)
@@ -336,7 +334,7 @@ func TestSlackEventsGiveLiveCardsInDirectMessagesInsideTheOrg(t *testing.T) {
 
 func TestSlackEventsSkipRetriesAndOwnMessages(t *testing.T) {
 	u := newFakeUnfurler(false)
-	e := slackEnv(t, server.DeploymentOrg, u)
+	e := slackEnv(t, u)
 	doc, _, _ := orgDoc(t, e)
 	link := "https://docs.example/app/d/" + doc.ID
 
@@ -357,7 +355,7 @@ func TestSlackEventsRouteOnlyExistsWhenConfigured(t *testing.T) {
 // The web page served without sign-in must never carry doc content: cards
 // only travel through Slack's API.
 func TestDocPageDoesNotExposeOrgWideTitle(t *testing.T) {
-	e := slackEnv(t, server.DeploymentOrg, newFakeUnfurler(false))
+	e := slackEnv(t, newFakeUnfurler(false))
 	doc, _, _ := orgDoc(t, e)
 	for _, path := range []string{"/app/d/" + doc.ID, "/documents/" + doc.ID} {
 		rr := do(t, e.h, http.MethodGet, path, "", nil)

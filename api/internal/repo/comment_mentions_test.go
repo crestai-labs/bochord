@@ -128,7 +128,7 @@ func TestValidateCommentMentionsRejectsMalformedRanges(t *testing.T) {
 		{name: "punctuation run before text", body: "@Alice…!evil", mentions: []CommentMention{valid}},
 		{name: "punctuation run before symbol", body: "@Alice…”$", mentions: []CommentMention{valid}},
 		{name: "anyone principal", body: "@Alice", mentions: []CommentMention{{Principal: auth.Principal{Type: auth.PrincipalAnyone, ID: "any"}, LengthUTF16: 6}}},
-		{name: "anonymous principal", body: "@Alice", mentions: []CommentMention{{Principal: auth.Principal{Type: auth.PrincipalAnonymous, ID: "anon"}, LengthUTF16: 6}}},
+		{name: "unknown principal type", body: "@Alice", mentions: []CommentMention{{Principal: auth.Principal{Type: "anonymous", ID: "anon"}, LengthUTF16: 6}}},
 		{name: "missing principal id", body: "@Alice", mentions: []CommentMention{{Principal: auth.Principal{Type: auth.PrincipalUser, Name: "Alice"}, LengthUTF16: 6}}},
 		{name: "wrong canonical label", body: "@Mallory", mentions: []CommentMention{{Principal: user, LengthUTF16: 8}}},
 	}

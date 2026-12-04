@@ -12,13 +12,9 @@ const (
 	PrincipalServiceAccount PrincipalType = "service_account"
 	PrincipalGoogleGroup    PrincipalType = "google_group"
 	// PrincipalAnyone represents "everyone who can authenticate to this
-	// server". On an org deployment the login gate scopes that set to the
-	// org's members. It is stored as a grant with an empty principal id.
+	// server". The login gate scopes that set to the org's members. It is
+	// stored as a grant with an empty principal id.
 	PrincipalAnyone PrincipalType = "anyone"
-	// PrincipalAnonymous represents an unauthenticated caller. A public
-	// deployment gives it to a caller without credentials on the routes that
-	// read a document, where only "anyone" grants apply to it.
-	PrincipalAnonymous PrincipalType = "anonymous"
 )
 
 type Principal struct {

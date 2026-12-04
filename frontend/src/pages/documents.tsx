@@ -27,7 +27,6 @@ import {
   UploadBackupMenuItem,
 } from "@/components/browse/upload-backup";
 import { DocumentSearchInput } from "@/components/browse/document-search-input";
-import { FeaturedItems } from "@/components/browse/featured-items";
 import { sortEntries } from "@/components/browse/sort-entries";
 import {
   folderSearchText,
@@ -257,7 +256,6 @@ export function DocumentsPage() {
         </div>
       </div>
 
-      {!searching && <FeaturedItems />}
 
       {foldersFailed ? (
         <LoadErrorLine boxed query={rootFolders}>

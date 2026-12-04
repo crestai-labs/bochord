@@ -19,7 +19,6 @@ import { ProfilePage } from "@/pages/profile";
 import { StartPage } from "@/pages/start";
 import { NotFoundPage } from "@/pages/not-found";
 import { retryQuery, toastQueryError } from "@/lib/query-retry";
-import { migrateLegacyStorage } from "@/lib/legacy-storage";
 import { finishLegacySignOut } from "@/lib/auth-state";
 
 // A failed refresh of shown data (other than auth, handled by route guards)
@@ -82,8 +81,6 @@ function LegacyDocRedirect() {
   const { id = "" } = useParams();
   return <Navigate to={`/app/d/${id}`} replace />;
 }
-
-migrateLegacyStorage();
 
 void finishLegacySignOut().then(() =>
   createRoot(document.getElementById("root")!).render(

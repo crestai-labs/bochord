@@ -460,7 +460,7 @@ func TestOAuthStartAllowsOnlyRootRelativeWebRedirect(t *testing.T) {
 }
 
 func TestOAuthStartAddsGoogleHostedDomainForSingleDomainOrg(t *testing.T) {
-	h := newOIDCTestServer(t, auth.GoogleIssuer, server.DeploymentOrg, []string{"acme.com"})
+	h := newOIDCTestServer(t, auth.GoogleIssuer, []string{"acme.com"})
 	rr := do(t, h, http.MethodGet, "/v1/auth/google/start?mode=web&redirect=/documents/doc_1", "", nil)
 
 	assertStatus(t, rr, http.StatusFound)
@@ -470,7 +470,7 @@ func TestOAuthStartAddsGoogleHostedDomainForSingleDomainOrg(t *testing.T) {
 }
 
 func TestOAuthStartOmitsHostedDomainForNonGoogleIssuer(t *testing.T) {
-	h := newOIDCTestServer(t, "https://sso.example", server.DeploymentOrg, []string{"acme.com"})
+	h := newOIDCTestServer(t, "https://sso.example", []string{"acme.com"})
 	rr := do(t, h, http.MethodGet, "/v1/auth/oidc/start?mode=web&redirect=/documents/doc_1", "", nil)
 
 	assertStatus(t, rr, http.StatusFound)

@@ -394,29 +394,22 @@ export function ShareSheet({
   }));
 
   const everyoneLabel = config.data?.everyone_label || "Everyone on this server";
-  const isPublic = config.data?.deployment === "public";
   const resourceLabel = isFolder ? "folder" : "document";
-  // No user matches the field. On a public server the search finds only
-  // contacts, so a share can still work. On an org server it finds every user,
-  // so the share would fail.
-  const noUserMatch =
+  // No user matches the field. The search finds every user, so the share
+  // would fail.
+  const noAccount =
     shareMode === "people" &&
     debouncedAddress.length >= 2 &&
     !debouncedAddress.includes(BOT_DOMAIN_SUFFIX) &&
     userSearch.isSuccess &&
     !userSearch.isFetching &&
     userSuggestions.length === 0;
-  const noAccount = noUserMatch && !isPublic;
   const hint =
     shareMode === "groups"
       ? "Select a server-verified organization group before sharing."
-      : noUserMatch
-        ? isPublic
-          ? "None of your contacts match. You can share with anyone who signed in once."
-          : "No slashdocs user matches. They need to sign in once before you can share with them."
-        : isPublic
-          ? "Enter a full email, or add a bot by its address. People you share with appear as you type."
-          : "Search existing slashdocs users by email, or add a bot by its address.";
+      : noAccount
+        ? "No slashdocs user matches. They need to sign in once before you can share with them."
+        : "Search existing slashdocs users by email, or add a bot by its address.";
   const changeMode = (mode: ShareMode) => {
     setShareMode(mode);
     setPicked(null);
@@ -559,7 +552,7 @@ export function ShareSheet({
                         {errorMessage(m.error, "Couldn't share.")}
                       </p>
                       {/* With no account to share with, the link is the next step. */}
-                      {noUserMatch ? (
+                      {noAccount ? (
                         <Button
                           type="button"
                           variant="outline"

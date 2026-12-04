@@ -191,7 +191,6 @@ async function installFakeWorkspace(page: Page, state: WorkspaceState) {
     }
     if (path === "/v1/config") {
       return json(route, {
-        deployment: "org",
         org_name: "Acme",
         everyone_label: "Anyone in Acme",
         google_groups_enabled: true,

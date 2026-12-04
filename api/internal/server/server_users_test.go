@@ -8,13 +8,10 @@ import (
 	"testing"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/server"
 )
 
-// The fixture owner shares a document with the editor, commenter, and viewer.
-func TestSearchUsersFindsOnlyContactsOnPublicServer(t *testing.T) {
-	public := newTestEnv(t)
-	org := newConfiguredTestEnv(t, server.Config{Environment: "test", Deployment: server.DeploymentOrg})
+func TestSearchUsersFindsEveryoneInTheOrg(t *testing.T) {
+	org := newTestEnv(t)
 	everyone := []string{"Anurag", "Attacker", "Commenter", "Editor", "Owner", "Stranger", "Viewer"}
 
 	for _, tc := range []struct {
@@ -24,11 +21,8 @@ func TestSearchUsersFindsOnlyContactsOnPublicServer(t *testing.T) {
 		query  string
 		want   []string
 	}{
-		{"sharer finds the people they share with", public, fixtureOwner, "example", []string{"Commenter", "Editor", "Owner", "Viewer"}},
-		{"recipient finds the sharer", public, fixtureViewer, "example", []string{"Owner", "Viewer"}},
-		{"stranger finds only self", public, fixtureStranger, "example", []string{"Stranger"}},
-		{"full email finds anyone", public, fixtureViewer, "stranger@example.com", []string{"Stranger"}},
-		{"org server finds everyone", org, fixtureStranger, "example", everyone},
+		{"full email finds the user", org, fixtureViewer, "stranger@example.com", []string{"Stranger"}},
+		{"a partial query finds everyone", org, fixtureStranger, "example", everyone},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rr := do(t, tc.env.h, http.MethodGet, "/v1/users?q="+url.QueryEscape(tc.query), "", map[string]string{

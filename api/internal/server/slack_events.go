@@ -26,7 +26,7 @@ import (
 	"github.com/razorpay/slashdocs/api/internal/repo"
 )
 
-// Slack link previews. A link gets the live card only on an org deployment,
+// Slack link previews. A link gets the live card only
 // for a doc the whole org can open, in a conversation without outsiders.
 // Anything else, including errors, gets the neutral card.
 
@@ -185,11 +185,7 @@ func slackErrorCode(err error) string {
 // shows wrong facts.
 func (h handlers) docUnfurl(ctx context.Context, docID, versionID string, isExternal func() bool) map[string]any {
 	neutral := notifications.NeutralUnfurl()
-	// Rule 1: on a public deployment "anyone" means anyone with a Google account.
-	if h.deps.deployment != DeploymentOrg {
-		return neutral
-	}
-	// Rule 2: the whole org can open it; folder grants count, and a missing doc is RoleNone.
+	// Rule 1: the whole org can open it; folder grants count, and a missing doc is RoleNone.
 	role, err := h.deps.repository.RoleForDocument(ctx, auth.Principal{Type: auth.PrincipalAnyone}, docID)
 	if err != nil || !atLeast(role, repo.RoleViewer) {
 		return neutral

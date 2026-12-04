@@ -331,7 +331,7 @@ func TestServiceAccountWithoutGrantCannotReadDocument(t *testing.T) {
 // A server-wide default applies the "anyone" grant at create and reports it
 // back with the persisted grant id.
 func TestCreateDocumentAppliesServerDefaultPermission(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", Deployment: "org", OrgName: "Acme", DefaultDocPermission: repo.RoleViewer})
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", OrgName: "Acme", DefaultDocPermission: repo.RoleViewer})
 	rr := createDocumentWithFields(t, e, map[string]string{})
 	assertStatus(t, rr, http.StatusCreated)
 	docID, grant := decodeDefaultGrant(t, rr.Body.Bytes())
@@ -364,7 +364,7 @@ func TestCreateDocumentRequestOverridesServerDefault(t *testing.T) {
 		t.Fatalf("editor override on a private server got %+v, want editor grant", grant)
 	}
 
-	sharing := newConfiguredTestEnv(t, server.Config{Environment: "test", Deployment: "org", OrgName: "Acme", DefaultDocPermission: repo.RoleViewer})
+	sharing := newConfiguredTestEnv(t, server.Config{Environment: "test", OrgName: "Acme", DefaultDocPermission: repo.RoleViewer})
 	rr = createDocumentWithFields(t, sharing, map[string]string{"default_permission": "private"})
 	assertStatus(t, rr, http.StatusCreated)
 	docID, grant := decodeDefaultGrant(t, rr.Body.Bytes())
@@ -380,17 +380,6 @@ func TestCreateDocumentRequestOverridesServerDefault(t *testing.T) {
 	assertStatus(t, access, http.StatusOK)
 	if strings.Contains(access.Body.String(), `"anyone"`) {
 		t.Fatalf("private override still created an anyone grant: %s", access.Body.String())
-	}
-}
-
-// Only the server-wide env is org-gated; an explicit request override is
-// honored even on a public deployment.
-func TestCreateDocumentOverrideHonoredOnPublicDeployment(t *testing.T) {
-	e := newConfiguredTestEnv(t, server.Config{Environment: "test", Deployment: "public"})
-	rr := createDocumentWithFields(t, e, map[string]string{"default_permission": "viewer"})
-	assertStatus(t, rr, http.StatusCreated)
-	if _, grant := decodeDefaultGrant(t, rr.Body.Bytes()); grant == nil || grant.Role != "viewer" {
-		t.Fatalf("viewer override on a public server got %+v, want viewer grant", grant)
 	}
 }
 
@@ -417,10 +406,10 @@ func (failingGrantRepo) CreateGrant(context.Context, string, string, auth.Princi
 // returning a document that is silently less shared than promised.
 func TestCreateDocumentGrantFailureErrors(t *testing.T) {
 	e := newConfiguredTestEnv(t,
-		server.Config{Environment: "test", Deployment: "org", DefaultDocPermission: repo.RoleViewer},
+		server.Config{Environment: "test", DefaultDocPermission: repo.RoleViewer},
 	)
 	e.h = server.New(
-		server.Config{Environment: "test", Deployment: "org", DefaultDocPermission: repo.RoleViewer},
+		server.Config{Environment: "test", DefaultDocPermission: repo.RoleViewer},
 		server.WithRepository(failingGrantRepo{e.store}),
 		server.WithAuthenticator(testPrincipalAuth{}),
 	).Handler()

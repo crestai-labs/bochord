@@ -11,20 +11,18 @@ import (
 
 func TestGoogleHostedDomain(t *testing.T) {
 	tests := []struct {
-		name       string
-		deployment string
-		domains    []string
-		want       string
+		name    string
+		domains []string
+		want    string
 	}{
-		{"org with one domain", DeploymentOrg, []string{"acme.com"}, "acme.com"},
-		{"org with multiple domains", DeploymentOrg, []string{"acme.com", "acme-labs.io"}, ""},
-		{"org with no domains", DeploymentOrg, nil, ""},
-		{"public with one domain", DeploymentPublic, []string{"acme.com"}, ""},
+		{"org with one domain", []string{"acme.com"}, "acme.com"},
+		{"org with multiple domains", []string{"acme.com", "acme-labs.io"}, ""},
+		{"org with no domains", nil, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := googleHostedDomain(tt.deployment, tt.domains); got != tt.want {
-				t.Fatalf("googleHostedDomain(%q, %v) = %q, want %q", tt.deployment, tt.domains, got, tt.want)
+			if got := googleHostedDomain(tt.domains); got != tt.want {
+				t.Fatalf("googleHostedDomain(%v) = %q, want %q", tt.domains, got, tt.want)
 			}
 		})
 	}

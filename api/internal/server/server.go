@@ -40,15 +40,14 @@ type Config struct {
 	PreviousOIDCIssuers []string
 	OIDCProviderName    string
 	SessionSecret       string
+	// AllowedOAuthDomains gates sign-in to the email domains of the org.
 	AllowedOAuthDomains []string
-	// Deployment is "public" or "org". OrgName labels the org in UI copy.
-	Deployment string
-	OrgName    string
+	// OrgName labels the org in UI copy.
+	OrgName string
 	// DefaultDocPermission is the role granted to the "anyone" principal on
 	// newly created documents when the request does not override it via the
 	// default_permission form field. repo.RoleNone means private: no grant.
 	DefaultDocPermission      repo.Role
-	Featured                  []FeaturedSection
 	GitHubClientID            string
 	GitHubClientSecret        string
 	GoogleGroupsEnabled       bool
@@ -87,10 +86,8 @@ type dependencies struct {
 	renderOrigin         string
 	renderAllowedHosts   []string
 	allowedOAuthDomains  []string
-	deployment           string
 	orgName              string
 	defaultDocPermission repo.Role
-	featured             []FeaturedSection
 	readinessChecks      []readinessCheck
 	documentKVEvents     kvevents.Subscriber
 	// streams ends when the server stops, and the event streams of
@@ -205,10 +202,8 @@ func New(cfg Config, opts ...Option) *Server {
 		renderOrigin:         cfg.RenderOrigin,
 		renderAllowedHosts:   cfg.RenderAllowedHosts,
 		allowedOAuthDomains:  cfg.AllowedOAuthDomains,
-		deployment:           cfg.Deployment,
 		orgName:              cfg.OrgName,
 		defaultDocPermission: cfg.DefaultDocPermission,
-		featured:             cfg.Featured,
 		githubHTTPClient:     http.DefaultClient,
 		githubAccessChecks:   new(singleflight.Group),
 		googleGroupsEnabled:  cfg.GoogleGroupsEnabled,
@@ -306,7 +301,6 @@ func (s *Server) CloseStreams() { s.closeStreams() }
 func (s *Server) routes(deps dependencies) {
 	h := handlers{deps: deps}
 	s.engine.GET("/.well-known/slashdocs.json", h.discovery)
-	s.engine.GET("/.well-known/aidocs.json", h.discovery) // pre-rename path
 	s.engine.GET("/commit.txt", h.commitTXT)
 	s.engine.GET("/install.sh", h.installScript)
 	s.engine.GET("/cli/:os/:arch", h.downloadCLI)
@@ -335,9 +329,8 @@ func (s *Server) routes(deps dependencies) {
 		v1.POST("/slack/events", verifySlackSignature(deps.slackSigningSecret, time.Now), h.slackEvents)
 	}
 
-	// These routes read a document. A public deployment also serves them to
-	// anonymous readers of a document that is shared with anyone.
-	readerAuth := requireAuth(deps.readerAuthenticator(), deps.appOrigin, deps.googleGroupResolver)
+	// These routes read a document.
+	readerAuth := requireAuth(deps.authenticator, deps.appOrigin, deps.googleGroupResolver)
 	reader := v1.Group("", readerAuth)
 	reader.GET("/documents/:id", h.getDocument)
 	reader.GET("/documents/:id/versions", h.listVersions)
@@ -453,8 +446,6 @@ func (s *Server) routes(deps dependencies) {
 	authed.GET("/pins", h.listPins)
 	authed.PUT("/pins/:resource_type/:resource_id", h.putPin)
 	authed.DELETE("/pins/:resource_type/:resource_id", h.deletePin)
-	authed.GET("/featured", h.listFeatured)
-	authed.DELETE("/featured/:id", h.hideFeatured)
 	authed.GET("/integrations/github", h.githubStatus)
 	authed.GET("/integrations/github/start", h.githubOAuthStart)
 	authed.GET("/integrations/github/callback", h.githubOAuthCallback)
@@ -491,36 +482,11 @@ func (h handlers) needDocRole(c *gin.Context, docID string, need repo.Role) bool
 // denyDocRole answers a caller whose role on a document is less than need.
 func denyDocRole(c *gin.Context, need repo.Role) {
 	switch p := current(c); {
-	case p.Type == auth.PrincipalAnonymous:
-		// After sign-in, the reader can have a role that anyone does not have.
-		unauthorized(c)
 	case groupMembershipUnavailable(p):
 		groupMembershipUnavailableResponse(c)
 	default:
 		forbidden(c, string(need)+" role required")
 	}
-}
-
-// readerAuthenticator authenticates the routes that read a document. On a
-// public deployment, a caller without credentials reads as anonymous.
-func (d dependencies) readerAuthenticator() auth.Authenticator {
-	if d.deployment == DeploymentOrg {
-		return d.authenticator
-	}
-	return anonymousReader{d.authenticator}
-}
-
-// anonymousReader gives the anonymous principal to a caller without
-// credentials. An invalid bearer token still fails, so that a CLI or an
-// agent does not mistake an expired token for a smaller audience.
-type anonymousReader struct{ auth.Authenticator }
-
-func (a anonymousReader) Authenticate(r *http.Request) (*auth.Principal, error) {
-	p, err := a.Authenticator.Authenticate(r)
-	if errors.Is(err, auth.ErrUnauthorized) && auth.BearerFromHeader(r.Header.Get("Authorization")) == "" {
-		return &auth.Principal{Type: auth.PrincipalAnonymous}, nil
-	}
-	return p, err
 }
 
 // unauthorized asks the caller to sign in. A browser that opens the URL goes

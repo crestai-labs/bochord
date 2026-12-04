@@ -12,13 +12,11 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/razorpay/slashdocs/api/internal/server"
 )
 
 func TestLoadGoogleGroupsConfigDisabledByDefault(t *testing.T) {
 	t.Setenv("SLASHDOCS_GOOGLE_GROUPS_ENABLED", "")
-	cfg, err := loadGoogleGroupsConfig(context.Background(), server.DeploymentPublic)
+	cfg, err := loadGoogleGroupsConfig(context.Background())
 	if err != nil || cfg.enabled || cfg.directory != nil {
 		t.Fatalf("cfg=%+v err=%v", cfg, err)
 	}
@@ -26,14 +24,11 @@ func TestLoadGoogleGroupsConfigDisabledByDefault(t *testing.T) {
 
 func TestLoadGoogleGroupsConfigRejectsMalformedOrIncompleteConfiguration(t *testing.T) {
 	t.Setenv("SLASHDOCS_GOOGLE_GROUPS_ENABLED", "yes")
-	if _, err := loadGoogleGroupsConfig(context.Background(), server.DeploymentOrg); err == nil {
+	if _, err := loadGoogleGroupsConfig(context.Background()); err == nil {
 		t.Fatal("malformed enabled value accepted")
 	}
 	t.Setenv("SLASHDOCS_GOOGLE_GROUPS_ENABLED", "true")
-	if _, err := loadGoogleGroupsConfig(context.Background(), server.DeploymentPublic); err == nil {
-		t.Fatal("public deployment accepted")
-	}
-	if _, err := loadGoogleGroupsConfig(context.Background(), server.DeploymentOrg); err == nil {
+	if _, err := loadGoogleGroupsConfig(context.Background()); err == nil {
 		t.Fatal("incomplete org configuration accepted")
 	}
 }
@@ -46,7 +41,7 @@ func TestLoadGoogleGroupsConfigBuildsDelegatedDirectoryWithoutLiveCall(t *testin
 	t.Setenv("GOOGLE_GROUPS_CREDENTIALS_FILE", credentials)
 	t.Setenv("GOOGLE_GROUPS_MEMBERSHIP_TTL", "45s")
 	t.Setenv("GOOGLE_GROUPS_REQUEST_TIMEOUT", "2s")
-	cfg, err := loadGoogleGroupsConfig(context.Background(), server.DeploymentOrg)
+	cfg, err := loadGoogleGroupsConfig(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +50,7 @@ func TestLoadGoogleGroupsConfigBuildsDelegatedDirectoryWithoutLiveCall(t *testin
 	}
 
 	t.Setenv("GOOGLE_GROUPS_MEMBERSHIP_TTL", "not-a-duration")
-	_, err = loadGoogleGroupsConfig(context.Background(), server.DeploymentOrg)
+	_, err = loadGoogleGroupsConfig(context.Background())
 	if err == nil || strings.Contains(err.Error(), credentials) {
 		t.Fatalf("duration error=%v", err)
 	}

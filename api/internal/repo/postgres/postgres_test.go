@@ -283,7 +283,7 @@ func TestPostgresSearchDocumentsViaFolderGrant(t *testing.T) {
 	}
 
 	// Before granting folder access, viewer cannot find the doc
-	results, _, err := store.SearchDocuments(ctx, viewer, repo.DocumentSearch{Terms: []string{"searchableinfolder"}}, false, repo.Page{Limit: 25})
+	results, _, err := store.SearchDocuments(ctx, viewer, repo.DocumentSearch{Terms: []string{"searchableinfolder"}}, repo.Page{Limit: 25})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestPostgresSearchDocumentsViaFolderGrant(t *testing.T) {
 		UpdatedSince:  time.Now().Add(-time.Hour),
 		UpdatedBefore: time.Now().Add(time.Hour),
 		IncludeLabels: true,
-	}, false, repo.Page{Limit: 25})
+	}, repo.Page{Limit: 25})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +326,7 @@ func TestPostgresSearchDocumentsViaFolderGrant(t *testing.T) {
 		t.Fatalf("combined search results = %+v, want one result with labels", results)
 	}
 
-	results, _, err = store.SearchDocuments(ctx, viewer, repo.DocumentSearch{Labels: []string{"payments", "missing"}}, false, repo.Page{Limit: 25})
+	results, _, err = store.SearchDocuments(ctx, viewer, repo.DocumentSearch{Labels: []string{"payments", "missing"}}, repo.Page{Limit: 25})
 	if err != nil {
 		t.Fatal(err)
 	}

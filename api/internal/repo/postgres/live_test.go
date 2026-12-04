@@ -419,7 +419,7 @@ func TestSearchTextOfAVersionIsWrittenWhenItIsSealed(t *testing.T) {
 	}
 	found := func(term string) bool {
 		t.Helper()
-		docs, _, err := store.SearchDocuments(ctx, liveOwner, repo.DocumentSearch{Terms: []string{term}}, false, repo.Page{Limit: 10})
+		docs, _, err := store.SearchDocuments(ctx, liveOwner, repo.DocumentSearch{Terms: []string{term}}, repo.Page{Limit: 10})
 		if err != nil {
 			t.Fatal(err)
 		}
