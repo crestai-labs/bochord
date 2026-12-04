@@ -21,6 +21,16 @@ var ErrUnsafeRenderOrigin = errors.New("app and render origins are not isolated 
 // calls). Startup code may downgrade this error to a loud warning when
 // SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN=true opts into the risk (dev/demo only).
 func ValidateRenderOrigin(appOrigin, renderOrigin string) error {
+	if strings.Contains(renderOrigin, "*") {
+		if err := CheckRenderOriginIsolation(renderOrigin); err != nil {
+			return err
+		}
+		if appHostMatchesRenderOrigin(appOrigin, renderOrigin) {
+			return fmt.Errorf("SLASHDOCS_RENDER_ORIGIN (%q) covers the hostname of SLASHDOCS_APP_ORIGIN (%q): serve the app from a hostname outside the wildcard", renderOrigin, appOrigin)
+		}
+		// The rest checks one hostname that the wildcard covers.
+		renderOrigin = ExpandRenderOrigin(renderOrigin, "d-example")
+	}
 	appCanonical, appOK := canonicalHTTPOrigin(appOrigin)
 	if !appOK {
 		return fmt.Errorf("SLASHDOCS_APP_ORIGIN (%q) is not a valid HTTP origin", appOrigin)

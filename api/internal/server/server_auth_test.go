@@ -90,6 +90,27 @@ func TestMeWithMissingServiceAccountReturnsInternalError(t *testing.T) {
 	}`)
 }
 
+// Over HTTPS the session cookie has the __Host- prefix, and logout also drops
+// the cookie with the old name.
+func TestLogoutOverHTTPSDeletesHostPrefixedSessionCookie(t *testing.T) {
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
+	rr := do(t, e.h, http.MethodPost, "/v1/auth/logout", "", map[string]string{
+		"Cookie": "__Host-slashdocs_session=test-session",
+		"Origin": "https://slashdocs.example.com",
+	})
+	assertStatus(t, rr, http.StatusNoContent)
+	deleted := map[string]bool{}
+	for _, c := range rr.Result().Cookies() {
+		if c.Value != "" || c.MaxAge >= 0 || c.Path != "/" || !c.Secure || !c.HttpOnly || c.Domain != "" {
+			t.Fatalf("cookie %q is not a host-only deletion: %+v", c.Name, c)
+		}
+		deleted[c.Name] = true
+	}
+	if !deleted["__Host-slashdocs_session"] || !deleted["slashdocs_session"] || len(deleted) != 2 {
+		t.Fatalf("logout deleted %v, want the __Host- cookie and the old one", deleted)
+	}
+}
+
 func TestCookieAuthRejectsRenderOriginUnsafeRequest(t *testing.T) {
 	e := newConfiguredTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://slashdocs.example.com"})
 	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants", `{
@@ -97,7 +118,7 @@ func TestCookieAuthRejectsRenderOriginUnsafeRequest(t *testing.T) {
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "slashdocs_session=test-session",
+		"Cookie":           "__Host-slashdocs_session=test-session",
 		"Origin":           "https://slashdocs-render.example.com",
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
@@ -115,7 +136,7 @@ func TestCookieAuthAllowsAppOriginUnsafeRequest(t *testing.T) {
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "slashdocs_session=test-session",
+		"Cookie":           "__Host-slashdocs_session=test-session",
 		"Origin":           "https://slashdocs.example.com",
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})
@@ -130,7 +151,7 @@ func TestCookieAuthAllowsAppRefererUnsafeRequest(t *testing.T) {
 	  "role": "viewer"
 	}`, map[string]string{
 		"Content-Type":     "application/json",
-		"Cookie":           "slashdocs_session=test-session",
+		"Cookie":           "__Host-slashdocs_session=test-session",
 		"Referer":          "https://slashdocs.example.com/app/d/" + e.doc.ID,
 		"X-Test-Principal": principalHeader(fixtureOwner),
 	})

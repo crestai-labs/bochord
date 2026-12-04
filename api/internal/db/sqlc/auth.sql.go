@@ -22,6 +22,35 @@ func (q *Queries) GetGoogleSubByEmail(ctx context.Context, email string) (pgtype
 	return google_sub, err
 }
 
+const getSessionUser = `-- name: GetSessionUser :one
+SELECT id, email, name, picture_url, disabled_at, sessions_valid_after FROM users WHERE id = $1
+`
+
+type GetSessionUserRow struct {
+	ID                 string
+	Email              string
+	Name               string
+	PictureUrl         string
+	DisabledAt         pgtype.Timestamptz
+	SessionsValidAfter pgtype.Timestamptz
+}
+
+// Authentication only. GetUserByID also resolves disabled users, whose names
+// still show on their comments and documents.
+func (q *Queries) GetSessionUser(ctx context.Context, id string) (GetSessionUserRow, error) {
+	row := q.db.QueryRow(ctx, getSessionUser, id)
+	var i GetSessionUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PictureUrl,
+		&i.DisabledAt,
+		&i.SessionsValidAfter,
+	)
+	return i, err
+}
+
 const getSignedInUserByEmail = `-- name: GetSignedInUserByEmail :one
 SELECT id,email,name,picture_url FROM users WHERE email=$1 AND google_sub IS NOT NULL
 `
@@ -46,7 +75,7 @@ func (q *Queries) GetSignedInUserByEmail(ctx context.Context, email string) (Get
 }
 
 const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
-SELECT id,email,name,picture_url FROM users WHERE google_sub=$1
+SELECT id,email,name,picture_url,(disabled_at IS NOT NULL)::bool AS disabled FROM users WHERE google_sub=$1
 `
 
 type GetUserByGoogleSubRow struct {
@@ -54,6 +83,7 @@ type GetUserByGoogleSubRow struct {
 	Email      string
 	Name       string
 	PictureUrl string
+	Disabled   bool
 }
 
 func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub pgtype.Text) (GetUserByGoogleSubRow, error) {
@@ -64,6 +94,7 @@ func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub pgtype.Text)
 		&i.Email,
 		&i.Name,
 		&i.PictureUrl,
+		&i.Disabled,
 	)
 	return i, err
 }
@@ -137,7 +168,7 @@ func (q *Queries) RelinkUserIdentity(ctx context.Context, arg RelinkUserIdentity
 const resolveCLIToken = `-- name: ResolveCLIToken :one
 SELECT 'user'::text AS principal_type, u.id, u.email, u.name, u.picture_url
 FROM cli_credentials c JOIN users u ON u.id=c.user_id
-WHERE c.token_hash=$1 AND c.revoked_at IS NULL
+WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND u.disabled_at IS NULL
 `
 
 type ResolveCLITokenRow struct {
@@ -164,7 +195,8 @@ func (q *Queries) ResolveCLIToken(ctx context.Context, tokenHash string) (Resolv
 const resolveServiceAccountToken = `-- name: ResolveServiceAccountToken :one
 SELECT 'service_account'::text AS principal_type, sa.id, ''::text AS email, sa.name, ''::text AS picture_url -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 FROM service_account_keys k JOIN service_accounts sa ON sa.id=k.service_account_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-WHERE k.token_hash=$1 AND k.revoked_at IS NULL AND sa.disabled_at IS NULL
+JOIN users owner ON owner.id=sa.owner_user_id
+WHERE k.token_hash=$1 AND k.revoked_at IS NULL AND sa.disabled_at IS NULL AND owner.disabled_at IS NULL
 `
 
 type ResolveServiceAccountTokenRow struct {

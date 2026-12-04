@@ -25,8 +25,20 @@ Use **separate app and render origins**:
 
 ```text
 SLASHDOCS_APP_ORIGIN=https://slashdocs.example.com
-SLASHDOCS_RENDER_ORIGIN=https://render.slashdocs.example.com
+SLASHDOCS_RENDER_ORIGIN=https://*.render.slashdocs.example.com
 ```
+
+The `*` gives each document a hostname of its own: the document `doc_abc`
+renders on `https://d-abc.render.slashdocs.example.com`, and on no other
+hostname. The browser's same-origin policy then keeps documents apart. A
+document cannot read another document that its reader can open, and documents
+share no `localStorage`. This needs a wildcard DNS record and a wildcard TLS
+certificate for `*.render.slashdocs.example.com`. The `*` must be the whole
+first label, and the app hostname must be outside the wildcard.
+
+A render origin with no `*` is one origin for all documents. The server
+starts with a warning: any document can then read every other document that
+its reader has access to. Use it only where all authors trust each other.
 
 The render origin serves uploaded HTML inside a sandboxed iframe. Putting
 it on a different hostname isolates untrusted user-supplied HTML from your
@@ -36,9 +48,24 @@ hostnames match; local or throwaway setups can override this with
 `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN=true`, accepting that uploaded documents
 can then script against the app origin.
 
+By default a document can load resources from, and connect to, any host. To
+keep documents from sending their contents elsewhere, set
+`SLASHDOCS_RENDER_ALLOWED_HOSTS` to a comma-separated list of hostnames (for
+example `fonts.googleapis.com,fonts.gstatic.com,cdn.jsdelivr.net`). Documents
+can then still use inline scripts and styles and `data:`/`blob:` URLs, but
+scripts, styles, fonts, images, media, frames, workers and `fetch`/WebSocket
+connections are limited to those hosts and the render origin, and forms cannot
+be submitted anywhere. Links still open normally.
+
 Direct visits to frontend pages on the render hostname redirect to the app
 hostname. Tokenized `/v/...` and `/print/...` document routes continue to run
 on the render hostname.
+
+The app's own pages refuse to be framed (`X-Frame-Options: DENY`,
+`frame-ancestors 'none'`) and set `Cross-Origin-Opener-Policy: same-origin`,
+so a document cannot reach into the app through a frame or a window. Over
+HTTPS the session cookie is `__Host-slashdocs_session`: a page on another
+subdomain cannot plant it.
 
 ## Configure sign-in
 
@@ -581,7 +608,8 @@ Terminate TLS at nginx, Caddy, or any reverse proxy of your choice.
 | `DATABASE_URL`            | Postgres connection string. Auto-runs migrations at startup unless disabled.                                                                                         |
 | `BLOB_BUCKET`             | S3-compatible bucket name for stored HTML versions.                                                                                                                  |
 | `SLASHDOCS_APP_ORIGIN`    | Public URL where the web UI is served. Also injected into the served `index.html` so the frontend can render correct copy-paste commands (CLI, curl, agent prompts). |
-| `SLASHDOCS_RENDER_ORIGIN` | Public URL where uploaded HTML is sandbox-rendered. Must use a different hostname from `SLASHDOCS_APP_ORIGIN` (see `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`).          |
+| `SLASHDOCS_RENDER_ORIGIN` | Public URL where uploaded HTML is sandbox-rendered. Use a wildcard (`https://*.render.example.com`) so each document gets its own hostname. Must be outside the hostname of `SLASHDOCS_APP_ORIGIN` (see `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN`). |
+| `SLASHDOCS_RENDER_ALLOWED_HOSTS` | Optional. Comma-separated hostnames documents may load from and connect to; unset allows any host. See the render origin notes under Requirements. |
 | `SESSION_SECRET`          | Session signing key. At least 32 random bytes.                                                                                                                       |
 
 ### Sign-in (exactly one provider)
@@ -845,6 +873,40 @@ document needs images, embed them as data URLs:
 <img src="data:image/png;base64,..." alt="diagram" />
 ```
 
+## Disabling users and revoking sessions
+
+Lock out a person who left, or end the sessions of a leaked credential, with
+the `users` commands of the server binary. They connect to `DATABASE_URL`
+directly, so run them where the server's environment is set (for example,
+`kubectl exec deploy/slashdocs -- slashdocs-server users list`), against a
+database that a server of the same release has migrated.
+
+```bash
+slashdocs-server users list                     # email, id, status
+slashdocs-server users disable alice@acme.com
+slashdocs-server users enable alice@acme.com
+slashdocs-server users revoke-sessions alice@acme.com
+```
+
+`revoke-sessions` ends, at once:
+
+- the browser sessions and MCP access tokens issued before the command,
+- every CLI token of the user,
+- the MCP refresh tokens, and the CLI and MCP sign-ins not yet completed.
+
+The user can sign in again and gets new credentials.
+
+`disable` does the same, and the user can no longer sign in or use any
+credential. The keys of the service accounts that the user owns stop working
+too. The user's name
+still shows on their documents and comments. `enable` lets the user sign in
+again; the revoked credentials stay revoked, and the service account keys work
+again.
+
+Render and print links, which last a few minutes, are not revoked.
+Accepting a service account transfer revokes the keys of the service account,
+so the previous owner cannot keep using them. The new owner creates new keys.
+
 ## Upgrading
 
 Postgres migrations are applied automatically at startup unless
@@ -884,7 +946,7 @@ after its last edit, so apply it when nobody edited for that time.
 
 ## Production checklist
 
-- [ ] `SLASHDOCS_APP_ORIGIN` and `SLASHDOCS_RENDER_ORIGIN` on different hostnames
+- [ ] `SLASHDOCS_APP_ORIGIN` and `SLASHDOCS_RENDER_ORIGIN` on different hostnames, the render origin a wildcard (`https://*.render.example.com`)
       (enforced at startup), and `SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN` unset.
 - [ ] HTTPS everywhere (TLS at the proxy/ingress).
 - [ ] `SESSION_SECRET` rotated to a fresh 32+ byte value, stored in a

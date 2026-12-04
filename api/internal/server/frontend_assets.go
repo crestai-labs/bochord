@@ -125,7 +125,7 @@ func registerFrontendRoutes(r *gin.Engine, h handlers) {
 // isRenderHost reports whether host is the render hostname and not also the app
 // hostname.
 func (d dependencies) isRenderHost(host string) bool {
-	return d.appOrigin != "" && d.renderOrigin != "" && hostMatchesOrigin(host, d.renderOrigin) && !hostMatchesOrigin(host, d.appOrigin)
+	return d.appOrigin != "" && d.matchesRenderOrigin(host) && !hostMatchesOrigin(host, d.appOrigin)
 }
 
 // documentPageID returns the document ID of a cleaned "app/d/{id}" path.

@@ -100,6 +100,19 @@ func (s *Store) ResolveUser(ctx context.Context, id string) (auth.Principal, err
 	}
 	return auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl}, nil
 }
+func (s *Store) ResolveSessionUser(ctx context.Context, id string, issuedAt time.Time) (auth.Principal, error) {
+	u, err := s.q.GetSessionUser(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.Principal{}, repo.ErrNotFound
+	}
+	if err != nil {
+		return auth.Principal{}, err
+	}
+	if u.DisabledAt.Valid || (u.SessionsValidAfter.Valid && auth.SessionRevoked(issuedAt, u.SessionsValidAfter.Time)) {
+		return auth.Principal{}, repo.ErrNotFound
+	}
+	return auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl}, nil
+}
 func (s *Store) UpsertGoogleUser(ctx context.Context, id, email, name, googleSub, pictureURL string) (auth.Principal, error) {
 	err := s.q.UpsertGoogleUser(ctx, dbsqlc.UpsertGoogleUserParams{ID: id, Email: email, Name: name, GoogleSub: pgtype.Text{String: googleSub, Valid: true}, PictureUrl: pictureURL})
 	var pgErr *pgconn.PgError
@@ -116,6 +129,9 @@ func (s *Store) UpsertGoogleUser(ctx context.Context, id, email, name, googleSub
 	u, err := s.q.GetUserByGoogleSub(ctx, pgtype.Text{String: googleSub, Valid: true})
 	if err != nil {
 		return auth.Principal{}, err
+	}
+	if u.Disabled {
+		return auth.Principal{}, repo.ErrUserDisabled
 	}
 	return auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl}, nil
 }
@@ -1853,6 +1869,11 @@ func (s *Store) AcceptOwnershipTransfer(ctx context.Context, id string, user aut
 		return x, repo.ErrTransferNotPending
 	}
 	if err := q.UpdateServiceAccountOwner(ctx, dbsqlc.UpdateServiceAccountOwnerParams{OwnerUserID: user.ID, ID: x.ServiceAccountID}); err != nil {
+		return x, err
+	}
+	// The previous owner may hold copies of the keys. The new owner creates
+	// new ones.
+	if _, err := q.RevokeAllServiceAccountKeys(ctx, x.ServiceAccountID); err != nil {
 		return x, err
 	}
 	if _, err := q.AcceptOwnershipTransfer(ctx, id); err != nil {

@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"net"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/razorpay/slashdocs/api/internal/repo"
 )
 
 const (
@@ -511,6 +513,9 @@ func (h handlers) mcpToken(c *gin.Context) {
 		oauthError(c, http.StatusBadRequest, "invalid_grant", "authorization code is invalid, expired, or does not match the PKCE request")
 		return
 	}
+	if !h.mcpGrantUserActive(c, st.UserID, "mcp_exchange") {
+		return
+	}
 	incAuth("mcp_exchange", "success")
 	h.issueMCPTokens(c, st.UserID, in.ClientID, in.Resource, firstNonEmpty(st.OAuthScope, mcpScope))
 }
@@ -529,8 +534,28 @@ func (h handlers) mcpRefreshGrant(c *gin.Context, in mcpTokenRequest) {
 		oauthError(c, http.StatusBadRequest, "invalid_grant", "refresh token is invalid, expired, or bound to a different client")
 		return
 	}
+	if !h.mcpGrantUserActive(c, st.UserID, "mcp_refresh") {
+		return
+	}
 	incAuth("mcp_refresh", "success")
 	h.issueMCPTokens(c, st.UserID, in.ClientID, in.Resource, st.OAuthScope)
+}
+
+// mcpGrantUserActive refuses a code or refresh token whose user was disabled
+// after it was issued, and writes the error. Revoking a user's sessions
+// deletes these grants, so only disabling needs the check.
+func (h handlers) mcpGrantUserActive(c *gin.Context, userID, metricKind string) bool {
+	_, err := h.deps.repository.ResolveSessionUser(c.Request.Context(), userID, time.Now())
+	switch {
+	case errors.Is(err, repo.ErrNotFound):
+		incAuth(metricKind, "disabled")
+		oauthError(c, http.StatusBadRequest, "invalid_grant", "the user of this grant cannot sign in")
+		return false
+	case err != nil:
+		internalErr(c, err)
+		return false
+	}
+	return true
 }
 
 // issueMCPTokens mints an access token and a new refresh token, stores the
