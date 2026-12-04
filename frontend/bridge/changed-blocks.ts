@@ -6,7 +6,7 @@ import { blockOf, equalPairs, sameEnds } from "./dom.ts";
 
 // Text that is not the document's words: code, and the bridge's controls.
 const NOT_WORDS =
-  "script,style,noscript,template,.slashdocs-selection-action,.slashdocs-heading-link";
+  "script,style,noscript,template,.bochord-selection-action,.bochord-heading-link";
 
 export type Block = { nodes: Text[]; text: string };
 

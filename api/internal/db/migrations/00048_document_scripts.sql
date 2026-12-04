@@ -1,7 +1,7 @@
 -- +goose Up
 -- scripts_allowed lets the scripts of a document run when the deployment
 -- renders documents without scripts by default. Only the operator sets it
--- (slashdocs-server docs allow-scripts).
+-- (bochord-server docs allow-scripts).
 ALTER TABLE documents
   ADD COLUMN IF NOT EXISTS scripts_allowed BOOLEAN NOT NULL DEFAULT false;
 

@@ -86,11 +86,11 @@ const caret = (page: Page) =>
 test("a script string that one editor changes shows in place for the other, whose caret stays", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit script");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -135,17 +135,17 @@ test("a script string that one editor changes shows in place for the other, whos
 
 test("a push that changes an attribute, a style and a script string goes in place for an editor, and new code loads with the caret kept", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Coedit push script");
   const html = documentHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await page.goto(`/app/d/${document.id}`);
   await startEditing(page);
   await mark(page);
   await select(page, "#notes", "writes", true);
 
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html
       .replace('class="note"', 'class="note" title="Notes"')
@@ -164,7 +164,7 @@ test("a push that changes an attribute, a style and a script string goes in plac
 
   // New script code cannot go in place: the frame loads again, at the same
   // place, with the caret at its characters.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     (await latestSource(page, document.id)).replace(
       "</script>",

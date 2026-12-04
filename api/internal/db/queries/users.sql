@@ -1,4 +1,4 @@
--- Operator commands (slashdocs-server users ...) that lock users out.
+-- Operator commands (bochord-server users ...) that lock users out.
 
 -- name: ListUsersForOperator :many
 SELECT id, email, (disabled_at IS NOT NULL)::bool AS disabled FROM users ORDER BY email;

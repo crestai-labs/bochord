@@ -98,14 +98,14 @@ type TextEditingCallbacks = {
 
 // Script text that the reader may change. It takes plain text only, and is
 // not part of the regions: the app writes it into the script.
-const SCRIPT_EDIT = "[data-slashdocs-script-edit]";
+const SCRIPT_EDIT = "[data-bochord-script-edit]";
 const PLAIN_INPUT =
   /^(insertText|insertReplacementText|insertCompositionText|insertFromPaste|delete(Content|Word|SoftLine|HardLine)(Backward|Forward)|deleteByCut|historyUndo|historyRedo)$/;
 
 // The inputs of Undo and Redo.
 const HISTORY = /^history(Undo|Redo)$/;
-const STYLE_ID = "slashdocs-text-editing-style";
-const EDITING_ATTR = "data-slashdocs-text-editing";
+const STYLE_ID = "bochord-text-editing-style";
+const EDITING_ATTR = "data-bochord-text-editing";
 // While the reader edits, the page shows that its text takes the caret: an
 // I-beam, and a faint ring on the innermost block of text under the pointer
 // that the reader can change.

@@ -1,4 +1,4 @@
-# Local dev/eval stack: slashdocs + Postgres + versitygw (S3) + Dex.
+# Local dev/eval stack: bochord + Postgres + versitygw (S3) + Dex.
 #
 #   docker compose up            # runs the latest published image
 #   docker compose up --build    # builds and runs this checkout instead
@@ -10,19 +10,19 @@
 #
 # The app is served on http://localhost:8080 and documents render on
 # http://127.0.0.1:8080 — same listener, but a different browser origin, which
-# is how slashdocs keeps untrusted document HTML away from your session.
+# is how bochord keeps untrusted document HTML away from your session.
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: slashdocs
-      POSTGRES_PASSWORD: slashdocs
-      POSTGRES_DB: slashdocs
+      POSTGRES_USER: bochord
+      POSTGRES_PASSWORD: bochord
+      POSTGRES_DB: bochord
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U slashdocs -d slashdocs"]
+      test: ["CMD-SHELL", "pg_isready -U bochord -d bochord"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -35,7 +35,7 @@ services:
     entrypoint:
       - /bin/sh
       - -c
-      - mkdir -p /data/slashdocs-documents && exec versitygw --quiet --port :9000 posix /data
+      - mkdir -p /data/bochord-documents && exec versitygw --quiet --port :9000 posix /data
     environment:
       ROOT_ACCESS_KEY_ID: blobadmin
       ROOT_SECRET_ACCESS_KEY: blobadmin
@@ -54,7 +54,7 @@ services:
       - ./dev/dex-config.yaml:/etc/dex/config.yaml:ro
     ports:
       # Browsers are redirected to Dex during login, so it must be reachable
-      # from the host too (SLASHDOCS_OIDC_ISSUER_URL below).
+      # from the host too (BOCHORD_OIDC_ISSUER_URL below).
       - "5556:5556"
     healthcheck:
       test:
@@ -63,25 +63,25 @@ services:
       timeout: 3s
       retries: 30
 
-  slashdocs:
+  bochord:
     build: .
     # A plain `docker compose up` pulls the newest published image on every
     # start, because a local copy of `latest` does not follow new releases. It
     # builds only if the pull fails. `--build` always builds this checkout. Set
-    # SLASHDOCS_IMAGE to tag local builds under a different name (scripts/e2e.sh
+    # BOCHORD_IMAGE to tag local builds under a different name (scripts/e2e.sh
     # and CI do) so they never shadow the published image.
-    image: ${SLASHDOCS_IMAGE:-razorpay/slashdocs:latest}
+    image: ${BOCHORD_IMAGE:-crestai-labs/bochord:latest}
     pull_policy: always
     ports:
       - "8080:8080"
     environment:
-      DATABASE_URL: postgres://slashdocs:slashdocs@postgres:5432/slashdocs?sslmode=disable
-      SLASHDOCS_MIGRATE: "true"
+      DATABASE_URL: postgres://bochord:bochord@postgres:5432/bochord?sslmode=disable
+      BOCHORD_MIGRATE: "true"
       # The compose stack uses direct Postgres, so exercise LISTEN/NOTIFY rather
       # than allowing the E2E harness to pass through the polling fallback.
-      SLASHDOCS_KV_EVENTS_MODE: notify
+      BOCHORD_KV_EVENTS_MODE: notify
 
-      BLOB_BUCKET: slashdocs-documents
+      BLOB_BUCKET: bochord-documents
       BLOB_ENDPOINT: http://blob:9000
       BLOB_FORCE_PATH_STYLE: "true"
       BLOB_ACCESS_KEY_ID: blobadmin
@@ -90,27 +90,27 @@ services:
 
       # Optional: supplied by the local process environment to test
       # approval events and labels.
-      SLASHDOCS_APPROVAL_WEBHOOK_URL: ${SLASHDOCS_APPROVAL_WEBHOOK_URL:-}
-      SLASHDOCS_APPROVAL_WEBHOOK_SECRET: ${SLASHDOCS_APPROVAL_WEBHOOK_SECRET:-}
-      SLASHDOCS_LABELS_ENABLED: ${SLASHDOCS_LABELS_ENABLED:-}
+      BOCHORD_APPROVAL_WEBHOOK_URL: ${BOCHORD_APPROVAL_WEBHOOK_URL:-}
+      BOCHORD_APPROVAL_WEBHOOK_SECRET: ${BOCHORD_APPROVAL_WEBHOOK_SECRET:-}
+      BOCHORD_LABELS_ENABLED: ${BOCHORD_LABELS_ENABLED:-}
 
-      SLASHDOCS_APP_ORIGIN: http://localhost:8080
+      BOCHORD_APP_ORIGIN: http://localhost:8080
       # Distinct browser origin, same listener: the server only serves /v/…
       # renders when the request's Host matches this origin.
-      SLASHDOCS_RENDER_ORIGIN: http://127.0.0.1:8080
+      BOCHORD_RENDER_ORIGIN: http://127.0.0.1:8080
       # per-document renders a document without its scripts unless the
       # operator allowed them; allow runs the scripts of every document.
-      SLASHDOCS_RENDER_SCRIPTS: ${SLASHDOCS_RENDER_SCRIPTS:-per-document}
+      BOCHORD_RENDER_SCRIPTS: ${BOCHORD_RENDER_SCRIPTS:-per-document}
 
       # Split horizon: browsers reach Dex on localhost:5556, the server
       # reaches it on the compose network at dex:5556.
-      SLASHDOCS_OIDC_ISSUER_URL: http://localhost:5556/dex
-      SLASHDOCS_OIDC_INTERNAL_ISSUER_URL: http://dex:5556/dex
-      SLASHDOCS_OIDC_CLIENT_ID: slashdocs
-      SLASHDOCS_OIDC_CLIENT_SECRET: slashdocs-dev-secret
-      SLASHDOCS_OIDC_PROVIDER_NAME: Dex
+      BOCHORD_OIDC_ISSUER_URL: http://localhost:5556/dex
+      BOCHORD_OIDC_INTERNAL_ISSUER_URL: http://dex:5556/dex
+      BOCHORD_OIDC_CLIENT_ID: bochord
+      BOCHORD_OIDC_CLIENT_SECRET: bochord-dev-secret
+      BOCHORD_OIDC_PROVIDER_NAME: Dex
       # The login gate: the domain of the Dex dev users.
-      SLASHDOCS_ORG_DOMAINS: example.com
+      BOCHORD_ORG_DOMAINS: example.com
 
       # Dev-only value; generate your own for anything beyond localhost.
       SESSION_SECRET: dev-only-session-secret-0123456789abcdef

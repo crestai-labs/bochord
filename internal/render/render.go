@@ -1,7 +1,7 @@
 // Package render wraps untrusted document HTML in the page that hosts it for
-// the slashdocs app: a sandboxed iframe and the bridge that connects the
+// the bochord app: a sandboxed iframe and the bridge that connects the
 // document to comments, the theme, and document KV. The server and
-// `slashdocs local` use it.
+// `bochord local` use it.
 package render
 
 import (
@@ -81,7 +81,7 @@ func validSHA256(value string) bool {
 // wrapperTmpl renders the sandboxed iframe that hosts untrusted user HTML.
 // Using html/template ensures the srcdoc attribute value is correctly escaped
 // (including </script> sequences inside inline scripts).
-var wrapperTmpl = template.Must(template.New("wrapper").Parse(`<!doctype html><html><head><meta charset="utf-8"><title>slashdocs render</title><style>html,body{margin:0;height:100%;overflow:hidden}#slashdocs-doc{border:0;width:100%;height:100vh}</style><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>try{var u=new URL(location.href),t=u.searchParams.get("slashdocs_theme");window.__slashdocsTheme=t==="dark"||t==="light"?t:null;if(t==="dark")document.documentElement.style.background="#131415";if(u.searchParams.has("token")){u.searchParams.delete("token");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}}catch(e){}</script></head><body><iframe id="slashdocs-doc" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="{{.SrcDoc}}"></iframe><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>window.__SLASHDOCS_APP_ORIGIN__={{.AppOriginJS}};{{.BridgeJS}}</script></body></html>`))
+var wrapperTmpl = template.Must(template.New("wrapper").Parse(`<!doctype html><html><head><meta charset="utf-8"><title>bochord render</title><style>html,body{margin:0;height:100%;overflow:hidden}#bochord-doc{border:0;width:100%;height:100vh}</style><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>try{var u=new URL(location.href),t=u.searchParams.get("bochord_theme");window.__bochordTheme=t==="dark"||t==="light"?t:null;if(t==="dark")document.documentElement.style.background="#131415";if(u.searchParams.has("token")){u.searchParams.delete("token");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}}catch(e){}</script></head><body><iframe id="bochord-doc" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="{{.SrcDoc}}"></iframe><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>window.__BOCHORD_APP_ORIGIN__={{.AppOriginJS}};{{.BridgeJS}}</script></body></html>`))
 
 type wrapperData struct {
 	// SrcDoc is the user HTML with source positions and the bridge
@@ -101,7 +101,7 @@ type wrapperData struct {
 // stamps the reader's theme on the document before the document's own scripts
 // run, so theme-aware documents paint correctly on the first frame and a
 // document that reloads itself on a theme change comes back already themed.
-const bridgePrelude = `<script id="slashdocs-bootstrap">(function(){try{var th=window.parent&&window.parent.__slashdocsTheme;if(th==="dark"||th==="light"){document.documentElement.setAttribute("data-slashdocs-theme",th);document.documentElement.setAttribute("data-aidocs-theme",th);}}catch(e){}if(window.slashdocs&&window.slashdocs.kv&&window.slashdocs.github&&window.slashdocs.github.connect)return;var q=[],gq=[],handlers={kvchange:[]};function enqueue(op,args){return new Promise(function(resolve,reject){q.push({op:op,args:Array.prototype.slice.call(args),resolve:resolve,reject:reject});});}function github(input){return new Promise(function(resolve,reject){gq.push({input:input,resolve:resolve,reject:reject});});}function githubConnect(){window.__slashdocsGitHubConnectQueued=true;}function off(event,handler){if(event!=="kvchange")return;handlers.kvchange=handlers.kvchange.filter(function(h){return h!==handler;});}function on(event,handler){if(event==="kvchange"&&typeof handler==="function"){handlers.kvchange.push(handler);return function(){off(event,handler);};}}window.__slashdocsKVQueue=q;window.__slashdocsGitHubQueue=gq;window.__slashdocsKVHandlers=handlers;window.slashdocs=window.aidocs=Object.assign(window.slashdocs||{},{kv:{get:function(){return enqueue("get",arguments);},all:function(){return enqueue("all",arguments);},set:function(){return enqueue("set",arguments);},delete:function(){return enqueue("delete",arguments);},patch:function(){return enqueue("patch",arguments);},undo:function(){return enqueue("undo",arguments);},redo:function(){return enqueue("redo",arguments);}},github:{getRawContent:github,connect:githubConnect},on:on,off:off});})();</script>`
+const bridgePrelude = `<script id="bochord-bootstrap">(function(){try{var th=window.parent&&window.parent.__bochordTheme;if(th==="dark"||th==="light"){document.documentElement.setAttribute("data-bochord-theme",th);document.documentElement.setAttribute("data-aidocs-theme",th);}}catch(e){}if(window.bochord&&window.bochord.kv&&window.bochord.github&&window.bochord.github.connect)return;var q=[],gq=[],handlers={kvchange:[]};function enqueue(op,args){return new Promise(function(resolve,reject){q.push({op:op,args:Array.prototype.slice.call(args),resolve:resolve,reject:reject});});}function github(input){return new Promise(function(resolve,reject){gq.push({input:input,resolve:resolve,reject:reject});});}function githubConnect(){window.__bochordGitHubConnectQueued=true;}function off(event,handler){if(event!=="kvchange")return;handlers.kvchange=handlers.kvchange.filter(function(h){return h!==handler;});}function on(event,handler){if(event==="kvchange"&&typeof handler==="function"){handlers.kvchange.push(handler);return function(){off(event,handler);};}}window.__bochordKVQueue=q;window.__bochordGitHubQueue=gq;window.__bochordKVHandlers=handlers;window.bochord=window.aidocs=Object.assign(window.bochord||{},{kv:{get:function(){return enqueue("get",arguments);},all:function(){return enqueue("all",arguments);},set:function(){return enqueue("set",arguments);},delete:function(){return enqueue("delete",arguments);},patch:function(){return enqueue("patch",arguments);},undo:function(){return enqueue("undo",arguments);},redo:function(){return enqueue("redo",arguments);}},github:{getRawContent:github,connect:githubConnect},on:on,off:off});})();</script>`
 
 func userHTMLWithBridgePrelude(userHTML []byte) string {
 	s := string(userHTML)
@@ -277,7 +277,7 @@ func allowedHostsDirectives(allowedHosts []string) string {
 	}, "; ")
 }
 
-// ErrInvalidAllowedHost reports an entry of SLASHDOCS_RENDER_ALLOWED_HOSTS
+// ErrInvalidAllowedHost reports an entry of BOCHORD_RENDER_ALLOWED_HOSTS
 // that is not a plain hostname.
 var ErrInvalidAllowedHost = errors.New("invalid allowed host")
 

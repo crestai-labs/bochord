@@ -142,14 +142,14 @@ FROM documents d
 JOIN versions v ON v.id = d.current_version_id
 LEFT JOIN users ap
   ON $5::text = 'user' AND ap.id = $4::text
-LEFT JOIN service_accounts aps -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON $5::text = 'service_account' AND aps.id = $4::text -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts aps -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON $5::text = 'service_account' AND aps.id = $4::text -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 LEFT JOIN users ac
   ON $6::text = 'user' AND ac.id = $7::text
-LEFT JOIN service_accounts acs -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON $6::text = 'service_account' AND acs.id = $7::text -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts acs -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON $6::text = 'service_account' AND acs.id = $7::text -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE d.id = $11
 `
 
@@ -172,8 +172,8 @@ type InsertApprovalEventParams struct {
 // so a receiver can act on it without reading the API. The sequence orders
 // the events of one document: changes to a document take turns (see
 // LockDocument), so each takes its number in commit order.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) InsertApprovalEvent(ctx context.Context, arg InsertApprovalEventParams) error {
 	_, err := q.db.Exec(ctx, insertApprovalEvent,
 		arg.ID,
@@ -233,14 +233,14 @@ SELECT
 FROM approval_requests r
 LEFT JOIN users u
   ON r.approver_type = 'user' AND r.approver_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON r.approver_type = 'service_account' AND r.approver_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON r.approver_type = 'service_account' AND r.approver_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 LEFT JOIN users au
   ON r.requested_by_type = 'user' AND r.requested_by_id = au.id
-LEFT JOIN service_accounts asa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON r.requested_by_type = 'service_account' AND r.requested_by_id = asa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts asa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON r.requested_by_type = 'service_account' AND r.requested_by_id = asa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE r.document_id = $1 AND r.revoked_at IS NULL
 ORDER BY r.created_at, r.id
 `
@@ -259,8 +259,8 @@ type ListApprovalRequestsRow struct {
 	RequestedByName    string
 }
 
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) ListApprovalRequests(ctx context.Context, documentID string) ([]ListApprovalRequestsRow, error) {
 	rows, err := q.db.Query(ctx, listApprovalRequests, documentID)
 	if err != nil {
@@ -311,9 +311,9 @@ FROM approvals a
 JOIN versions v ON v.id = a.version_id
 LEFT JOIN users u
   ON a.approver_type = 'user' AND a.approver_id = u.id
-LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-  -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type, not a Google credential.
-  ON a.approver_type = 'service_account' AND a.approver_id = sa.id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON a.approver_type = 'service_account' AND a.approver_id = sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE a.document_id = $1 AND a.sha256 = $2 AND a.revoked_at IS NULL
 ORDER BY a.decided_at, a.id
 `
@@ -339,7 +339,7 @@ type ListContentApprovalsRow struct {
 }
 
 // Active decisions on the given content, each with the version it was made on.
-// nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 func (q *Queries) ListContentApprovals(ctx context.Context, arg ListContentApprovalsParams) ([]ListContentApprovalsRow, error) {
 	rows, err := q.db.Query(ctx, listContentApprovals, arg.DocumentID, arg.Sha256)
 	if err != nil {

@@ -34,7 +34,7 @@ export function DocBarFrame({
       <Tooltip label="All documents">
         <Link
           to={home}
-          aria-label="slashdocs home"
+          aria-label="bochord home"
           title="All documents"
           className="hidden h-10 shrink-0 items-center rounded-[6px] px-2 hover:bg-[var(--color-highlight)] sm:flex"
         >

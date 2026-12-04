@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 func TestLiveness(t *testing.T) {
@@ -50,11 +50,11 @@ func TestReadiness(t *testing.T) {
 
 func TestDiscovery(t *testing.T) {
 	h := newTestEnv(t).h
-	for _, path := range []string{"/.well-known/slashdocs.json"} {
+	for _, path := range []string{"/.well-known/bochord.json"} {
 		rr := do(t, h, http.MethodGet, path, "", nil)
 		assertStatus(t, rr, http.StatusOK)
 		assertJSON(t, rr.Body.Bytes(), `{
-		  "name": "slashdocs",
+		  "name": "bochord",
 		  "api_version": "v1",
 		  "auth": { "modes": ["web", "cli"] }
 		}`)
@@ -67,7 +67,7 @@ func TestMetricsEndpoint(t *testing.T) {
 	rr := do(t, server.MetricsHandler(), http.MethodGet, "/metrics", "", nil)
 	assertStatus(t, rr, http.StatusOK)
 	body := rr.Body.String()
-	for _, want := range []string{"slashdocs_http_requests_total", "slashdocs_auth_attempts_total", "go_goroutines"} {
+	for _, want := range []string{"bochord_http_requests_total", "bochord_auth_attempts_total", "go_goroutines"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("metrics response missing %q\n%s", want, body)
 		}
@@ -76,9 +76,9 @@ func TestMetricsEndpoint(t *testing.T) {
 
 func TestAuthFailureMetricIncrements(t *testing.T) {
 	h := newTestEnv(t).h
-	before := scrapeMetric(t, "slashdocs_auth_attempts_total", map[string]string{"kind": "request", "outcome": "failure"})
+	before := scrapeMetric(t, "bochord_auth_attempts_total", map[string]string{"kind": "request", "outcome": "failure"})
 	_ = do(t, h, http.MethodGet, "/v1/me", "", nil)
-	after := scrapeMetric(t, "slashdocs_auth_attempts_total", map[string]string{"kind": "request", "outcome": "failure"})
+	after := scrapeMetric(t, "bochord_auth_attempts_total", map[string]string{"kind": "request", "outcome": "failure"})
 	if after != before+1 {
 		t.Fatalf("auth failure counter = %v, want %v", after, before+1)
 	}
@@ -86,16 +86,16 @@ func TestAuthFailureMetricIncrements(t *testing.T) {
 
 func TestDocumentCreateMetricsIncrement(t *testing.T) {
 	e := newTestEnv(t)
-	docBefore := scrapeMetric(t, "slashdocs_document_events_total", map[string]string{"event": "created", "actor_type": "user"})
-	verBefore := scrapeMetric(t, "slashdocs_version_events_total", map[string]string{"event": "created_initial", "actor_type": "user"})
+	docBefore := scrapeMetric(t, "bochord_document_events_total", map[string]string{"event": "created", "actor_type": "user"})
+	verBefore := scrapeMetric(t, "bochord_version_events_total", map[string]string{"event": "created_initial", "actor_type": "user"})
 	body, contentType := multipartBody(t, map[string]string{"title": "Metrics doc"}, "file", "doc.html", "<html><body>metrics</body></html>")
 	rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 		"Content-Type":     contentType,
 		"X-Test-Principal": principalHeader(fixtureUser),
 	})
 	assertStatus(t, rr, http.StatusCreated)
-	docAfter := scrapeMetric(t, "slashdocs_document_events_total", map[string]string{"event": "created", "actor_type": "user"})
-	verAfter := scrapeMetric(t, "slashdocs_version_events_total", map[string]string{"event": "created_initial", "actor_type": "user"})
+	docAfter := scrapeMetric(t, "bochord_document_events_total", map[string]string{"event": "created", "actor_type": "user"})
+	verAfter := scrapeMetric(t, "bochord_version_events_total", map[string]string{"event": "created_initial", "actor_type": "user"})
 	if docAfter != docBefore+1 {
 		t.Fatalf("document create counter = %v, want %v", docAfter, docBefore+1)
 	}

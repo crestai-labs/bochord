@@ -60,10 +60,10 @@ const commentingText = (page: Page) =>
 
 test("a document opens in Comment mode, and E and C switch modes from the document", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Modes");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await expect(edit(page)).toBeVisible();
   await commentingText(page);
@@ -94,10 +94,10 @@ test("a document opens in Comment mode, and E and C switch modes from the docume
 
 test("E with text selected puts the caret there, and one Esc in the text leaves Edit mode", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Select edit");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const intro = renderedDocument(page).locator("#intro");
   await intro.click();
@@ -126,11 +126,11 @@ test("E with text selected puts the caret there, and one Esc in the text leaves 
 test("Esc in Edit mode leaves it, and keeps following a viewer", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Esc follow");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
   const reviewer = await reviewerOn(browser, `/app/d/${document.id}`);
   await page.goto(`/app/d/${document.id}`);
   const avatar = page
@@ -154,10 +154,10 @@ test("Esc in Edit mode leaves it, and keeps following a viewer", async ({
 
 test("Done right after the last key saves the edit before Comment mode", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Done");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#tail").click();
   await page.keyboard.press("End");
@@ -181,10 +181,10 @@ test("Done right after the last key saves the edit before Comment mode", async (
 
 test("Undo and Redo work in Comment mode too, from the bar and from the document", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Undo");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await openEditable(page, document.id);
   const tail = renderedDocument(page).locator("#tail");
   await tail.click();
@@ -209,10 +209,10 @@ test("Undo and Redo work in Comment mode too, from the bar and from the document
 
 test("a sitting in Edit mode is one History entry, which says what changed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Sitting");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await openEditable(page, document.id);
   const entries = historyEntries(page);
   // typeAtEnd types at the end of a paragraph, with a pause in the middle.
@@ -251,7 +251,7 @@ test("a sitting in Edit mode is one History entry, which says what changed", asy
     "twice",
     "three times",
   );
-  await slashdocs.pushVersion(document.id, pushed);
+  await bochord.pushVersion(document.id, pushed);
   await expect(renderedDocument(page).locator("#intro")).toContainText("three times");
   await typeAtEnd("#tail", " Or", " more.");
   await openHistory(page);
@@ -275,10 +275,10 @@ const sectionsHTML = (title: string) =>
 
 test("the History line of a sitting names the sections that the editor changed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Sections");
-  const document = await slashdocs.createDocument(title, sectionsHTML(title));
+  const document = await bochord.createDocument(title, sectionsHTML(title));
   await openEditable(page, document.id);
   for (const [id, words] of [
     ["goals", " It is late."],
@@ -300,10 +300,10 @@ test("the History line of a sitting names the sections that the editor changed",
 
 test("the History says in one line what a sitting and each push changed", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Lines");
-  const document = await slashdocs.createDocument(title, sectionsHTML(title));
+  const document = await bochord.createDocument(title, sectionsHTML(title));
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#goals").click();
   await page.keyboard.press("End");
@@ -317,8 +317,8 @@ test("the History says in one line what a sitting and each push changed", async 
     <p id="dates">The review is on the first Monday of June.</p>
     <h2>Risks</h2>`,
   );
-  await slashdocs.pushVersion(document.id, section);
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(document.id, section);
+  await bochord.pushVersion(
     document.id,
     section.replace(
       "The card network changes its fees in January. The admin opens the page each morning.",
@@ -336,10 +336,10 @@ test("the History says in one line what a sitting and each push changed", async 
 
 test("a sole editor who changes tabs and types on makes one History entry", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Tabs");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#tail").click();
   await page.keyboard.press("End");
@@ -373,11 +373,11 @@ test("a sole editor who changes tabs and types on makes one History entry", asyn
 
 test("a sitting that ends on the text where it started leaves no History entry", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("No change");
   const html = documentHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#tail").click();
   await page.keyboard.press("End");
@@ -402,10 +402,10 @@ test("a sitting that ends on the text where it started leaves no History entry",
 
 test("a reload, Back and a closed tab, each right after typing, stay one History entry with whole words", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Leave");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   // typeAtEnd starts Edit mode and types at the end of the last paragraph.
   const typeAtEnd = async (page: Page, words: string) => {
     await startEditing(page);
@@ -439,11 +439,11 @@ test("a reload, Back and a closed tab, each right after typing, stay one History
 
 test("an HTML file that the editor uploads from Edit mode replaces the document, after their sitting", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Upload");
   const html = documentHTML(title);
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#tail").click();
   await page.keyboard.press("End");
@@ -482,10 +482,10 @@ test("an HTML file that the editor uploads from Edit mode replaces the document,
 
 test("the bar shows no state of a save, only a failure that lasts, and Retry saves", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Stay");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await openEditable(page, document.id);
   const header = page.locator("header");
   await renderedDocument(page).locator("#tail").click();
@@ -525,11 +525,11 @@ test("the bar shows no state of a save, only a failure that lasts, and Retry sav
 
 test("a reader who cannot edit sees no Edit, and E does nothing", async ({
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Commenter");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
   const reviewer = await reviewerOn(browser, `/app/d/${document.id}`);
   await expect(renderedDocument(reviewer).locator("h1")).toBeVisible();
   await expect(reviewer.getByRole("button", { name: "Comments" })).toBeVisible();
@@ -542,11 +542,11 @@ test("a reader who cannot edit sees no Edit, and E does nothing", async ({
 
 test("a dragged pin shows once, under the pointer, while the page changes, and lands without a jump", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Drag pin");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.createComment(document.id, "Move me", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.createComment(document.id, "Move me", {
     point: { target: "tail", x: 0.1, y: 0.5 },
   });
   await page.goto(`/app/d/${document.id}`);

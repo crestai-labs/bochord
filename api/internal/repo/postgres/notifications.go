@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func (s *Store) SetNotificationsEnabled(enabled bool) { s.notificationsEnabled = enabled }
@@ -211,7 +211,7 @@ func (s *Store) RequestDocumentAccess(ctx context.Context, requester auth.Princi
 	), recipient AS (
 		SELECT CASE WHEN d.owner_type='user' THEN d.owner_id ELSE sa.owner_user_id END AS user_id
 		FROM requested r JOIN documents d ON d.id=r.document_id
-		LEFT JOIN service_accounts sa ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+		LEFT JOIN service_accounts sa ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 	)
 	INSERT INTO document_access_request_notification_outbox
 		(document_id,requester_type,requester_id,requester_label,recipient_id)
@@ -235,7 +235,7 @@ const accessRequestRows = `SELECT r.document_id, d.title, r.requester_type, r.re
 	FROM document_access_requests r
 	JOIN documents d ON d.id=r.document_id
 	LEFT JOIN users u ON r.requester_type='user' AND u.id=r.requester_id
-	LEFT JOIN service_accounts sa ON r.requester_type='service_account' AND sa.id=r.requester_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+	LEFT JOIN service_accounts sa ON r.requester_type='service_account' AND sa.id=r.requester_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 	`
 
 // queryAccessRequests runs a query that starts with accessRequestRows.
@@ -437,7 +437,7 @@ func (s *Store) enqueueApprovalNotification(ctx context.Context, tx pgx.Tx, docu
 			WHEN d.owner_type='user' THEN d.owner_id
 			ELSE sa.owner_user_id END AS user_id
 		FROM documents d
-		LEFT JOIN service_accounts sa ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+		LEFT JOIN service_accounts sa ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 		WHERE d.id=$1
 	)
 	INSERT INTO approval_notification_outbox(document_id,approver_type,approver_id,reason,recipient_id)

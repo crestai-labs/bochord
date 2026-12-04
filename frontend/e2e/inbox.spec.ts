@@ -39,12 +39,12 @@ async function expectGone(page: Page, documentID: string, title: string) {
 test("a reply to the reader's thread waits in the inbox until the reader reads it", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Inbox thread");
-  const document = await slashdocs.createDocument(title, html(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
-  const thread = await slashdocs.createComment(document.id, "Why 1%?", {
+  const document = await bochord.createDocument(title, html(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
+  const thread = await bochord.createComment(document.id, "Why 1%?", {
     quote: "1% of merchants",
   });
   const reviewer = await reviewerOn(browser, "/app/documents");
@@ -75,11 +75,11 @@ test("a reply to the reader's thread waits in the inbox until the reader reads i
 
 test("a document to approve waits in the inbox of the approver until they decide", async ({
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Inbox approval");
-  const document = await slashdocs.createDocument(title, html(title));
-  await slashdocs.addApprover(document.id, "reviewer@example.com");
+  const document = await bochord.createDocument(title, html(title));
+  await bochord.addApprover(document.id, "reviewer@example.com");
 
   const reviewer = await reviewerOn(browser, "/app/documents");
   await openInbox(reviewer);

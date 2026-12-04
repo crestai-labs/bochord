@@ -14,10 +14,10 @@ import {
 
 test("a document deleted after the reader left names it, and does not move them", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Late delete");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     "<!doctype html><title>Late</title><h1>Late</h1>",
   );
@@ -35,7 +35,7 @@ test("a document deleted after the reader left names it, and does not move them"
 
 test("a folder deleted after the reader opened another names it, and does not move them", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const folder = async (title: string) => {
     const response = await page.request.post("/v1/folders", {
@@ -44,7 +44,7 @@ test("a folder deleted after the reader opened another names it, and does not mo
     });
     expect(response.ok()).toBeTruthy();
     const { id } = (await response.json()) as { id: string };
-    slashdocs.trackFolder(id);
+    bochord.trackFolder(id);
     return id;
   };
   const doomed = uniqueName("Doomed");
@@ -65,15 +65,15 @@ test("a folder deleted after the reader opened another names it, and does not mo
 
 test("a Restore that ends after the reader left keeps them where they went", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Late restore");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     "<!doctype html><title>First</title><h1>First</h1>",
   );
   const first = document.current_version_id;
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     "<!doctype html><title>Second</title><h1>Second</h1>",
   );
@@ -103,15 +103,15 @@ test("a Restore that ends after the reader left keeps them where they went", asy
 
 test("an upload that ends after the reader opened an earlier version leaves them on it", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Late upload");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     `<!doctype html><title>${title}</title><h1>First</h1>`,
   );
   const first = document.current_version_id;
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     `<!doctype html><title>${title}</title><h1>Second</h1>`,
   );

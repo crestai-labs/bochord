@@ -10,7 +10,7 @@ import {
 } from "../src/lib/source-edits.ts";
 
 // The bridge prelude that the server puts after the <head> start tag.
-const PRELUDE = '<script id="slashdocs-bootstrap">window.slashdocs={}</script>';
+const PRELUDE = '<script id="bochord-bootstrap">window.bochord={}</script>';
 
 // open renders source as the server does, loads it as the frame's live
 // document, and starts a source map over it, as the editor does. script
@@ -216,7 +216,7 @@ describe("bridge nodes", () => {
     const rest = text.splitText(6);
     rest.splitText(3);
     const mark = doc.d.createElement("mark");
-    mark.className = "slashdocs-mark";
+    mark.className = "bochord-mark";
     p.replaceChild(mark, rest);
     mark.append(rest);
     doc.type(p, p.lastChild!, " wide world");
@@ -229,7 +229,7 @@ describe("bridge nodes", () => {
     const h2 = doc.at("h2");
     h2.id = "title";
     const link = doc.d.createElement("button");
-    link.className = "slashdocs-heading-link";
+    link.className = "bochord-heading-link";
     link.textContent = "#";
     h2.prepend(link);
     doc.type(h2, h2.lastChild!, "New title");

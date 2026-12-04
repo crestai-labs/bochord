@@ -39,8 +39,8 @@ func pointCommentServer(t *testing.T) func() []map[string]any {
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	return func() []map[string]any {
 		mu.Lock()

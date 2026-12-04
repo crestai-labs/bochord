@@ -22,7 +22,7 @@ export function DevelopersPage() {
       <SettingsNav />
       <PageHeader
         title="Developers"
-        description="Use slashdocs from a terminal, or build directly against the API."
+        description="Use bochord from a terminal, or build directly against the API."
       />
 
       <div className="enter space-y-4" style={beat(2)}>
@@ -32,7 +32,7 @@ export function DevelopersPage() {
               <Rocket className="h-4 w-4" /> Set up the CLI
             </CardTitle>
             <CardDescription>
-              Prefer working from a terminal or letting a local agent run slashdocs
+              Prefer working from a terminal or letting a local agent run bochord
               commands? Install the CLI and bundled agent skill.
             </CardDescription>
           </CardHeader>
@@ -60,7 +60,7 @@ export function DevelopersPage() {
               <p className="mt-1 text-pretty text-xs text-[var(--color-fg-muted)]">
                 OpenID Connect through this server's configured identity provider. The
                 CLI uses it when you run{" "}
-                <code className="font-mono">slashdocs auth login</code>.
+                <code className="font-mono">bochord auth login</code>.
               </p>
             </div>
             <div>

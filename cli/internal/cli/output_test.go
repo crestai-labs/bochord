@@ -85,7 +85,7 @@ func TestPushSaysWhenTheSavedVersionHoldsEditsOfOtherPeople(t *testing.T) {
 	t.Parallel()
 	const (
 		updated = "Other people edited this document while you worked. Your file now has their edits too."
-		pull    = "Other people edited this document while you worked, and your file does not have their edits. Run slashdocs docs pull doc_1 --out report.latest.html, and make your next changes in that file."
+		pull    = "Other people edited this document while you worked, and your file does not have their edits. Run bochord docs pull doc_1 --out report.latest.html, and make your next changes in that file."
 	)
 	for _, tc := range []struct {
 		name        string
@@ -106,7 +106,7 @@ func TestPushSaysWhenTheSavedVersionHoldsEditsOfOtherPeople(t *testing.T) {
 	} {
 		var out bytes.Buffer
 		body := map[string]any{"id": "ver_2", "number": 2, "rebased": tc.rebased, "unchanged": tc.unchanged}
-		if err := printPushedVersion(&out, &tc.g, "doc_1", "http://localhost:8080", body, tc.fileUpdated, "slashdocs docs pull doc_1 --out report.latest.html"); err != nil {
+		if err := printPushedVersion(&out, &tc.g, "doc_1", "http://localhost:8080", body, tc.fileUpdated, "bochord docs pull doc_1 --out report.latest.html"); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		got := out.String()

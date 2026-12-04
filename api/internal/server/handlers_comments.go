@@ -13,8 +13,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 type commentMentionPrincipalType string
@@ -90,7 +90,7 @@ type patchCommentRequest struct {
 const maxCommentBodyRunes = 20000
 
 // pointTargetPattern is the allowed value of a point's target, a
-// data-slashdocs-target value or an element id. The limits keep targets safe
+// data-bochord-target value or an element id. The limits keep targets safe
 // to match against stored HTML and to use in a selector.
 var pointTargetPattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 
@@ -142,12 +142,12 @@ func blankCommentBody(body string) bool {
 
 // CreateComment godoc
 // @Summary Create comment
-// @Description Requests with non-empty mentions must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.
-// @Description The anchor is a text anchor with a non-empty quote, or a point: anchor.point names an element by target (its data-slashdocs-target value or id), path (its child-index path under the body), or both, and x and y are fractions of its box, from 0 to 1 inside it and from -1000 to 1000 in all. A point may also give page_x and page_y, the spot in CSS pixels from the top left of the page, with viewport_w, the viewport width: they place the pin when a later version no longer has the element, and they alone put a point on the body. The text fields of a point hold the start of the element's text, which finds the element again after the document changes.
+// @Description Requests with non-empty mentions must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.
+// @Description The anchor is a text anchor with a non-empty quote, or a point: anchor.point names an element by target (its data-bochord-target value or id), path (its child-index path under the body), or both, and x and y are fractions of its box, from 0 to 1 inside it and from -1000 to 1000 in all. A point may also give page_x and page_y, the spot in CSS pixels from the top left of the page, with viewport_w, the viewport width: they place the pin when a later version no longer has the element, and they alone put a point on the body. The text fields of a point hold the start of the element's text, which finds the element again after the document changes.
 // @Tags comments
 // @Security bearerAuth
 // @Security cookieAuth
-// @Accept json,application/vnd.slashdocs.comment-mentions+json
+// @Accept json,application/vnd.bochord.comment-mentions+json
 // @Param id path string true "Document ID"
 // @Param comment body createCommentRequest true "Comment body, anchor, and structured mentions"
 // @Success 201 {object} commentResponse
@@ -283,11 +283,11 @@ func (h handlers) markCommentThreadRead(c *gin.Context) {
 
 // CreateCommentReply godoc
 // @Summary Create comment reply
-// @Description Requests with non-empty mentions must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.
+// @Description Requests with non-empty mentions must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.
 // @Tags comments
 // @Security bearerAuth
 // @Security cookieAuth
-// @Accept json,application/vnd.slashdocs.comment-mentions+json
+// @Accept json,application/vnd.bochord.comment-mentions+json
 // @Param id path string true "Document ID"
 // @Param comment_id path string true "Parent Comment ID"
 // @Param reply body createCommentReplyRequest true "Reply body and structured mentions"
@@ -330,11 +330,11 @@ func (h handlers) createCommentReply(c *gin.Context) {
 
 // PatchComment godoc
 // @Summary Update comment
-// @Description Any request containing the mentions key, including an empty array, must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed. An anchor with a point moves a point comment to a new spot. Text comments follow their text.
+// @Description Any request containing the mentions key, including an empty array, must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed. An anchor with a point moves a point comment to a new spot. Text comments follow their text.
 // @Tags comments
 // @Security bearerAuth
 // @Security cookieAuth
-// @Accept json,application/vnd.slashdocs.comment-mentions+json
+// @Accept json,application/vnd.bochord.comment-mentions+json
 // @Param id path string true "Document ID"
 // @Param comment_id path string true "Comment ID"
 // @Param update body patchCommentRequest true "Fields to update; omitted mentions are preserved unless the body changes"

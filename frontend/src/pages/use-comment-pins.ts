@@ -105,13 +105,13 @@ export function useCommentPins(
     [comments, drafts, version, activeComment, canEdit, principal, leaving],
   );
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:pins", pins, active: activeComment });
+    if (ready) postToFrame({ type: "bochord:pins", pins, active: activeComment });
   }, [ready, pins, activeComment, postToFrame]);
   // The frame takes the focus, so that placing takes keys too.
   useEffect(() => {
     if (!ready) return;
     postToFrame({
-      type: "slashdocs:pin-placing",
+      type: "bochord:pin-placing",
       on: !!placingPin,
       move: typeof placingPin === "string" ? placingPin : undefined,
     });
@@ -137,10 +137,10 @@ export function useCommentPins(
   // no release there.
   const post = useRef(postToFrame);
   post.current = postToFrame;
-  const onRelease = useRef(() => post.current({ type: "slashdocs:pins-release" }));
+  const onRelease = useRef(() => post.current({ type: "bochord:pins-release" }));
 
   useFrameMessage(frame, origin, ready, (data) => {
-    if (data.type === "slashdocs:pins-result" && Array.isArray(data.results)) {
+    if (data.type === "bochord:pins-result" && Array.isArray(data.results)) {
       // Capped: a forged message must not grow app state without bound.
       const results = (
         data.results as Array<{ id?: unknown; placed?: unknown; moved?: unknown }>
@@ -155,19 +155,19 @@ export function useCommentPins(
       setUnanchoredComments("pins", ids("placed", false));
       setMovedPins(ids("moved", true));
     }
-    if (data.type === "slashdocs:pin-placing")
+    if (data.type === "bochord:pin-placing")
       setPlacingPin(
         data.on === true && (typeof data.move === "string" ? data.move : true),
       );
-    if (data.type === "slashdocs:pin-place") {
+    if (data.type === "bochord:pin-place") {
       const anchor = parsePointAnchor(data.anchor);
       if (anchor) startDraft({ quote: anchor.quote ?? "", anchor });
     }
-    if (data.type === "slashdocs:pin-move" && typeof data.id === "string") {
+    if (data.type === "bochord:pin-move" && typeof data.id === "string") {
       const anchor = parsePointAnchor(data.anchor);
       if (anchor) movePin(data.id, anchor);
     }
-    if (data.type === "slashdocs:pin-dragging") {
+    if (data.type === "bochord:pin-dragging") {
       window.removeEventListener("pointerup", onRelease.current);
       if (data.on === true)
         window.addEventListener("pointerup", onRelease.current, { once: true });

@@ -4,24 +4,24 @@
 # server embeds and serves from /install.sh.
 version: 2
 
-project_name: slashdocs
+project_name: bochord
 
 before:
   hooks:
     - go mod download
 
 builds:
-  - id: slashdocs
+  - id: bochord
     main: ./cli
-    binary: slashdocs
+    binary: bochord
     env:
       - CGO_ENABLED=0
     flags:
       - -trimpath
     ldflags:
       - -s -w
-      - -X github.com/razorpay/slashdocs/cli/internal/cli.Version={{ .Tag }}
-      - -X github.com/razorpay/slashdocs/cli/internal/cli.Commit={{ .ShortCommit }}
+      - -X github.com/crestai-labs/bochord/cli/internal/cli.Version={{ .Tag }}
+      - -X github.com/crestai-labs/bochord/cli/internal/cli.Commit={{ .ShortCommit }}
     goos:
       - linux
       - darwin
@@ -65,22 +65,22 @@ changelog:
 
 release:
   github:
-    owner: razorpay
-    name: slashdocs
+    owner: crestai-labs
+    name: bochord
   draft: false
   prerelease: auto
   mode: replace
   header: |
-    ## slashdocs {{ .Tag }}
+    ## bochord {{ .Tag }}
 
     **Docker image**
 
     ```bash
-    docker pull razorpay/slashdocs:{{ .Version }}
+    docker pull crestai-labs/bochord:{{ .Version }}
     ```
 
     **CLI**: install from a running server with
-    `curl -fsSL https://<your-slashdocs-host>/install.sh | bash`, or download an
+    `curl -fsSL https://<your-bochord-host>/install.sh | bash`, or download an
     archive below.
   footer: |
-    See [docs/self-hosting.md](https://github.com/razorpay/slashdocs/blob/{{ .Tag }}/docs/self-hosting.md) for configuration.
+    See [docs/self-hosting.md](https://github.com/crestai-labs/bochord/blob/{{ .Tag }}/docs/self-hosting.md) for configuration.

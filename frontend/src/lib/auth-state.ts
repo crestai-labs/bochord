@@ -9,7 +9,7 @@ import { clearOneTimeKeys, setKeyAccount } from "./one-time-keys";
 import { clearTextDrafts, keepTextDraftsOf } from "./text-drafts";
 
 // Sign-out once only set this flag and kept the session cookie.
-const LEGACY_SIGNED_OUT_KEY = "slashdocs.frontend_signed_out";
+const LEGACY_SIGNED_OUT_KEY = "bochord.frontend_signed_out";
 
 // The sign-in page, which returns the reader to a page after sign-in. An
 // intent, such as "pin", asks that page to start it once the reader is back.
@@ -33,7 +33,7 @@ export function useSignInPath() {
 const accounts =
   typeof BroadcastChannel === "undefined"
     ? undefined
-    : new BroadcastChannel("slashdocs.account");
+    : new BroadcastChannel("bochord.account");
 
 // useEndSession forgets everything of the session in this tab: unsent
 // comments, keys that show once, and the cache. They must not outlive the

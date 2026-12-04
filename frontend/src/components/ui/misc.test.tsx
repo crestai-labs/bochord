@@ -15,7 +15,7 @@ describe("CodeBlock", () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     render(
       <TooltipProvider>
-        <CodeBlock>slashdocs docs create report.html</CodeBlock>
+        <CodeBlock>bochord docs create report.html</CodeBlock>
       </TooltipProvider>,
     );
 
@@ -24,7 +24,7 @@ describe("CodeBlock", () => {
 
     expect(screen.getByRole("button", { name: "Could not copy" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Could not copy");
-    expect(window.getSelection()?.toString()).toBe("slashdocs docs create report.html");
+    expect(window.getSelection()?.toString()).toBe("bochord docs create report.html");
     // The help stays until the next try, so that the reader can copy by hand.
     act(() => {
       vi.advanceTimersByTime(1500);

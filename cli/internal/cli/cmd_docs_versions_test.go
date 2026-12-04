@@ -73,8 +73,8 @@ func TestCreateAndPushRecordBaseVersion(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			t.Setenv("SLASHDOCS_SERVER", srv.URL)
-			t.Setenv("SLASHDOCS_TOKEN", "tok")
+			t.Setenv("BOCHORD_SERVER", srv.URL)
+			t.Setenv("BOCHORD_TOKEN", "tok")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			file := filepath.Join(t.TempDir(), "doc.html")
 			writeTestFile(t, file, []byte("<p>test</p>"))
@@ -114,10 +114,10 @@ func TestPushSendsTheSeqOfThePullAndTakesTheMergedVersion(t *testing.T) {
 		case "/v1/documents/doc_1":
 			writeTestJSON(t, w, map[string]any{"id": "doc_1", "current_version_id": "ver_open"})
 		case "/v1/documents/doc_1/versions/ver_open/html":
-			w.Header().Set("X-Slashdocs-Seq", "41")
+			w.Header().Set("X-Bochord-Seq", "41")
 			_, _ = w.Write([]byte(pulled))
 		case "/v1/documents/doc_1/versions/ver_merged/html":
-			w.Header().Set("X-Slashdocs-Seq", "44")
+			w.Header().Set("X-Bochord-Seq", "44")
 			_, _ = w.Write([]byte(merged))
 		case "/v1/documents/doc_1/versions":
 			requireMultipart(t, r)
@@ -155,8 +155,8 @@ func TestPushSendsTheSeqOfThePullAndTakesTheMergedVersion(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	file := filepath.Join(t.TempDir(), "doc.html")
 	base := func() string { return baseOfFile(t, file) }
@@ -200,13 +200,13 @@ func TestPushSendsTheSeqOfThePullAndTakesTheMergedVersion(t *testing.T) {
 	// tells the person what is true and what to do: the line ends with the
 	// command that writes the file, not with the code or the ids of the
 	// server.
-	again := " Run slashdocs docs pull doc_1 --out " + file + " to get the document as it is now, then make your change again."
+	again := " Run bochord docs pull doc_1 --out " + file + " to get the document as it is now, then make your change again."
 	const want = `Other people changed the same text, in "TTL of 10 minutes", and their text stays.`
 	for base, want := range map[string]string{
 		"ver_conflict": want + again,
 		"ver_point":    "Other people changed the same text, and their text stays." + again,
 		"ver_wrong":    "ver_wrong is not a version of this document." + again,
-		"ver_typing":   "People are editing this document, and slashdocs does not know which state of it this file holds. Run slashdocs docs pull doc_1 --out " + latestFile(file) + ", make your change in that file, and push that file without --base-version.",
+		"ver_typing":   "People are editing this document, and bochord does not know which state of it this file holds. Run bochord docs pull doc_1 --out " + latestFile(file) + ", make your change in that file, and push that file without --base-version.",
 	} {
 		_, err = Execute([]string{"docs", "push", "doc_1", file, "--base-version", base})
 		if err == nil || err.Error() != want {
@@ -261,8 +261,8 @@ func TestMergedPushSucceedsWhenTheSavedVersionCannotBeRead(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	file := filepath.Join(t.TempDir(), "doc.html")
 	writeTestFile(t, file, []byte("<p>mine</p>"))
@@ -270,7 +270,7 @@ func TestMergedPushSucceedsWhenTheSavedVersionCannotBeRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("push = %v, want no error: the push is saved", err)
 	}
-	if !strings.Contains(out, "Your change is in the document: ") || !strings.Contains(out, "Run slashdocs docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>mine</p>" {
+	if !strings.Contains(out, "Your change is in the document: ") || !strings.Contains(out, "Run bochord docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>mine</p>" {
 		t.Fatalf("output = %q, file = %q; want the pull line and the file of the person", out, string(readTestFile(t, file)))
 	}
 	// The file is not the saved version, so it is not the base of a push.
@@ -302,15 +302,15 @@ func TestMergedPushDoesNotWriteOverAFileThatChanged(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	writeTestFile(t, file, []byte("<p>mine</p>"))
 	out, err := Execute([]string{"docs", "push", "doc_1", file, "--base-version", "ver_1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "Other people edited this document while you worked, and your file does not have their edits. Run slashdocs docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>newer</p>" {
+	if !strings.Contains(out, "Other people edited this document while you worked, and your file does not have their edits. Run bochord docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>newer</p>" {
 		t.Fatalf("output = %q, file = %q; want the pull line and the file of the person", out, string(readTestFile(t, file)))
 	}
 	cfg, err := loadConfig()
@@ -340,8 +340,8 @@ func TestMergedPushSucceedsWhenTheFileCannotBeWritten(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	file := filepath.Join(t.TempDir(), "doc.html")
 	writeTestFile(t, file, []byte("<p>mine</p>"))
@@ -352,7 +352,7 @@ func TestMergedPushSucceedsWhenTheFileCannotBeWritten(t *testing.T) {
 	if err != nil {
 		t.Fatalf("push = %v, want no error: the push is saved", err)
 	}
-	if !strings.Contains(out, "Your change is in the document: ") || !strings.Contains(out, "Run slashdocs docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>mine</p>" {
+	if !strings.Contains(out, "Your change is in the document: ") || !strings.Contains(out, "Run bochord docs pull doc_1 --out "+latestFile(file)+", and make your next changes in that file.") || string(readTestFile(t, file)) != "<p>mine</p>" {
 		t.Fatalf("output = %q, file = %q; want the pushed line, the pull line and the file of the person", out, string(readTestFile(t, file)))
 	}
 	cfg, err := loadConfig()
@@ -381,8 +381,8 @@ func TestDocsEditSendsOnlyTheEdits(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	editsFile := filepath.Join(t.TempDir(), "edits.json")
 	writeTestFile(t, editsFile, []byte(`[{"old_string": "twice", "new_string": "three times", "replace_all": true}]`))
@@ -430,7 +430,7 @@ func TestTheBaseOfAPushIsTheBaseOfItsFile(t *testing.T) {
 		case "/v1/documents/doc_1":
 			writeTestJSON(t, w, map[string]any{"id": "doc_1", "current_version_id": fmt.Sprintf("ver_%d", seq)})
 		case fmt.Sprintf("/v1/documents/doc_1/versions/ver_%d/html", seq):
-			w.Header().Set("X-Slashdocs-Seq", fmt.Sprint(seq))
+			w.Header().Set("X-Bochord-Seq", fmt.Sprint(seq))
 			_, _ = fmt.Fprintf(w, "<p>at %d</p>", seq)
 		case "/v1/documents/doc_1/versions":
 			file := pushedFile(t, r)
@@ -443,8 +443,8 @@ func TestTheBaseOfAPushIsTheBaseOfItsFile(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	dir := t.TempDir()
 	work, other := filepath.Join(dir, "work.html"), filepath.Join(dir, "other file.html")
@@ -478,11 +478,11 @@ func TestTheBaseOfAPushIsTheBaseOfItsFile(t *testing.T) {
 	none := filepath.Join(dir, "new.html")
 	writeTestFile(t, none, []byte("<p>new</p>"))
 	for args, pull := range map[*[]string]string{
-		{"docs", "push", "doc_1", none}:  "doc_1 this file holds, and a push on a guessed version can remove the text of other people. Run slashdocs docs pull doc_1 --out " + filepath.Join(dir, "new.latest.html"),
-		{"docs", "push", "doc_2", other}: "doc_2 this file holds, and a push on a guessed version can remove the text of other people. Run slashdocs docs pull doc_2 --out '" + latestFile(other) + "'",
-		{"docs", "push", "doc_1", "-"}:   "doc_1 this file holds, and a push on a guessed version can remove the text of other people. Run slashdocs docs pull doc_1 --out <file>",
+		{"docs", "push", "doc_1", none}:  "doc_1 this file holds, and a push on a guessed version can remove the text of other people. Run bochord docs pull doc_1 --out " + filepath.Join(dir, "new.latest.html"),
+		{"docs", "push", "doc_2", other}: "doc_2 this file holds, and a push on a guessed version can remove the text of other people. Run bochord docs pull doc_2 --out '" + latestFile(other) + "'",
+		{"docs", "push", "doc_1", "-"}:   "doc_1 this file holds, and a push on a guessed version can remove the text of other people. Run bochord docs pull doc_1 --out <file>",
 	} {
-		want := "slashdocs does not know which version of " + pull + ", make your change in that file, and push that file"
+		want := "bochord does not know which version of " + pull + ", make your change in that file, and push that file"
 		if _, err := Execute(*args); err == nil || err.Error() != want {
 			t.Errorf("%v = %v, want %q", *args, err, want)
 		}
@@ -511,7 +511,7 @@ func TestAnUnchangedPushKeepsTheBaseOfTheFile(t *testing.T) {
 				case "/v1/documents/doc_1":
 					writeTestJSON(t, w, map[string]any{"id": "doc_1", "current_version_id": "ver_1"})
 				case "/v1/documents/doc_1/versions/ver_1/html":
-					w.Header().Set("X-Slashdocs-Seq", "1")
+					w.Header().Set("X-Bochord-Seq", "1")
 					_, _ = w.Write([]byte(pulled))
 				case "/v1/documents/doc_1/versions":
 					file := pushedFile(t, r)
@@ -530,8 +530,8 @@ func TestAnUnchangedPushKeepsTheBaseOfTheFile(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			t.Setenv("SLASHDOCS_SERVER", srv.URL)
-			t.Setenv("SLASHDOCS_TOKEN", "tok")
+			t.Setenv("BOCHORD_SERVER", srv.URL)
+			t.Setenv("BOCHORD_TOKEN", "tok")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			file := filepath.Join(t.TempDir(), "doc.html")
 			if _, err := Execute([]string{"docs", "pull", "doc_1", "--out", file}); err != nil {
@@ -560,8 +560,8 @@ func TestTheConflictTextHasNoControlCharacters(t *testing.T) {
 		writeTestJSON(t, w, map[string]any{"error": map[string]any{"code": "version_conflict", "message": "server text", "details": map[string]any{"text": "TTL \x1b[2Jof\r 10\x07"}}})
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	file := filepath.Join(t.TempDir(), "doc.html")
 	writeTestFile(t, file, []byte("<p>mine</p>"))
@@ -585,8 +585,8 @@ func TestDocsEditSaysWhenNothingChanged(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if out, err := Execute([]string{"docs", "edit", "doc_1", "--old", "a", "--new", "a"}); err != nil || out != "Nothing changed.\n" {
 		t.Fatalf("output = %q, %v; want only that nothing changed", out, err)

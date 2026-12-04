@@ -15,7 +15,7 @@ describe("AccountMenu", () => {
   it("opens the setup guide and keeps its progress", async () => {
     const user = userEvent.setup();
     localStorage.setItem(
-      "slashdocs.onboarding",
+      "bochord.onboarding",
       JSON.stringify({ status: "active", path: "cli", steps: { cli_installed: true } }),
     );
     render(

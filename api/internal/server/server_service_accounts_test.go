@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 func TestCreateServiceAccountStartsWithoutDocumentGrants(t *testing.T) {

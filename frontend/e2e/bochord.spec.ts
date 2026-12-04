@@ -66,7 +66,7 @@ test("the saved browser session came from a complete Dex login", async ({ page }
 
 test("uploads HTML in the UI and renders it only on the render origin", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Browser upload");
   await page.goto("/app/documents");
@@ -94,7 +94,7 @@ test("uploads HTML in the UI and renders it only on the render origin", async ({
   await expect(page).toHaveURL(/\/app\/d\/doc_[^/?]+$/);
   const documentID = new URL(page.url()).pathname.split("/").at(-1);
   expect(documentID).toBeTruthy();
-  slashdocs.trackDocument(documentID!);
+  bochord.trackDocument(documentID!);
 
   const outerFrame = page.locator('iframe[title="Rendered document"]');
   await expect(outerFrame).toBeVisible();
@@ -109,10 +109,10 @@ test("uploads HTML in the UI and renders it only on the render origin", async ({
 
 test("creates a structured mention with a clean API body", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Structured mention");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
 
   await page.goto(`/app/d/${document.id}`);
   const selectedText = renderedDocument(page).locator("#comment-target");
@@ -173,12 +173,12 @@ test("creates a structured mention with a clean API body", async ({
   await expect(renderedMention).toHaveClass(/bg-\[var\(--color-accent-muted\)\]/);
 });
 
-test("shows more documents after the first page", async ({ page, slashdocs }) => {
+test("shows more documents after the first page", async ({ page, bochord }) => {
   // The server sends 25 documents a page. One word finds only these ones.
   const word = uniqueName("paged").split(" ").at(-1)!;
   for (let i = 0; i < 26; i++) {
     const title = `Paged ${word} ${i}`;
-    await slashdocs.createDocument(title, documentHTML(title));
+    await bochord.createDocument(title, documentHTML(title));
   }
 
   await page.goto("/app/documents");
@@ -192,12 +192,9 @@ test("shows more documents after the first page", async ({ page, slashdocs }) =>
   await expect(more).toHaveCount(0);
 });
 
-test("shares a document through its general access role", async ({
-  page,
-  slashdocs,
-}) => {
+test("shares a document through its general access role", async ({ page, bochord }) => {
   const title = uniqueName("General access");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
 
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Share", exact: true }).click();
@@ -208,7 +205,7 @@ test("shares a document through its general access role", async ({
   await generalAccess.click();
   await page.getByRole("menuitem", { name: "Viewer" }).click();
   await expect(generalAccess).toHaveAccessibleName("General access role: Viewer");
-  const access = await slashdocs.documentAccess(document.id);
+  const access = await bochord.documentAccess(document.id);
   expect(
     access.some(
       (item) => item.principal.type === "anyone" && item.effective_role === "viewer",
@@ -218,11 +215,11 @@ test("shares a document through its general access role", async ({
 
 test("moves a document into a folder and returns it to root when deleting the folder", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const documentTitle = uniqueName("Folder document");
   const folderTitle = uniqueName("Browser folder");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     documentTitle,
     documentHTML(documentTitle),
   );
@@ -244,7 +241,7 @@ test("moves a document into a folder and returns it to root when deleting the fo
   const createdFolder = (await createFolderResponse.json()) as { id: string };
   expect(createdFolder.id).toMatch(/^fld_/);
   const folderID = createdFolder.id;
-  slashdocs.trackFolder(folderID);
+  bochord.trackFolder(folderID);
   await expect(entryRow(page, folderTitle)).toBeVisible();
 
   const documentRow = entryRow(page, documentTitle);
@@ -272,18 +269,18 @@ test("moves a document into a folder and returns it to root when deleting the fo
   await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
   const deleteResponse = await deleteResponsePromise;
   expect(deleteResponse.ok()).toBeTruthy();
-  slashdocs.untrackFolder(folderID);
+  bochord.untrackFolder(folderID);
 
   await expect(entryRow(page, folderTitle)).toBeHidden();
   await expect(entryRow(page, documentTitle)).toBeVisible();
-  const movedDocument = await slashdocs.getDocument(document.id);
+  const movedDocument = await bochord.getDocument(document.id);
   expect(movedDocument.parent_folder_id).toBeFalsy();
 });
 
 test("delivers a KV patch to a second open page through the live connection", async ({
   page,
   context,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Live KV");
   const key = `live_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -297,15 +294,15 @@ test("delivers a KV patch to a second open page through the live connection", as
     <script>
       const output = document.getElementById("live-value");
       async function renderValue() {
-        const value = await window.slashdocs.kv.get(${JSON.stringify(key)});
+        const value = await window.bochord.kv.get(${JSON.stringify(key)});
         output.textContent = value === undefined ? "ready" : String(value);
       }
-      window.slashdocs.on("kvchange", renderValue);
+      window.bochord.on("kvchange", renderValue);
       renderValue();
     </script>
   </body>
 </html>`;
-  const document = await slashdocs.createDocument(title, html);
+  const document = await bochord.createDocument(title, html);
   const secondPage = await context.newPage();
   // The server sends the first message after it subscribes to the events.
   const secondPageStream = secondPage
@@ -324,6 +321,6 @@ test("delivers a KV patch to a second open page through the live connection", as
   await expect(secondOutput).toHaveText("ready");
   await secondPageStream;
 
-  await slashdocs.patchKV(document.id, key, value);
+  await bochord.patchKV(document.id, key, value);
   await expect(secondOutput).toHaveText(value);
 });

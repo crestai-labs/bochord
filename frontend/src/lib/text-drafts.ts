@@ -55,7 +55,7 @@ const mapValues = <T, U>(o: Record<string, T> | undefined, f: (value: T) => U) =
   Object.fromEntries(Object.entries(o ?? {}).map(([key, value]) => [key, f(value)]));
 
 // A change to the form of a draft takes a new key.
-const store = createPersistentStore<Owners>("slashdocs.text-drafts.v3", {}, (parsed) =>
+const store = createPersistentStore<Owners>("bochord.text-drafts.v3", {}, (parsed) =>
   mapValues(parsed as Owners, (docs) =>
     mapValues(docs, (drafts) =>
       Object.fromEntries(Object.entries(drafts ?? {}).filter(([, d]) => valid(d))),
@@ -105,7 +105,7 @@ export function clearTextDrafts() {
 // A load of the frame holds the lock of its draft while it is on its page,
 // in each tab of the browser (see enter). Only a draft with no live load is sent
 // by another page, so that one text never goes from two senders.
-export const draftLock = (id: string) => `slashdocs.text-draft.${id}`;
+export const draftLock = (id: string) => `bochord.text-draft.${id}`;
 
 // unowned runs work for a draft that no live load holds, and does nothing
 // for another one. Without locks, as on a page that is not served over

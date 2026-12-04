@@ -11,9 +11,9 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/razorpay/slashdocs/api/internal/blob"
-	dbsqlc "github.com/razorpay/slashdocs/api/internal/db/sqlc"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/blob"
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // maxSearchTextBytes keeps a version's tsvector below the PostgreSQL limit of

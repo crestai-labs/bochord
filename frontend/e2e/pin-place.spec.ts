@@ -98,10 +98,10 @@ async function tipOf(pin: Locator) {
 
 test("a pin placed in the page margin stays at the click after a reload", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Margin pin");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const intro = renderedDocument(page).locator("#intro");
   const box = (await intro.boundingBox())!;
@@ -126,10 +126,10 @@ test("a pin placed in the page margin stays at the click after a reload", async 
 
 test("a pin whose element is gone shows at its page spot, marked as moved", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Moved pin");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const intro = renderedDocument(page).locator("#intro");
   const box = await intro.boundingBox();
@@ -140,7 +140,7 @@ test("a pin whose element is gone shows at its page spot, marked as moved", asyn
     "Keep this intro",
   );
 
-  await slashdocs.pushVersion(document.id, documentHTML(title, false));
+  await bochord.pushVersion(document.id, documentHTML(title, false));
   await page.goto(`/app/d/${document.id}`);
   await expect(intro).toHaveCount(0);
   const pin = bridge(page).getByRole("button", { name: /^Comment.*, moved/ });
@@ -157,10 +157,10 @@ test("a pin whose element is gone shows at its page spot, marked as moved", asyn
 
 test("a pin from a desktop margin is named by its block and stays on a phone screen", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Margin pin");
-  const document = await slashdocs.createDocument(title, stepsHTML(title));
+  const document = await bochord.createDocument(title, stepsHTML(title));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/app/d/${document.id}`);
   const steps = renderedDocument(page).locator("#steps");
@@ -193,10 +193,10 @@ test("a pin from a desktop margin is named by its block and stays on a phone scr
 
 test("a moved pin below a shorter page shows at its end, wears a dashed ring, and moves", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Short page pin");
-  const document = await slashdocs.createDocument(title, stepsHTML(title, 30));
+  const document = await bochord.createDocument(title, stepsHTML(title, 30));
   await page.goto(`/app/d/${document.id}`);
   const p27 = renderedDocument(page).locator("#p27");
   await p27.scrollIntoViewIfNeeded();
@@ -205,7 +205,7 @@ test("a moved pin below a shorter page shows at its end, wears a dashed ring, an
   await page.mouse.click(box.x + 20, box.y + box.height / 2);
   const comment = await post(page, "Keep paragraph 27");
 
-  await slashdocs.pushVersion(document.id, stepsHTML(title));
+  await bochord.pushVersion(document.id, stepsHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await expect(renderedDocument(page).locator("#p27")).toHaveCount(0);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
@@ -235,9 +235,9 @@ test("a moved pin below a shorter page shows at its end, wears a dashed ring, an
   await expect(thread.getByText("Moved: its element is gone")).toHaveCount(0);
 });
 
-test("a pin can be placed with the keyboard only", async ({ page, slashdocs }) => {
+test("a pin can be placed with the keyboard only", async ({ page, bochord }) => {
   const title = uniqueName("Keyboard pin");
-  const document = await slashdocs.createDocument(title, stepsHTML(title));
+  const document = await bochord.createDocument(title, stepsHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await expect(renderedDocument(page).locator("#intro")).toBeVisible();
 
@@ -272,10 +272,10 @@ test("a pin can be placed with the keyboard only", async ({ page, slashdocs }) =
 
 test("the document frame does not scroll sideways on a phone", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Narrow frame");
-  const document = await slashdocs.createDocument(title, stepsHTML(title));
+  const document = await bochord.createDocument(title, stepsHTML(title));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/app/d/${document.id}`);
   const root = renderedDocument(page).locator("html");
@@ -289,10 +289,10 @@ test("the document frame does not scroll sideways on a phone", async ({
 
 test("keyboard placement works again and again in one page, with Esc and the Esc chord between", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Keyboard pins again");
-  const document = await slashdocs.createDocument(title, stepsHTML(title));
+  const document = await bochord.createDocument(title, stepsHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await expect(renderedDocument(page).locator("#intro")).toBeVisible();
   await page.evaluate(() => {

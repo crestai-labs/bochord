@@ -19,7 +19,7 @@ const (
 	commentStatusResolved = "resolved"
 	// commentMentionsMediaType is a rolling-upgrade sentinel: old servers reject
 	// it before writing, so structured metadata can never be silently dropped.
-	commentMentionsMediaType = "application/vnd.slashdocs.comment-mentions+json"
+	commentMentionsMediaType = "application/vnd.bochord.comment-mentions+json"
 )
 
 // Comment placement statuses relative to the rendered version.

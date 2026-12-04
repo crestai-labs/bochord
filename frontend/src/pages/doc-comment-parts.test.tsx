@@ -127,7 +127,7 @@ it("keeps a reply after the thread closes, until it is posted", async () => {
   expect(post).toHaveBeenCalledWith("doc-1", "cmt_1", "Half a thought", []);
   expect(box).toHaveValue("");
   await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
-  expect(localStorage.getItem("slashdocs.reply-drafts")).toBe("{}");
+  expect(localStorage.getItem("bochord.reply-drafts")).toBe("{}");
 });
 
 it.each([
@@ -268,7 +268,7 @@ it("keeps an edit open with the words typed while it saved", async () => {
 // otherTab writes a reply draft as another tab does: to storage, with a
 // storage event.
 function otherTab(body: string) {
-  const key = "slashdocs.reply-drafts";
+  const key = "bochord.reply-drafts";
   const value = JSON.stringify({
     "doc-1": { cmt_1: { body, mentions: [], updatedAt: Date.now() } },
   });
@@ -277,7 +277,7 @@ function otherTab(body: string) {
 }
 const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, 350)));
 const storedReply = () =>
-  JSON.parse(localStorage.getItem("slashdocs.reply-drafts")!)["doc-1"]?.cmt_1?.body;
+  JSON.parse(localStorage.getItem("bochord.reply-drafts")!)["doc-1"]?.cmt_1?.body;
 
 it("takes a reply draft that another tab changed, and keeps both when both changed", async () => {
   localStorage.clear();

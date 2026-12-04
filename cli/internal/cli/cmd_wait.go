@@ -54,7 +54,7 @@ and when this CLI did not write it. Thus a person who reviews in the browser
 as the same user as the CLI gives feedback too. The first wait on a document
 counts the messages after its start, so run it right after you publish. When
 nothing comes before --timeout, wait prints "No new feedback.".`,
-		Example: "  slashdocs docs wait doc_123\n  slashdocs docs wait doc_123 --settle 30s --timeout 5m",
+		Example: "  bochord docs wait doc_123\n  bochord docs wait doc_123 --settle 30s --timeout 5m",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			doc, start := args[0], time.Now()

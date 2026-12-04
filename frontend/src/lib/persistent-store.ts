@@ -35,7 +35,7 @@ export function createPersistentStore<T>(
   deserialize: (parsed: unknown) => T = (p) => p as T,
   words?: (value: T) => string[],
 ) {
-  const event = `slashdocs:persist:${key}`;
+  const event = `bochord:persist:${key}`;
 
   // Cache the parsed snapshot so useSyncExternalStore sees a stable reference
   // between renders unless the stored string actually changes.

@@ -83,9 +83,9 @@ async function versions(page: Page, id: string) {
 const saved = (page: Page, id: string, source: string) =>
   expect.poll(() => latestSource(page, id)).toBe(source);
 
-test("changes only the third of four identical labels", async ({ page, slashdocs }) => {
+test("changes only the third of four identical labels", async ({ page, bochord }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Labels"), html);
+  const document = await bochord.createDocument(uniqueName("Labels"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, ".card strong", "Try it.", { nth: 2 });
@@ -103,9 +103,9 @@ test("changes only the third of four identical labels", async ({ page, slashdocs
   await expect(labels).toHaveText(["Try it.", "Try it.", "Read it.", "Try it."]);
 });
 
-test("Enter opens a new paragraph to type in", async ({ page, slashdocs }) => {
+test("Enter opens a new paragraph to type in", async ({ page, bochord }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Enter"), html);
+  const document = await bochord.createDocument(uniqueName("Enter"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#tail", "giving up.", { collapse: true });
@@ -122,9 +122,9 @@ test("Enter opens a new paragraph to type in", async ({ page, slashdocs }) => {
   );
 });
 
-test("Cmd or Ctrl+B makes the selected words bold", async ({ page, slashdocs }) => {
+test("Cmd or Ctrl+B makes the selected words bold", async ({ page, bochord }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Bold"), html);
+  const document = await bochord.createDocument(uniqueName("Bold"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#tail", "twice");
@@ -136,9 +136,9 @@ test("Cmd or Ctrl+B makes the selected words bold", async ({ page, slashdocs }) 
   );
 });
 
-test("Enter at the end of a list item adds an item", async ({ page, slashdocs }) => {
+test("Enter at the end of a list item adds an item", async ({ page, bochord }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("List"), html);
+  const document = await bochord.createDocument(uniqueName("List"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#steps li", "Run the tool", { nth: 1, collapse: true });
@@ -165,13 +165,13 @@ test("Enter at the end of a list item adds an item", async ({ page, slashdocs })
 // never moves the focus out of the document, where the next keys go nowhere.
 test("Tab moves the caret to the next cell of a table, and keeps the focus outside one", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML().replace(
     "</body>",
     '<table id="grid"><tr><td>cell one</td><td>cell two</td></tr></table></body>',
   );
-  const document = await slashdocs.createDocument(uniqueName("Tab"), html);
+  const document = await bochord.createDocument(uniqueName("Tab"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#grid td", "one", { collapse: true });
@@ -216,10 +216,10 @@ for (const [name, last, keys] of [
 ] as const)
   test(`${name} over whole paragraphs puts the text in the first one`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
-    const document = await slashdocs.createDocument(uniqueName("Replace"), html);
+    const document = await bochord.createDocument(uniqueName("Replace"), html);
 
     await openEditable(page, document.id);
     await selectBlocks(page, "#intro", last);
@@ -230,9 +230,9 @@ for (const [name, last, keys] of [
     await saved(page, document.id, html.slice(0, start) + "R" + html.slice(end));
   });
 
-test("two tabs that edit different text both save", async ({ page, slashdocs }) => {
+test("two tabs that edit different text both save", async ({ page, bochord }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Two tabs"), html);
+  const document = await bochord.createDocument(uniqueName("Two tabs"), html);
   const other = await page.context().newPage();
 
   await openEditable(page, document.id);
@@ -263,7 +263,7 @@ test("two tabs that edit different text both save", async ({ page, slashdocs }) 
   }
 });
 
-test("text from a script offers to ask an agent", async ({ page, slashdocs }) => {
+test("text from a script offers to ask an agent", async ({ page, bochord }) => {
   const html = documentHTML().replace(
     "</body>",
     `<p>Status: <span id="status"></span></p>
@@ -274,7 +274,7 @@ test("text from a script offers to ask an agent", async ({ page, slashdocs }) =>
     </script>
   </body>`,
   );
-  const document = await slashdocs.createDocument(uniqueName("Script text"), html);
+  const document = await bochord.createDocument(uniqueName("Script text"), html);
 
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#status").click();
@@ -288,20 +288,20 @@ test("text from a script offers to ask an agent", async ({ page, slashdocs }) =>
   await expect(
     page.getByText("Please change “3 steps” to:", { exact: false }),
   ).toBeVisible();
-  const unchanged = await slashdocs.getDocument(document.id);
+  const unchanged = await bochord.getDocument(document.id);
   expect(unchanged.current_version_id).toBe(document.current_version_id);
 });
 
 test("text in a drawing is not editable, and offers to ask an agent", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML().replace(
     "</body>",
     `<svg width="200" height="40"><text id="chart-label" x="0" y="20">Sales by month</text></svg>
   </body>`,
   );
-  const document = await slashdocs.createDocument(uniqueName("Drawing"), html);
+  const document = await bochord.createDocument(uniqueName("Drawing"), html);
 
   await openEditable(page, document.id);
   const label = renderedDocument(page).locator("#chart-label");
@@ -319,13 +319,13 @@ test("text in a drawing is not editable, and offers to ask an agent", async ({
   await expect(
     page.getByText("Please change “Sales by month” to:", { exact: false }),
   ).toBeVisible();
-  const unchanged = await slashdocs.getDocument(document.id);
+  const unchanged = await bochord.getDocument(document.id);
   expect(unchanged.current_version_id).toBe(document.current_version_id);
 });
 
 test("text from one script string changes in every place it shows", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML().replace(
     "</body>",
@@ -339,7 +339,7 @@ test("text from one script string changes in every place it shows", async ({
     </script>
   </body>`,
   );
-  const document = await slashdocs.createDocument(uniqueName("Script string"), html);
+  const document = await bochord.createDocument(uniqueName("Script string"), html);
 
   await openEditable(page, document.id);
   await renderedDocument(page).locator("#labels button").first().click();
@@ -358,7 +358,7 @@ test("text from one script string changes in every place it shows", async ({
 
 test("saves only the editor's words while a script changes other text", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML().replace(
     "</body>",
@@ -372,7 +372,7 @@ test("saves only the editor's words while a script changes other text", async ({
     </script>
   </body>`,
   );
-  const document = await slashdocs.createDocument(uniqueName("Script clock"), html);
+  const document = await bochord.createDocument(uniqueName("Script clock"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#tail", "twice");
@@ -383,35 +383,35 @@ test("saves only the editor's words while a script changes other text", async ({
 
 test("keeps the highlights of other paragraphs while the editor types", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Highlights"), html);
-  await slashdocs.createComment(document.id, "Which guide?", {
+  const document = await bochord.createDocument(uniqueName("Highlights"), html);
+  await bochord.createComment(document.id, "Which guide?", {
     quote: "read this guide",
   });
-  await slashdocs.createComment(document.id, "Why twice?", { quote: "retry twice" });
+  await bochord.createComment(document.id, "Why twice?", { quote: "retry twice" });
 
   await openEditable(page, document.id);
-  const marks = renderedDocument(page).locator("mark.slashdocs-mark");
+  const marks = renderedDocument(page).locator("mark.bochord-mark");
   await expect(marks).toHaveCount(2);
   await placeCaret(page, "#intro", "owners");
   await page.keyboard.type("readers");
   // Only the paragraph that takes the typing loses its highlight, until the
   // server has the text.
-  expect(
-    await renderedDocument(page).locator("#tail mark.slashdocs-mark").count(),
-  ).toBe(1);
+  expect(await renderedDocument(page).locator("#tail mark.bochord-mark").count()).toBe(
+    1,
+  );
   await saved(page, document.id, html.replace("owners", "readers"));
   await expect(marks).toHaveCount(2);
 });
 
 test("a restore from the history keeps the typed sitting as an entry of its own", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("History"), html);
+  const document = await bochord.createDocument(uniqueName("History"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#tail", "twice");
@@ -452,11 +452,11 @@ test("a restore from the history keeps the typed sitting as an entry of its own"
 test("Undo after another person typed in the same paragraph takes back only the editor's last typing", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Undo"), html);
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(uniqueName("Undo"), html);
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -488,10 +488,10 @@ test("Undo after another person typed in the same paragraph takes back only the 
 
 test("a push between the keys of an editor keeps the words of both, and the sitting stays one entry", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Elsewhere"), html);
+  const document = await bochord.createDocument(uniqueName("Elsewhere"), html);
 
   await openEditable(page, document.id);
   await placeCaret(page, "#tail", "twice");
@@ -499,7 +499,7 @@ test("a push between the keys of an editor keeps the words of both, and the sitt
   await saved(page, document.id, html.replace("twice", "three"));
   // An agent that read the document before the editor typed changes other
   // text, and the editor types on.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     html.replace("keep it", "share it"),
     document.current_version_id,
@@ -523,18 +523,18 @@ test("a push between the keys of an editor keeps the words of both, and the sitt
 
 test("a push of a file that equals the document makes no History entry", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Same push"), html);
+  const document = await bochord.createDocument(uniqueName("Same push"), html);
   const pushed = html.replace("keep it", "share it");
-  await slashdocs.pushVersion(document.id, pushed);
+  await bochord.pushVersion(document.id, pushed);
   expect(await versions(page, document.id)).toHaveLength(2);
-  const { current_version_id } = await slashdocs.getDocument(document.id);
+  const { current_version_id } = await bochord.getDocument(document.id);
 
-  await slashdocs.pushVersion(document.id, pushed);
+  await bochord.pushVersion(document.id, pushed);
   expect(await versions(page, document.id)).toHaveLength(2);
-  expect((await slashdocs.getDocument(document.id)).current_version_id).toBe(
+  expect((await bochord.getDocument(document.id)).current_version_id).toBe(
     current_version_id,
   );
   expect(await latestSource(page, document.id)).toBe(pushed);
@@ -543,11 +543,11 @@ test("a push of a file that equals the document makes no History entry", async (
 test("Bold by one person keeps the caret of another person later in the paragraph", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const html = documentHTML();
-  const document = await slashdocs.createDocument(uniqueName("Bold caret"), html);
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(uniqueName("Bold caret"), html);
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -579,10 +579,10 @@ test("Bold by one person keeps the caret of another person later in the paragrap
 test.describe("formatting", () => {
   test("the Bold button of the selection actions makes the words bold", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
-    const document = await slashdocs.createDocument(uniqueName("Bold button"), html);
+    const document = await bochord.createDocument(uniqueName("Bold button"), html);
 
     await openEditable(page, document.id);
     await placeCaret(page, "#tail", "twice");
@@ -598,10 +598,10 @@ test.describe("formatting", () => {
 
   test("Cmd or Ctrl+B at a caret makes the next typed words bold", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
-    const document = await slashdocs.createDocument(uniqueName("Bold caret"), html);
+    const document = await bochord.createDocument(uniqueName("Bold caret"), html);
 
     await openEditable(page, document.id);
     await placeCaret(page, "#tail", "retry ", { collapse: true });
@@ -616,14 +616,14 @@ test.describe("formatting", () => {
 
   test("Cmd or Ctrl+K in a link shows its address, and Remove link takes it off", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
     const linked = html.replace(
       "this guide",
       '<a href="https://example.com/guide">this guide</a>',
     );
-    const document = await slashdocs.createDocument(uniqueName("Link"), linked);
+    const document = await bochord.createDocument(uniqueName("Link"), linked);
 
     await openEditable(page, document.id);
     await placeCaret(page, "#intro a", "this", { collapse: true });
@@ -639,13 +639,13 @@ test.describe("formatting", () => {
 
   test("a numbered list that Enter splits keeps its numbers", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML().replace(
       "</body>",
       "<ol><li>Plan</li><li>Build</li><li>Ship</li></ol>\n  </body>",
     );
-    const document = await slashdocs.createDocument(uniqueName("Numbers"), html);
+    const document = await bochord.createDocument(uniqueName("Numbers"), html);
 
     await openEditable(page, document.id);
     await placeCaret(page, "ol li", "Build", { nth: 1, collapse: true });
@@ -681,10 +681,10 @@ test.describe("saving", () => {
 
   test("deleting all the text of a badge and typing keeps the badge", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = scriptHTML();
-    const document = await slashdocs.createDocument(uniqueName("Badge"), html);
+    const document = await bochord.createDocument(uniqueName("Badge"), html);
 
     await openEditable(page, document.id);
     await placeCaret(page, ".badge", "Pending", { collapse: true });
@@ -695,10 +695,10 @@ test.describe("saving", () => {
 
   test("deleting all of a script text and typing keeps the element and the script", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = scriptHTML();
-    const document = await slashdocs.createDocument(uniqueName("Health"), html);
+    const document = await bochord.createDocument(uniqueName("Health"), html);
 
     await openEditable(page, document.id);
     const health = renderedDocument(page).locator("#health");
@@ -717,7 +717,7 @@ test.describe("saving", () => {
 
   test("a refused script edit stays on screen as not saved", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML().replace(
       "</body>",
@@ -730,7 +730,7 @@ test.describe("saving", () => {
     </body>`,
     );
     // The script shows a string of another length in capitals.
-    const document = await slashdocs.createDocument(uniqueName("Refused"), html);
+    const document = await bochord.createDocument(uniqueName("Refused"), html);
 
     await openEditable(page, document.id);
     const state = renderedDocument(page).locator("#state");
@@ -740,17 +740,17 @@ test.describe("saving", () => {
     await page.keyboard.type("Done");
     await expect(notSaved(page)).toBeVisible();
     await expect(page.getByRole("button", { name: "Discard my change" })).toBeVisible();
-    const unchanged = await slashdocs.getDocument(document.id);
+    const unchanged = await bochord.getDocument(document.id);
     expect(unchanged.current_version_id).toBe(document.current_version_id);
   });
 
   test("browser Back while keys wait for a slow save keeps the edit", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
     const title = uniqueName("Back");
-    const document = await slashdocs.createDocument(title, html);
+    const document = await bochord.createDocument(title, html);
 
     // The document opens from the list, so that Back is a move in the app.
     await page.goto("/app/documents");
@@ -773,10 +773,10 @@ test.describe("saving", () => {
 
   test("a line break at the end of a paragraph stays after a reload", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML();
-    const document = await slashdocs.createDocument(uniqueName("Break"), html);
+    const document = await bochord.createDocument(uniqueName("Break"), html);
 
     await openEditable(page, document.id);
     await placeCaret(page, "#tail", "giving up.", { collapse: true });
@@ -790,7 +790,7 @@ test.describe("saving", () => {
 
   test("a script string in several places warns first, and its save keeps the place", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const html = documentHTML().replace(
       "</body>",
@@ -806,7 +806,7 @@ test.describe("saving", () => {
       </script>
     </body>`,
     );
-    const document = await slashdocs.createDocument(uniqueName("Places"), html);
+    const document = await bochord.createDocument(uniqueName("Places"), html);
 
     await openEditable(page, document.id);
     const chips = renderedDocument(page).locator("#chips b");
@@ -853,9 +853,9 @@ test.describe("saving", () => {
 
   test("Esc in the text leaves Edit mode and keeps the page", async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(uniqueName("Esc"), documentHTML());
+    const document = await bochord.createDocument(uniqueName("Esc"), documentHTML());
 
     await page.goto(`/app/d/${document.id}`);
     for (let i = 0; i < 3; i++) {

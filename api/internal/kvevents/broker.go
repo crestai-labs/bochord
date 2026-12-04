@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 const (
@@ -26,7 +26,7 @@ const (
 	autoReconnectLimit  = 3
 	// relayPayloadPrefix marks a notification that carries a relayed event
 	// instead of the ID of a document with new stored events.
-	relayPayloadPrefix = "__slashdocs_relay__:"
+	relayPayloadPrefix = "__bochord_relay__:"
 	// maxRelayPayload is the PostgreSQL limit on a notification payload.
 	maxRelayPayload = 7999
 )
@@ -50,7 +50,7 @@ const (
 	ModePoll Mode = "poll"
 )
 
-// ParseMode validates a slashdocs_KV_EVENTS_MODE value. An empty value selects
+// ParseMode validates a bochord_KV_EVENTS_MODE value. An empty value selects
 // automatic detection.
 func ParseMode(raw string) (Mode, error) {
 	mode := Mode(strings.ToLower(strings.TrimSpace(raw)))
@@ -61,7 +61,7 @@ func ParseMode(raw string) (Mode, error) {
 	case ModeAuto, ModeNotify, ModePoll:
 		return mode, nil
 	default:
-		return "", fmt.Errorf("SLASHDOCS_KV_EVENTS_MODE must be %q, %q, or %q (got %q)", ModeAuto, ModeNotify, ModePoll, raw)
+		return "", fmt.Errorf("BOCHORD_KV_EVENTS_MODE must be %q, %q, or %q (got %q)", ModeAuto, ModeNotify, ModePoll, raw)
 	}
 }
 

@@ -18,10 +18,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	dbsqlc "github.com/razorpay/slashdocs/api/internal/db/sqlc"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 // The live document. An edit is an operation in the log of its document

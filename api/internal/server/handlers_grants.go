@@ -9,9 +9,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/bots"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/bots"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // resolveGrantPrincipal turns a grant request's address or inline principal
@@ -37,7 +37,7 @@ func respondGrantPrincipalError(c *gin.Context, err error) {
 	case errors.Is(err, errPrincipalIDRequired):
 		badRequest(c, "principal id, user email, or service account name is required")
 	case errors.Is(err, errUnknownUserEmail):
-		badRequest(c, "No slashdocs user exists for that email. Ask them to sign in once, then try again.")
+		badRequest(c, "No bochord user exists for that email. Ask them to sign in once, then try again.")
 	case errors.Is(err, errGoogleGroupsDisabled):
 		badRequest(c, "Google Group sharing is not available")
 	case errors.Is(err, repo.ErrNotFound):

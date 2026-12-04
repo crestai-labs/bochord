@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/razorpay/slashdocs/cli/internal/cli"
+	"github.com/crestai-labs/bochord/cli/internal/cli"
 )
 
 func main() {

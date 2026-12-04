@@ -114,7 +114,7 @@ function svgHighlight(
   }
   // Reuse the existing rect when several text nodes of one comment live in
   // the same SVG element (e.g. a <text> with <tspan> children).
-  if (id && el.dataset.cid === id && el.classList.contains("slashdocs-svg-mark-text")) {
+  if (id && el.dataset.cid === id && el.classList.contains("bochord-svg-mark-text")) {
     return 1;
   }
   let box;
@@ -127,9 +127,9 @@ function svgHighlight(
     return 0;
   }
   const rect = el.ownerDocument.createElementNS(SVG_NS, "rect");
-  rect.classList.add("slashdocs-svg-mark-rect");
+  rect.classList.add("bochord-svg-mark-rect");
   if (active) {
-    rect.classList.add("slashdocs-mark-active");
+    rect.classList.add("bochord-mark-active");
   }
   if (id) {
     rect.dataset.cid = id;
@@ -140,7 +140,7 @@ function svgHighlight(
   rect.setAttribute("width", String(box.width + 6));
   rect.setAttribute("height", String(box.height + 4));
   el.parentNode!.insertBefore(rect, el);
-  el.classList.add("slashdocs-svg-mark-text");
+  el.classList.add("bochord-svg-mark-text");
   if (active && scroll) {
     reveal(el);
   }
@@ -205,7 +205,7 @@ export function highlightRange(
     }
 
     const mark = parent.ownerDocument.createElement("mark");
-    mark.className = "slashdocs-mark" + (active ? " slashdocs-mark-active" : "");
+    mark.className = "bochord-mark" + (active ? " bochord-mark-active" : "");
     if (id) {
       mark.dataset.cid = id;
     }
@@ -233,23 +233,21 @@ export function clearHighlightsFor(d: Document, id: string): number {
   const cid = CSS.escape(id);
   const parents = new Set<Node>();
   let removed = 0;
-  d.querySelectorAll('mark.slashdocs-mark[data-cid="' + cid + '"]').forEach((m) => {
+  d.querySelectorAll('mark.bochord-mark[data-cid="' + cid + '"]').forEach((m) => {
     if (m.parentNode) {
       parents.add(m.parentNode);
     }
     m.replaceWith(...m.childNodes);
     removed += 1;
   });
-  d.querySelectorAll('.slashdocs-svg-mark-rect[data-cid="' + cid + '"]').forEach(
-    (r) => {
-      r.remove();
-      removed += 1;
-    },
-  );
+  d.querySelectorAll('.bochord-svg-mark-rect[data-cid="' + cid + '"]').forEach((r) => {
+    r.remove();
+    removed += 1;
+  });
   d.querySelectorAll<HTMLElement>(
-    '.slashdocs-svg-mark-text[data-cid="' + cid + '"]',
+    '.bochord-svg-mark-text[data-cid="' + cid + '"]',
   ).forEach((t) => {
-    t.classList.remove("slashdocs-svg-mark-text");
+    t.classList.remove("bochord-svg-mark-text");
     delete t.dataset.cid;
   });
   parents.forEach((p) => p.normalize());
@@ -262,15 +260,15 @@ export function clearHighlightsFor(d: Document, id: string): number {
  * the highlighted text itself.
  */
 export function refreshSVGRects(d: Document): void {
-  d.querySelectorAll(".slashdocs-svg-mark-rect").forEach((rect) => {
+  d.querySelectorAll(".bochord-svg-mark-rect").forEach((rect) => {
     // svgHighlight inserts the rect immediately before the element it
     // covers; several comments on one element stack contiguous rects.
     let target = rect.nextElementSibling;
-    while (target && target.classList.contains("slashdocs-svg-mark-rect")) {
+    while (target && target.classList.contains("bochord-svg-mark-rect")) {
       target = target.nextElementSibling;
     }
     const el = target as SVGGraphicsElement | null;
-    if (!el || !el.classList.contains("slashdocs-svg-mark-text") || !el.getBBox) {
+    if (!el || !el.classList.contains("bochord-svg-mark-text") || !el.getBBox) {
       rect.remove();
       return;
     }

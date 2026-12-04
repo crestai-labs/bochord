@@ -10,12 +10,12 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
-const testShell = `<!doctype html><html><head><title>slashdocs</title></head><body><div id="root"></div></body></html>`
+const testShell = `<!doctype html><html><head><title>bochord</title></head><body><div id="root"></div></body></html>`
 
 func testFrontend() server.Option {
 	return server.WithFrontend(fstest.MapFS{"index.html": {Data: []byte(testShell)}})
@@ -66,7 +66,7 @@ func TestDocumentPageHeadForReader(t *testing.T) {
 	e := newShellTestEnv(t, server.Config{Environment: "test", AppOrigin: "https://docs.example"})
 	rr := getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureViewer)
 	assertContains(t, rr.Body.String(),
-		"<title>fixture · slashdocs</title>",
+		"<title>fixture · bochord</title>",
 		`<meta name="description" content="By Owner · Updated `,
 		`<meta property="og:title" content="fixture" />`,
 		`<meta property="og:url" content="https://docs.example/app/d/`+e.doc.ID+`" />`,
@@ -92,7 +92,7 @@ func TestDocumentPageHeadUsesAnExcerpt(t *testing.T) {
 func TestDocumentPageHeadForReaderOnAnOrgDeployment(t *testing.T) {
 	e := newShellTestEnv(t, server.Config{Environment: "test", OrgName: "Acme"})
 	e.shareWithAnyone("viewer")
-	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
+	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · bochord</title>")
 }
 
 // The page stays generic for a CLI or an agent with an expired token, as the
@@ -112,7 +112,7 @@ func TestDocumentPageHeadEscapesTheTitle(t *testing.T) {
 	}
 	body := getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureOwner).Body.String()
 	assertContains(t, body,
-		"<title>Q3 &#34;plan&#34; &lt;b&gt;&amp; · slashdocs</title>",
+		"<title>Q3 &#34;plan&#34; &lt;b&gt;&amp; · bochord</title>",
 		`<meta property="og:title" content="Q3 &#34;plan&#34; &lt;b&gt;&amp;" />`,
 	)
 	if strings.Contains(body, "<b>") {
@@ -133,7 +133,7 @@ func TestDocumentPageHeadRecordsNothing(t *testing.T) {
 		return strings.Contains(rr.Body.String(), e.doc.ID)
 	}
 
-	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
+	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · bochord</title>")
 	if listed() {
 		t.Fatal("loading the page added the document to the workspace")
 	}

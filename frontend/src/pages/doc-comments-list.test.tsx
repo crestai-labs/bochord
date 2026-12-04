@@ -327,7 +327,7 @@ it("keeps the words typed while a comment posts, as a reply to the new thread", 
   ) => string;
   expect(open("draft:1")).toBe("cmt_new");
   expect(
-    JSON.parse(localStorage.getItem("slashdocs.reply-drafts")!)["doc-1"].cmt_new,
+    JSON.parse(localStorage.getItem("bochord.reply-drafts")!)["doc-1"].cmt_new,
   ).toMatchObject({ body: "KEEP THE LATER WORDS" });
 });
 

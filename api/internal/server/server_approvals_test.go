@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 // assignApprover posts an approver assignment as the given principal and
@@ -152,7 +152,7 @@ func getDocumentApprovalFields(t *testing.T, e *testEnv, docID string, as auth.P
 
 func TestAssignApproverAsOwner(t *testing.T) {
 	e := newTestEnv(t)
-	before := scrapeMetric(t, "slashdocs_approval_events_total", map[string]string{"event": "approver_assigned"})
+	before := scrapeMetric(t, "bochord_approval_events_total", map[string]string{"event": "approver_assigned"})
 
 	rr := assignApprover(t, e, e.doc.ID, `{"principal": {"type": "user", "email": "viewer@example.com"}}`, fixtureOwner)
 
@@ -165,7 +165,7 @@ func TestAssignApproverAsOwner(t *testing.T) {
 	  "requested_by": { "id": "owner_1", "email": "owner@example.com" }
 	}`, requestID, e.doc.ID))
 
-	after := scrapeMetric(t, "slashdocs_approval_events_total", map[string]string{"event": "approver_assigned"})
+	after := scrapeMetric(t, "bochord_approval_events_total", map[string]string{"event": "approver_assigned"})
 	if after != before+1 {
 		t.Fatalf("approver_assigned metric = %v, want %v", after, before+1)
 	}
@@ -194,7 +194,7 @@ func TestAssignApproverUnknownEmail(t *testing.T) {
 	rr := assignApprover(t, e, e.doc.ID, `{"principal": {"type": "user", "email": "reviewer@nowhere.example"}}`, fixtureOwner)
 	assertStatus(t, rr, http.StatusBadRequest)
 	assertJSON(t, rr.Body.Bytes(), `{
-	  "error": { "code": "bad_request", "message": "No slashdocs user exists for that email. Ask them to sign in once, then try again." }
+	  "error": { "code": "bad_request", "message": "No bochord user exists for that email. Ask them to sign in once, then try again." }
 	}`)
 }
 
@@ -291,7 +291,7 @@ func TestRemoveApproverRequiresOwner(t *testing.T) {
 func TestApproveAsAssignedApprover(t *testing.T) {
 	e := newTestEnv(t)
 	mustAssignApprover(t, e, e.doc.ID, "viewer@example.com", fixtureOwner)
-	before := scrapeMetric(t, "slashdocs_approval_events_total", map[string]string{"event": "decided", "decision": "approved"})
+	before := scrapeMetric(t, "bochord_approval_events_total", map[string]string{"event": "decided", "decision": "approved"})
 
 	rr := submitApproval(t, e, e.doc.ID, e.ver.ID, "approved", fixtureViewer)
 
@@ -310,7 +310,7 @@ func TestApproveAsAssignedApprover(t *testing.T) {
 		t.Fatalf("decision must name the version it was made on: %s", rr.Body.String())
 	}
 
-	after := scrapeMetric(t, "slashdocs_approval_events_total", map[string]string{"event": "decided", "decision": "approved"})
+	after := scrapeMetric(t, "bochord_approval_events_total", map[string]string{"event": "decided", "decision": "approved"})
 	if after != before+1 {
 		t.Fatalf("decided metric = %v, want %v", after, before+1)
 	}

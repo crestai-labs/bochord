@@ -66,11 +66,11 @@ async function pointAt(page: Page, selector: string) {
 test("chats at the cursor, and follows a viewer until the reader scrolls", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Live");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -112,11 +112,11 @@ test("chats at the cursor, and follows a viewer until the reader scrolls", async
 test("an editor sees the caret, the name and the selection of another editor, until they leave the text", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Editing here");
-  const document = await slashdocs.createDocument(title, editorsHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, editorsHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -130,7 +130,7 @@ test("an editor sees the caret, the name and the selection of another editor, un
 
   // A thin caret is where the reviewer types, at the end of the text, with
   // a flag that shows their name only.
-  const mark = bridge(page).locator(".slashdocs-edit[data-caret]");
+  const mark = bridge(page).locator(".bochord-edit[data-caret]");
   const [caret, flag, wash] = ["u", "em", "b"].map((tag) => mark.locator(tag));
   await expect(flag).toBeVisible();
   await expect(flag).toHaveText("reviewer");
@@ -183,18 +183,18 @@ test("an editor sees the caret, the name and the selection of another editor, un
   await expect(flag).toBeVisible();
   await reviewer.keyboard.press("Escape");
   await expect(mark).toHaveCount(0);
-  await expect(bridge(page).locator(".slashdocs-edit")).toHaveCount(0);
+  await expect(bridge(page).locator(".bochord-edit")).toHaveCount(0);
   await reviewer.context().close();
 });
 
 test("Jump to a person keeps Edit mode, shows their caret in the middle of the view, and typing goes on", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Jump");
-  const document = await slashdocs.createDocument(title, editorsHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "editor");
+  const document = await bochord.createDocument(title, editorsHTML(title));
+  await bochord.shareWithAnyone(document.id, "editor");
   const path = `/app/d/${document.id}`;
   // The view is short, so the document is much longer than it.
   await page.setViewportSize({ width: 1280, height: 400 });
@@ -220,7 +220,7 @@ test("Jump to a person keeps Edit mode, shows their caret in the middle of the v
 
   await avatar.click();
   await page.getByRole("menuitem", { name: "Jump to reviewer" }).click();
-  const caret = bridge(page).locator(".slashdocs-edit[data-caret] u");
+  const caret = bridge(page).locator(".bochord-edit[data-caret] u");
   const frame = (await page
     .locator('iframe[title="Rendered document"]')
     .boundingBox())!;
@@ -250,12 +250,12 @@ test("Jump to a person keeps Edit mode, shows their caret in the middle of the v
 test("a restore tells the other people who have the document open who did it", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Restore told");
-  const document = await slashdocs.createDocument(title, editorsHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "viewer");
-  await slashdocs.pushVersion(document.id, editorsHTML(title, " again"));
+  const document = await bochord.createDocument(title, editorsHTML(title));
+  await bochord.shareWithAnyone(document.id, "viewer");
+  await bochord.pushVersion(document.id, editorsHTML(title, " again"));
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -276,9 +276,9 @@ test("a restore tells the other people who have the document open who did it", a
   await reviewer.context().close();
 });
 
-test("a reader's other tab shows where they edit", async ({ page, slashdocs }) => {
+test("a reader's other tab shows where they edit", async ({ page, bochord }) => {
   const title = uniqueName("Other tab");
-  const document = await slashdocs.createDocument(title, editorsHTML(title));
+  const document = await bochord.createDocument(title, editorsHTML(title));
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const other = await page.context().newPage();
@@ -293,11 +293,11 @@ test("a reader's other tab shows where they edit", async ({ page, slashdocs }) =
 test("the doc bar names the followed viewer, and stops following from the keyboard", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Follow in bar");
-  const document = await slashdocs.createDocument(title, `<h1>${title}</h1>`);
-  await slashdocs.shareWithAnyone(document.id, "viewer");
+  const document = await bochord.createDocument(title, `<h1>${title}</h1>`);
+  await bochord.shareWithAnyone(document.id, "viewer");
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   const reviewer = await reviewerOn(browser, path);
@@ -307,7 +307,7 @@ test("the doc bar names the followed viewer, and stops following from the keyboa
   const stop = page.getByRole("button", { name: /Stop following reviewer/ });
   await expect(stop).toHaveText(/Following reviewer/);
   // The frame over the document has a border only, over no text.
-  const frame = bridge(page).locator(".slashdocs-follow");
+  const frame = bridge(page).locator(".bochord-follow");
   await expect(frame).toHaveAttribute("data-on");
   await expect(frame).toBeEmpty();
 

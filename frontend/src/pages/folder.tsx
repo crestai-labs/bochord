@@ -365,7 +365,7 @@ function FolderView({ id }: { id: string }) {
               <>
                 Publish into it with {/* The command breaks only at its spaces. */}
                 <code className="font-mono">
-                  slashdocs docs create file.html{" "}
+                  bochord docs create file.html{" "}
                   <span className="whitespace-nowrap">--folder-id</span> {id}
                 </code>
                 , or open a document and choose Move to folder in its More menu.

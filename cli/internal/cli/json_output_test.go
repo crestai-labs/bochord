@@ -67,10 +67,10 @@ func jsonTestEnv(t *testing.T, srv *httptest.Server) string {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
-	t.Setenv("SLASHDOCS_NO_BROWSER", "1")
-	t.Setenv("SLASHDOCS_NO_KEYCHAIN", "1")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
+	t.Setenv("BOCHORD_NO_BROWSER", "1")
+	t.Setenv("BOCHORD_NO_KEYCHAIN", "1")
 	name := ctxName(srv.URL)
 	if err := saveConfig(Config{ActiveContext: name, Contexts: map[string]*Context{name: {
 		Server:     normalizeServer(srv.URL),
@@ -86,7 +86,7 @@ func jsonTestEnv(t *testing.T, srv *httptest.Server) string {
 
 // refusedPush is what a refused push of file tells its author.
 func refusedPush(file string) string {
-	return "Other people changed the same text, and their text stays. Run slashdocs docs pull doc_1 --out " + file + " to get the document as it is now, then make your change again."
+	return "Other people changed the same text, and their text stays. Run bochord docs pull doc_1 --out " + file + " to get the document as it is now, then make your change again."
 }
 
 // TestJSONErrorEnvelopeIsTheServerResponse is the recovery case of issue #102:

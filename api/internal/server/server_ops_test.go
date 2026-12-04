@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 const (
@@ -300,7 +300,7 @@ func TestReadOfAnOpenVersionGivesTheLiveDocumentAndSealsNothing(t *testing.T) {
 		t.Helper()
 		rr := do(t, e.h, http.MethodGet, "/v1/documents/"+e.doc.ID+"/versions/"+versionID+"/html", "", map[string]string{"X-Test-Principal": principalHeader(fixtureViewer)})
 		assertStatus(t, rr, http.StatusOK)
-		return rr.Body.String(), rr.Header().Get("X-Slashdocs-Seq")
+		return rr.Body.String(), rr.Header().Get("X-Bochord-Seq")
 	}
 	if html, seq := read(typed.VersionID); html != "<html><body>typed</body></html>" || seq != "2" {
 		t.Fatalf("open version = %q at seq %s, want the live document at 2", html, seq)

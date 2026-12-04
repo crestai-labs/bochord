@@ -55,13 +55,13 @@ const documentHTML = (heading = "Errors") => `<!doctype html>
 
 test("the share sheet says that access is unknown while its list fails", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Share error"),
     documentHTML(),
   );
-  await slashdocs.shareWithAnyone(document.id, "commenter");
+  await bochord.shareWithAnyone(document.id, "commenter");
   // The doc bar and the sheet share the access list, so it fails from the
   // start: a list that loaded once stays on screen through a failed refresh.
   await answer(page, `**/v1/documents/${document.id}/access`, unavailable);
@@ -122,10 +122,10 @@ test("the inbox marks requests for access that did not load, and loads them on R
 
 test("the workspace and the pins say that they did not load, with Retry", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   // The pins error shows above a list that has items.
-  await slashdocs.createDocument(uniqueName("Pins error"), documentHTML());
+  await bochord.createDocument(uniqueName("Pins error"), documentHTML());
   await page.route("**/v1/me", (r) => r.fulfill(unavailable));
   await page.goto("/app/documents");
   await expect(page.getByText("Could not load your workspace")).toBeVisible();
@@ -146,13 +146,13 @@ test("the workspace and the pins say that they did not load, with Retry", async 
 
 test("an editor whose access did not load is told so, not that they may only view", async ({
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Role error"),
     documentHTML(),
   );
-  await slashdocs.share(document.id, "reviewer@example.com", "editor");
+  await bochord.share(document.id, "reviewer@example.com", "editor");
 
   const path = `/app/d/${document.id}`;
   const reviewer = await reviewerOn(browser, "/app/documents");
@@ -173,9 +173,9 @@ test("an editor whose access did not load is told so, not that they may only vie
 
 test("the page that waits for access opens the document when access is granted", async ({
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Waits"), documentHTML());
+  const document = await bochord.createDocument(uniqueName("Waits"), documentHTML());
   const path = `/app/d/${document.id}`;
   const reviewer = await reviewerOn(browser, "/app/documents");
   await reviewer.goto(path);
@@ -186,7 +186,7 @@ test("the page that waits for access opens the document when access is granted",
   await reviewer.getByRole("button", { name: "Check access" }).click();
   await expect(reviewer.getByText(/You still don't have access/)).toBeVisible();
 
-  await slashdocs.share(document.id, "reviewer@example.com", "commenter");
+  await bochord.share(document.id, "reviewer@example.com", "commenter");
   // No reload: the page opens the document by itself.
   await expect(reviewer.locator('iframe[title="Rendered document"]')).toBeVisible({
     timeout: 10_000,
@@ -197,13 +197,13 @@ test("the page that waits for access opens the document when access is granted",
 test("an older version whose approvals fail shows no counts, and Retry loads them", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Old approvals"),
     documentHTML(),
   );
-  await slashdocs.addApprover(document.id, "reviewer@example.com");
+  await bochord.addApprover(document.id, "reviewer@example.com");
   const v1 = document.current_version_id;
   const reviewer = await reviewerOn(browser, "/app/documents");
   await apiPost(reviewer, `/v1/documents/${document.id}/approvals`, {
@@ -211,7 +211,7 @@ test("an older version whose approvals fail shows no counts, and Retry loads the
     decision: "approved",
   });
   await reviewer.context().close();
-  await slashdocs.pushVersion(document.id, documentHTML("Errors again"));
+  await bochord.pushVersion(document.id, documentHTML("Errors again"));
 
   const olderApprovals = (url: URL) =>
     url.pathname === `/v1/documents/${document.id}/approvals` &&
@@ -237,13 +237,13 @@ test("an older version whose approvals fail shows no counts, and Retry loads the
 
 test("the owner is told when the approvers fail, and Remove waits for them", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Approvers"),
     documentHTML(),
   );
-  await slashdocs.addApprover(document.id, "reviewer@example.com");
+  await bochord.addApprover(document.id, "reviewer@example.com");
   const approvers = `**/v1/documents/${document.id}/approvers`;
   await page.route(approvers, (r) =>
     r.request().method() === "GET" ? r.fulfill(unavailable) : r.fallback(),
@@ -264,9 +264,9 @@ test("the owner is told when the approvers fail, and Remove waits for them", asy
 
 test("a failed approver search says so, with Retry, and a full address still adds", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Search"), documentHTML());
+  const document = await bochord.createDocument(uniqueName("Search"), documentHTML());
   const search = "**/v1/users?q=*";
   await page.route(search, (r) => r.fulfill(unavailable));
   await page.goto(`/app/d/${document.id}`);
@@ -286,9 +286,9 @@ test("a failed approver search says so, with Retry, and a full address still add
 
 test("with no approvers, no empty list sits between the status and the field", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Empty"), documentHTML());
+  const document = await bochord.createDocument(uniqueName("Empty"), documentHTML());
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Request approval" }).click();
   const dialog = page.getByRole("dialog");
@@ -302,9 +302,9 @@ test("with no approvers, no empty list sits between the status and the field", a
 
 test("Check access during an outage says that the check failed, not that access is missing", async ({
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Check"), documentHTML());
+  const document = await bochord.createDocument(uniqueName("Check"), documentHTML());
   const reviewer = await reviewerOn(browser, "/app/documents");
   await reviewer.goto(`/app/d/${document.id}`);
   await reviewer.getByRole("button", { name: "Request access" }).click();
@@ -312,7 +312,7 @@ test("Check access during an outage says that the check failed, not that access 
 
   const read = (url: URL) => url.pathname === `/v1/documents/${document.id}`;
   await reviewer.route(read, (r) => r.fulfill(unavailable));
-  await slashdocs.share(document.id, "reviewer@example.com", "commenter");
+  await bochord.share(document.id, "reviewer@example.com", "commenter");
   await reviewer.getByRole("button", { name: "Check access" }).click();
   await expect(reviewer.getByText(/Could not check access/)).toBeVisible();
   await expect(reviewer.getByText(/You still don't have access/)).toBeHidden();
@@ -327,16 +327,16 @@ test("a failed workspace keeps the bar and offers Sign out", async ({ page }) =>
   await page.route("**/v1/me", (r) => r.fulfill(unavailable));
   await page.goto("/app/documents");
   await expect(page.getByText("Could not load your workspace")).toBeVisible();
-  await expect(page.getByRole("link", { name: "slashdocs home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "bochord home" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
 test("a failed access list shows its error in seconds, not after a long skeleton", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     uniqueName("Fast error"),
     documentHTML(),
   );
@@ -353,9 +353,9 @@ test("a failed access list shows its error in seconds, not after a long skeleton
 for (const [name, failure] of FAILURES) {
   test(`a render URL that fails with ${name} after its token shows an error, and Retry loads it`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
-    const document = await slashdocs.createDocument(
+    const document = await bochord.createDocument(
       uniqueName("Render"),
       documentHTML("Render fault"),
     );
@@ -382,9 +382,9 @@ for (const [name, failure] of FAILURES) {
 
 test("a README whose render URL fails keeps the folder, and Retry loads the README", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const readme = await slashdocs.createDocument(
+  const readme = await bochord.createDocument(
     "README.html",
     documentHTML("Folder readme"),
   );
@@ -423,7 +423,7 @@ test("a README whose render URL fails keeps the folder, and Retry loads the READ
   await expect(
     page
       .frameLocator('iframe[title="Folder README"]')
-      .frameLocator("iframe#slashdocs-doc")
+      .frameLocator("iframe#bochord-doc")
       .getByRole("heading", { name: "Folder readme" }),
   ).toBeVisible();
 });
@@ -497,10 +497,10 @@ for (const [name, failure] of FAILURES) {
 for (const [name, failure] of FAILURES) {
   test(`pins and access requests that fail with ${name} each say so on Documents`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     // The pins error shows above a list that has items.
-    await slashdocs.createDocument(uniqueName("Pins error"), documentHTML());
+    await bochord.createDocument(uniqueName("Pins error"), documentHTML());
     for (const path of ["**/v1/pins", "**/v1/access-requests"])
       await page.route(path, failure);
     await page.goto("/app/documents");

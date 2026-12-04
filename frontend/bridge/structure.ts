@@ -62,11 +62,11 @@ const HEADING = /^h[1-6]$/;
 const NOT_CONTENT = /^(script|style|template|noscript|textarea|title)$/;
 // The bridge's controls in the document.
 export const BRIDGE_UI =
-  ".slashdocs-selection-action,.slashdocs-heading-link,.slashdocs-text-flash,.slashdocs-script-hint,.slashdocs-link-input";
+  ".bochord-selection-action,.bochord-heading-link,.bochord-text-flash,.bochord-script-hint,.bochord-link-input";
 const SAME_FORMAT = { strong: "strong,b", em: "em,i" };
 type Format = keyof typeof SAME_FORMAT;
 const SAFE_HREF = /^(https?:|mailto:|#)/i;
-const LINK_HIGHLIGHT = "slashdocs-link";
+const LINK_HIGHLIGHT = "bochord-link";
 const LINK_GAP = 6;
 // The room that two lines of the link field's note take.
 const LINK_NOTE_ROOM = 40;
@@ -78,22 +78,22 @@ const LINK_ENTER: Keyframe[] = [
 // own styles do not reach it. The card resets without !important, which
 // would stop its animation.
 const LINK_STYLE = `
-  .slashdocs-link-input,.slashdocs-link-input>i,.slashdocs-link-input>div *{all:initial!important}
-  .slashdocs-link-input>div{all:initial;position:fixed!important;z-index:2147483647!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;width:min(400px,calc(100vw - 24px))!important;padding:4px!important;border-radius:10px!important;background:#fff!important;color:#18181b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;font:13px/1.4 system-ui,sans-serif!important}
-  .slashdocs-link-input input{box-sizing:border-box!important;flex:1!important;min-width:0!important;height:40px!important;padding:0 8px!important;color:inherit!important;font:inherit!important}
-  .slashdocs-link-input button{height:40px!important;padding:0 10px!important;border-radius:8px!important;color:#b91c1c!important;font:500 13px/40px system-ui,sans-serif!important;cursor:pointer!important}
-  .slashdocs-link-input button:hover{background:#fef2f2!important}
-  .slashdocs-link-input button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
-  .slashdocs-link-input p{flex-basis:100%!important;padding:0 8px 4px!important;color:#71717a!important;font:12px/1.4 system-ui,sans-serif!important;overflow-wrap:anywhere!important;text-wrap:pretty!important}
-  .slashdocs-link-input p:empty{display:none!important}
-  .slashdocs-link-input p[data-error]{color:#b91c1c!important}
-  .slashdocs-link-input i{position:fixed!important;pointer-events:none!important;background:#6366f140!important}
+  .bochord-link-input,.bochord-link-input>i,.bochord-link-input>div *{all:initial!important}
+  .bochord-link-input>div{all:initial;position:fixed!important;z-index:2147483647!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;width:min(400px,calc(100vw - 24px))!important;padding:4px!important;border-radius:10px!important;background:#fff!important;color:#18181b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;font:13px/1.4 system-ui,sans-serif!important}
+  .bochord-link-input input{box-sizing:border-box!important;flex:1!important;min-width:0!important;height:40px!important;padding:0 8px!important;color:inherit!important;font:inherit!important}
+  .bochord-link-input button{height:40px!important;padding:0 10px!important;border-radius:8px!important;color:#b91c1c!important;font:500 13px/40px system-ui,sans-serif!important;cursor:pointer!important}
+  .bochord-link-input button:hover{background:#fef2f2!important}
+  .bochord-link-input button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
+  .bochord-link-input p{flex-basis:100%!important;padding:0 8px 4px!important;color:#71717a!important;font:12px/1.4 system-ui,sans-serif!important;overflow-wrap:anywhere!important;text-wrap:pretty!important}
+  .bochord-link-input p:empty{display:none!important}
+  .bochord-link-input p[data-error]{color:#b91c1c!important}
+  .bochord-link-input i{position:fixed!important;pointer-events:none!important;background:#6366f140!important}
   ::highlight(${LINK_HIGHLIGHT}){background-color:#6366f140}
-  [data-slashdocs-surface=dark] .slashdocs-link-input>div{background:#27272a!important;color:#f4f4f5!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
-  [data-slashdocs-surface=dark] .slashdocs-link-input button{color:#fca5a5!important}
-  [data-slashdocs-surface=dark] .slashdocs-link-input button:hover{background:#3f3f46!important}
-  [data-slashdocs-surface=dark] .slashdocs-link-input p{color:#a1a1aa!important}
-  [data-slashdocs-surface=dark] .slashdocs-link-input p[data-error]{color:#fca5a5!important}`;
+  [data-bochord-surface=dark] .bochord-link-input>div{background:#27272a!important;color:#f4f4f5!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
+  [data-bochord-surface=dark] .bochord-link-input button{color:#fca5a5!important}
+  [data-bochord-surface=dark] .bochord-link-input button:hover{background:#3f3f46!important}
+  [data-bochord-surface=dark] .bochord-link-input p{color:#a1a1aa!important}
+  [data-bochord-surface=dark] .bochord-link-input p[data-error]{color:#fca5a5!important}`;
 
 // Pasted HTML keeps these elements. Other block elements become paragraphs,
 // the content of other inline elements stays without them, and the elements
@@ -524,7 +524,7 @@ export function createStructure(e: Editor) {
     if (words !== r) words.selectNodeContents(a!);
     // The box is outside the body, so the editor does not see it change.
     const box = d.createElement("div");
-    box.className = "slashdocs-link-input";
+    box.className = "bochord-link-input";
     box.setAttribute("contenteditable", "false");
     const style = d.createElement("style");
     style.textContent = LINK_STYLE;
@@ -963,7 +963,7 @@ function continuation(e: Editor, el: Element, tag = el.localName): Element {
     e.map.offsetOf(el) === null
       ? [...el.attributes]
           .filter(
-            (a) => !/^(id|contenteditable|spellcheck|data-slashdocs-.*)$/.test(a.name),
+            (a) => !/^(id|contenteditable|spellcheck|data-bochord-.*)$/.test(a.name),
           )
           .map((a): [string, string] => [a.name, a.value])
       : e.map.attributesOf(el);

@@ -39,7 +39,7 @@ describe("isolated print output", () => {
   it("waits for async preparation and snapshots revealed content", async () => {
     document.body.innerHTML = "<p hidden>Extra detail</p>";
     window.addEventListener(
-      "slashdocs:beforeprint",
+      "bochord:beforeprint",
       (event) => {
         (event as CustomEvent).detail.waitUntil(
           Promise.resolve().then(() => {
@@ -70,7 +70,7 @@ describe("isolated print output", () => {
     vi.useFakeTimers();
     document.body.textContent = "Still printable";
     window.addEventListener(
-      "slashdocs:beforeprint",
+      "bochord:beforeprint",
       (event) => {
         const { waitUntil } = (event as CustomEvent).detail;
         waitUntil(Promise.reject(new Error("failed")));

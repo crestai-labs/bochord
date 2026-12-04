@@ -140,14 +140,14 @@ Document responses carry `approval_status` and `approval_summary` only when appr
 ## CLI
 
 ```
-slashdocs docs approvers list|add|remove
-slashdocs docs approvals list <doc_id> [--version <version_id>]
-slashdocs docs approve <doc_id> [--version <version_id>] [--note "…"]
-slashdocs docs reject <doc_id> [--version <version_id>] [--note "what needs to change"]
-slashdocs docs revoke-approval <doc_id> [--version <version_id>]
+bochord docs approvers list|add|remove
+bochord docs approvals list <doc_id> [--version <version_id>]
+bochord docs approve <doc_id> [--version <version_id>] [--note "…"]
+bochord docs reject <doc_id> [--version <version_id>] [--note "what needs to change"]
+bochord docs revoke-approval <doc_id> [--version <version_id>]
 ```
 
-`--version` defaults to the version remembered from `slashdocs docs pull`, then the current version.
+`--version` defaults to the version remembered from `bochord docs pull`, then the current version.
 
 ## Frontend
 
@@ -165,7 +165,7 @@ With a notification provider configured (Slack, Google Chat, or both), approvals
 
 ## Events
 
-An external system, such as a task tracker, can follow approvals through a webhook (`SLASHDOCS_APPROVAL_WEBHOOK_URL` and `SLASHDOCS_APPROVAL_WEBHOOK_SECRET`; off by default). This uses the outbox pattern of the notifications, so there is one mechanism, not a log plus a separate delivery:
+An external system, such as a task tracker, can follow approvals through a webhook (`BOCHORD_APPROVAL_WEBHOOK_URL` and `BOCHORD_APPROVAL_WEBHOOK_SECRET`; off by default). This uses the outbox pattern of the notifications, so there is one mechanism, not a log plus a separate delivery:
 
 - Each change writes one row in `approval_event_outbox`, in the transaction of the change: `approval.requested`, `approval.removed`, `approval.approved`, `approval.rejected`, `approval.revoked`, and `approval.version_created` for a document that has approvers.
 - The row holds the complete JSON body, built when the change happens: the document (with its link), its current version, the approver, the actor, the note, and the approval status and summary after the change. A receiver can act without reading the API.

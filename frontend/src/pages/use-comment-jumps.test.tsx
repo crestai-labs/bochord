@@ -38,7 +38,7 @@ function setup(more: Partial<DocContextValue> = {}, ready = true) {
   );
   const { rerender } = render(view(more, ready));
   const pulses = () =>
-    post.mock.calls.flatMap(([m]) => (m.type === "slashdocs:pulse" ? [m.id] : []));
+    post.mock.calls.flatMap(([m]) => (m.type === "bochord:pulse" ? [m.id] : []));
   return {
     jump: jumpToComment,
     post,
@@ -50,7 +50,7 @@ function setup(more: Partial<DocContextValue> = {}, ready = true) {
 
 it("goes to the next and previous open thread in document order", () => {
   const { jump, post } = setup({ activeComment: "middle" });
-  expect(post).toHaveBeenCalledWith({ type: "slashdocs:thread-keys", on: true });
+  expect(post).toHaveBeenCalledWith({ type: "bochord:thread-keys", on: true });
   fireEvent.keyDown(document, { key: "n" });
   expect(jump).toHaveBeenLastCalledWith("late");
   fireEvent.keyDown(document, { key: "N", shiftKey: true });

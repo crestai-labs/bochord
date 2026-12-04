@@ -10,9 +10,9 @@ import (
 
 func TestClientFollowsAndSavesPermanentServerMove(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_NO_KEYCHAIN", "1")
-	t.Setenv("SLASHDOCS_SERVER", "")
-	t.Setenv("SLASHDOCS_TOKEN", "")
+	t.Setenv("BOCHORD_NO_KEYCHAIN", "1")
+	t.Setenv("BOCHORD_SERVER", "")
+	t.Setenv("BOCHORD_TOKEN", "")
 	moved := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		if r.Header.Get("Authorization") != "Bearer tok" || r.Method != http.MethodPost || string(body) != `{"a":1}` {
@@ -62,7 +62,7 @@ func TestClientKeepsServerFromEnvironmentOnMove(t *testing.T) {
 	t.Cleanup(moved.Close)
 	old := httptest.NewServer(http.RedirectHandler(moved.URL+"/v1/me", http.StatusPermanentRedirect))
 	t.Cleanup(old.Close)
-	t.Setenv("SLASHDOCS_SERVER", old.URL)
+	t.Setenv("BOCHORD_SERVER", old.URL)
 
 	c, err := client(&globals{})
 	if err != nil {

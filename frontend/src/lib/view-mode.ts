@@ -2,7 +2,7 @@ import { createPersistentStore } from "@/lib/persistent-store";
 
 export type ViewMode = "list" | "gallery";
 export const viewModeStore = createPersistentStore<ViewMode>(
-  "slashdocs:view-mode",
+  "bochord:view-mode",
   "gallery",
 );
 
@@ -10,7 +10,7 @@ export const viewModeStore = createPersistentStore<ViewMode>(
 // documents read in order. Other folders show the latest activity first.
 export type SortOrder = "recent" | "name";
 export const folderSortStore = createPersistentStore<Record<string, SortOrder>>(
-  "slashdocs:folder-sort",
+  "bochord:folder-sort",
   {},
   (parsed) =>
     parsed && typeof parsed === "object" ? (parsed as Record<string, SortOrder>) : {},

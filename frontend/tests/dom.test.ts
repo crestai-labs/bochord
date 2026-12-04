@@ -28,10 +28,7 @@ test.each([
   document.body.style.background = body;
   document.documentElement.style.background = html;
   markSurface(document);
-  assert.equal(
-    document.documentElement.getAttribute("data-slashdocs-surface"),
-    surface,
-  );
+  assert.equal(document.documentElement.getAttribute("data-bochord-surface"), surface);
 });
 
 // A page of text with no clear room: each place covers text.

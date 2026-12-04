@@ -15,14 +15,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/blob"
-	"github.com/razorpay/slashdocs/api/internal/db"
-	"github.com/razorpay/slashdocs/api/internal/kvevents"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
-	"github.com/razorpay/slashdocs/api/internal/server"
-	"github.com/razorpay/slashdocs/internal/render"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/blob"
+	"github.com/crestai-labs/bochord/api/internal/db"
+	"github.com/crestai-labs/bochord/api/internal/kvevents"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/server"
+	"github.com/crestai-labs/bochord/internal/render"
 )
 
 // HTTP server timeouts. WriteTimeout is deliberately absent (zero): the KV
@@ -35,13 +35,13 @@ const (
 	shutdownTimeout   = 15 * time.Second
 )
 
-// @title slashdocs API
+// @title bochord API
 // @version v1
-// @description This API powers slashdocs, a collaborative workspace where agents and people publish self-contained HTML documents, comment on specific text ranges inside them, and publish new versions.
+// @description This API powers bochord, a collaborative workspace where agents and people publish self-contained HTML documents, comment on specific text ranges inside them, and publish new versions.
 // @BasePath /
 // @securityDefinitions.apikey cookieAuth
 // @in cookie
-// @name slashdocs_session
+// @name bochord_session
 // @securityDefinitions.apikey bearerAuth
 // @in header
 // @name Authorization
@@ -78,11 +78,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	kvEventsMode, err := kvevents.ParseMode(os.Getenv("SLASHDOCS_KV_EVENTS_MODE"))
+	kvEventsMode, err := kvevents.ParseMode(os.Getenv("BOCHORD_KV_EVENTS_MODE"))
 	if err != nil {
 		return err
 	}
-	if os.Getenv("SLASHDOCS_MIGRATE") != "false" {
+	if os.Getenv("BOCHORD_MIGRATE") != "false" {
 		if err := db.Migrate(databaseURL); err != nil {
 			return err
 		}
@@ -100,7 +100,7 @@ func run() error {
 	listenerFactory := newKVEventListenerFactory(
 		kvEventsMode,
 		databaseURL,
-		os.Getenv("SLASHDOCS_KV_EVENTS_LISTENER_DATABASE_URL"),
+		os.Getenv("BOCHORD_KV_EVENTS_LISTENER_DATABASE_URL"),
 		store.Pool(),
 	)
 	kvEvents, err := kvevents.New(ctx, kvevents.Config{Mode: kvEventsMode}, store, listenerFactory)
@@ -125,7 +125,7 @@ func run() error {
 	})
 	workers.Go(func() { tendVersions(workerCtx, store) })
 	defer func() { cancelWorkers(); workers.Wait() }()
-	return serve(ctx, srv.Handler(), srv.CloseStreams, ":"+envOrDefault("SLASHDOCS_PORT", "8080"), ":"+envOrDefault("SLASHDOCS_METRICS_PORT", "9090"))
+	return serve(ctx, srv.Handler(), srv.CloseStreams, ":"+envOrDefault("BOCHORD_PORT", "8080"), ":"+envOrDefault("BOCHORD_METRICS_PORT", "9090"))
 }
 
 // indexSearch gives search data to the versions or documents that were
@@ -198,42 +198,42 @@ type originSettings struct {
 }
 
 func loadOriginSettings() (originSettings, error) {
-	appOrigin, err := requiredEnv("SLASHDOCS_APP_ORIGIN")
+	appOrigin, err := requiredEnv("BOCHORD_APP_ORIGIN")
 	if err != nil {
 		return originSettings{}, err
 	}
-	if err := validateOrigin("SLASHDOCS_APP_ORIGIN", appOrigin); err != nil {
+	if err := validateOrigin("BOCHORD_APP_ORIGIN", appOrigin); err != nil {
 		return originSettings{}, err
 	}
-	renderOrigin, err := requiredEnv("SLASHDOCS_RENDER_ORIGIN")
+	renderOrigin, err := requiredEnv("BOCHORD_RENDER_ORIGIN")
 	if err != nil {
 		return originSettings{}, err
 	}
 	// A "*" label gives each document a hostname of its own; check one of them.
-	if err := validateOrigin("SLASHDOCS_RENDER_ORIGIN", server.ExpandRenderOrigin(renderOrigin, "d-example")); err != nil {
+	if err := validateOrigin("BOCHORD_RENDER_ORIGIN", server.ExpandRenderOrigin(renderOrigin, "d-example")); err != nil {
 		return originSettings{}, err
 	}
 	if err := server.ValidateRenderOrigin(appOrigin, renderOrigin); err != nil {
-		if !errors.Is(err, server.ErrUnsafeRenderOrigin) || os.Getenv("SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN") != "true" {
+		if !errors.Is(err, server.ErrUnsafeRenderOrigin) || os.Getenv("BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN") != "true" {
 			return originSettings{}, err
 		}
-		slog.Warn("UNSAFE: SLASHDOCS_RENDER_ORIGIN shares a hostname with SLASHDOCS_APP_ORIGIN; scheme and port do not isolate host-scoped cookies, so uploaded document HTML can script against the app. Never run production like this.",
+		slog.Warn("UNSAFE: BOCHORD_RENDER_ORIGIN shares a hostname with BOCHORD_APP_ORIGIN; scheme and port do not isolate host-scoped cookies, so uploaded document HTML can script against the app. Never run production like this.",
 			slog.String("app_origin", appOrigin),
 			slog.String("render_origin", renderOrigin))
 	}
 	if errors.Is(server.CheckRenderOriginIsolation(renderOrigin), server.ErrSharedRenderOrigin) {
-		slog.Warn("SLASHDOCS_RENDER_ORIGIN is one origin for all documents, so a document can read any other document that its reader can open. Set it to a wildcard such as https://*.render.example.com to give each document a hostname of its own.",
+		slog.Warn("BOCHORD_RENDER_ORIGIN is one origin for all documents, so a document can read any other document that its reader can open. Set it to a wildcard such as https://*.render.example.com to give each document a hostname of its own.",
 			slog.String("render_origin", renderOrigin))
 	}
 	sessionSecret := os.Getenv("SESSION_SECRET")
 	if len(sessionSecret) < 32 {
 		return originSettings{}, errors.New("SESSION_SECRET must be at least 32 bytes")
 	}
-	renderAllowedHosts, err := render.ParseAllowedHosts(splitCSV(os.Getenv("SLASHDOCS_RENDER_ALLOWED_HOSTS")))
+	renderAllowedHosts, err := render.ParseAllowedHosts(splitCSV(os.Getenv("BOCHORD_RENDER_ALLOWED_HOSTS")))
 	if err != nil {
-		return originSettings{}, fmt.Errorf("SLASHDOCS_RENDER_ALLOWED_HOSTS: %w", err)
+		return originSettings{}, fmt.Errorf("BOCHORD_RENDER_ALLOWED_HOSTS: %w", err)
 	}
-	perDocument, err := renderScriptsPerDocument(os.Getenv("SLASHDOCS_RENDER_SCRIPTS"))
+	perDocument, err := renderScriptsPerDocument(os.Getenv("BOCHORD_RENDER_SCRIPTS"))
 	if err != nil {
 		return originSettings{}, err
 	}
@@ -249,38 +249,38 @@ type deploymentSettings struct {
 // loadDeploymentSettings reads the org of the deployment. Sign-in is gated to
 // the email domains of the org: there is no mode that lets other accounts in.
 func loadDeploymentSettings() (deploymentSettings, error) {
-	if mode := os.Getenv("SLASHDOCS_DEPLOYMENT"); mode != "" && mode != "org" {
-		return deploymentSettings{}, fmt.Errorf("SLASHDOCS_DEPLOYMENT=%q is not supported: this server is always an org deployment", mode)
+	if mode := os.Getenv("BOCHORD_DEPLOYMENT"); mode != "" && mode != "org" {
+		return deploymentSettings{}, fmt.Errorf("BOCHORD_DEPLOYMENT=%q is not supported: this server is always an org deployment", mode)
 	}
-	allowedOAuthDomains := splitCSV(os.Getenv("SLASHDOCS_ORG_DOMAINS"))
+	allowedOAuthDomains := splitCSV(os.Getenv("BOCHORD_ORG_DOMAINS"))
 	if len(allowedOAuthDomains) == 0 {
-		return deploymentSettings{}, errors.New("SLASHDOCS_ORG_DOMAINS is required")
+		return deploymentSettings{}, errors.New("BOCHORD_ORG_DOMAINS is required")
 	}
 	defaultDocPermission, err := loadDefaultDocPermission()
 	if err != nil {
 		return deploymentSettings{}, err
 	}
 	return deploymentSettings{
-		orgName:              os.Getenv("SLASHDOCS_ORG_NAME"),
+		orgName:              os.Getenv("BOCHORD_ORG_NAME"),
 		allowedOAuthDomains:  allowedOAuthDomains,
 		defaultDocPermission: defaultDocPermission,
 	}, nil
 }
 
-// loadDefaultDocPermission parses SLASHDOCS_DEFAULT_DOC_PERMISSION, the
+// loadDefaultDocPermission parses BOCHORD_DEFAULT_DOC_PERMISSION, the
 // server-wide default sharing applied at document create. Unset means
 // private.
 func loadDefaultDocPermission() (repo.Role, error) {
-	raw := os.Getenv("SLASHDOCS_DEFAULT_DOC_PERMISSION")
+	raw := os.Getenv("BOCHORD_DEFAULT_DOC_PERMISSION")
 	if raw == "" {
 		return repo.RoleNone, nil
 	}
 	role, ok := server.ParseDefaultDocPermission(raw)
 	if !ok {
-		return repo.RoleNone, fmt.Errorf("SLASHDOCS_DEFAULT_DOC_PERMISSION must be %q, %q, %q or %q (got %q)", repo.RoleViewer, repo.RoleCommenter, repo.RoleEditor, "private", raw)
+		return repo.RoleNone, fmt.Errorf("BOCHORD_DEFAULT_DOC_PERMISSION must be %q, %q, %q or %q (got %q)", repo.RoleViewer, repo.RoleCommenter, repo.RoleEditor, "private", raw)
 	}
 	if role == repo.RoleEditor {
-		slog.Warn("SLASHDOCS_DEFAULT_DOC_PERMISSION=editor grants org-wide write access to every newly created document")
+		slog.Warn("BOCHORD_DEFAULT_DOC_PERMISSION=editor grants org-wide write access to every newly created document")
 	}
 	return role, nil
 }
@@ -313,7 +313,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 	if err != nil {
 		return nil, err
 	}
-	labelsEnabled, err := boolEnv("SLASHDOCS_LABELS_ENABLED", false)
+	labelsEnabled, err := boolEnv("BOCHORD_LABELS_ENABLED", false)
 	if err != nil {
 		return nil, err
 	}
@@ -343,11 +343,11 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		Environment:              server.EnvProduction,
 		AppOrigin:                origins.appOrigin,
 		RenderOrigin:             origins.renderOrigin,
-		PreviousOrigins:          splitCSV(os.Getenv("SLASHDOCS_PREVIOUS_ORIGINS")),
+		PreviousOrigins:          splitCSV(os.Getenv("BOCHORD_PREVIOUS_ORIGINS")),
 		RenderAllowedHosts:       origins.renderAllowedHosts,
 		RenderScriptsPerDocument: origins.renderScriptsPerDocument,
 		OIDC:                     oidcProvider,
-		PreviousOIDCIssuers:      splitCSV(os.Getenv("SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS")),
+		PreviousOIDCIssuers:      splitCSV(os.Getenv("BOCHORD_OIDC_PREVIOUS_ISSUER_URLS")),
 		OIDCProviderName:         providerName,
 		SessionSecret:            origins.sessionSecret,
 		AllowedOAuthDomains:      deployment.allowedOAuthDomains,
@@ -517,7 +517,7 @@ func newBlobStore(ctx context.Context) (blob.Store, error) {
 	return blob.NewS3(ctx, blob.S3Config{Bucket: bucket, Region: region, Endpoint: os.Getenv("BLOB_ENDPOINT"), AccessKeyID: os.Getenv("BLOB_ACCESS_KEY_ID"), SecretAccessKey: os.Getenv("BLOB_SECRET_ACCESS_KEY"), ForcePathStyle: os.Getenv("BLOB_FORCE_PATH_STYLE") == "true"})
 }
 
-// renderScriptsPerDocument reads SLASHDOCS_RENDER_SCRIPTS. "per-document",
+// renderScriptsPerDocument reads BOCHORD_RENDER_SCRIPTS. "per-document",
 // the default, renders a document without its scripts unless the operator
 // allowed them for it. "allow" runs the scripts of every document.
 func renderScriptsPerDocument(value string) (bool, error) {
@@ -527,5 +527,5 @@ func renderScriptsPerDocument(value string) (bool, error) {
 	case "allow":
 		return false, nil
 	}
-	return false, fmt.Errorf("SLASHDOCS_RENDER_SCRIPTS (%q) must be per-document or allow", value)
+	return false, fmt.Errorf("BOCHORD_RENDER_SCRIPTS (%q) must be per-document or allow", value)
 }

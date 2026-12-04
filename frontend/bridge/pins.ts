@@ -246,7 +246,7 @@ export function pointAt(
   const spot = at ?? spotElement(d, x, y);
   const el = (spot === body && blockBeside(d, x, y)) || spot;
   const box = el.getBoundingClientRect();
-  const named = el.getAttribute("data-slashdocs-target") || el.id;
+  const named = el.getAttribute("data-bochord-target") || el.id;
   // The body is found by its empty path, and its text start changes often.
   const quote = (el !== body && elementQuote(body, el)) || { quote: "" };
   const name = labelOf(el, !!quote.quote);
@@ -314,7 +314,7 @@ export function pinBlocks(d: Document): Element[] {
     Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim());
   return Array.from(d.body.querySelectorAll("*")).filter((el) => {
     if (el.parentElement?.closest("svg")) return false;
-    if (el.closest('[class*="slashdocs-"],[data-slashdocs-injected]')) return false;
+    if (el.closest('[class*="bochord-"],[data-bochord-injected]')) return false;
     const box = el.getBoundingClientRect();
     if (box.width < MIN_PIN_BOX || box.height < MIN_PIN_BOX) return false;
     if (MEDIA.test(el.localName)) return true;
@@ -368,7 +368,7 @@ export function pinElement(d: Document, a: PinAnchor): Element | null {
   if (!target && !path) return d.body;
   if (target)
     for (const el of [
-      d.querySelector(`[data-slashdocs-target="${target}"]`),
+      d.querySelector(`[data-bochord-target="${target}"]`),
       d.getElementById(target),
     ])
       if (el) return el;
@@ -709,7 +709,7 @@ export function createPinLayer(host: PinHost) {
         );
     }
     const key = JSON.stringify(results);
-    if (key !== lastResults) host.post({ type: "slashdocs:pins-result", results });
+    if (key !== lastResults) host.post({ type: "bochord:pins-result", results });
     lastResults = key;
     lastPositions = null;
     // Drawn at once, so a new pin shows, and has its spot for its popover,
@@ -876,7 +876,7 @@ export function createPinLayer(host: PinHost) {
     // The app lists the cluster's threads next to it.
     const open = () =>
       host.post({
-        type: "slashdocs:pin-cluster",
+        type: "bochord:pin-cluster",
         ids: members.map(({ pin }) => pin.id),
         rect: rectOf(b),
       });
@@ -901,7 +901,7 @@ export function createPinLayer(host: PinHost) {
   function pressOrDrag(b: HTMLElement, pin: Pin) {
     const activate = () => {
       pressed = pin.id;
-      host.post({ type: "slashdocs:activate", id: pin.id });
+      host.post({ type: "bochord:activate", id: pin.id });
     };
     b.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -940,7 +940,7 @@ export function createPinLayer(host: PinHost) {
         if (!to && Math.hypot(dx, dy) <= PRESS_SLOP) return;
         if (!to) {
           cancelDrag = putBack;
-          host.post({ type: "slashdocs:pin-dragging", on: true });
+          host.post({ type: "bochord:pin-dragging", on: true });
         }
         to = { x: from.x + dx, y: from.y + dy };
         delete b.dataset.pressed;
@@ -964,7 +964,7 @@ export function createPinLayer(host: PinHost) {
         if (!cancelDrag) activate();
         else {
           cancelDrag = null;
-          host.post({ type: "slashdocs:pin-dragging", on: false });
+          host.post({ type: "bochord:pin-dragging", on: false });
           if (to && face) drop(pin, to, face);
         }
         schedule();
@@ -989,7 +989,7 @@ export function createPinLayer(host: PinHost) {
     else droppedFaces.delete(id);
     pins = pins.map((p) => (p.id === id ? { ...p, anchor } : p));
     layout();
-    host.post({ type: "slashdocs:pin-move", id, anchor });
+    host.post({ type: "bochord:pin-move", id, anchor });
   }
 
   function tick() {
@@ -1021,7 +1021,7 @@ export function createPinLayer(host: PinHost) {
     placeStyle = placeHint = blocks = ringed = null;
     if (placing) {
       placeStyle = d.createElement("style");
-      placeStyle.setAttribute("data-slashdocs-injected", "");
+      placeStyle.setAttribute("data-bochord-injected", "");
       placeStyle.textContent = `html,html *{cursor:${PLACE_CURSOR}!important;user-select:none!important}`;
       d.head.appendChild(placeStyle);
       placeHint = document.createElement("div");
@@ -1030,7 +1030,7 @@ export function createPinLayer(host: PinHost) {
       placeHint.textContent = `Click ${moving ? "the new spot" : "a spot"}, or use Tab and Enter. Esc to cancel.`;
       layer.after(placeHint);
     }
-    host.post({ type: "slashdocs:pin-placing", on: placing, move: moving });
+    host.post({ type: "bochord:pin-placing", on: placing, move: moving });
   }
 
   // place ends placing with a pin at anchor: a new one, or the moved one.
@@ -1038,7 +1038,7 @@ export function createPinLayer(host: PinHost) {
     const id = moving;
     setPlacing(false);
     if (anchor && id) move(id, anchor);
-    else if (anchor) host.post({ type: "slashdocs:pin-place", anchor });
+    else if (anchor) host.post({ type: "bochord:pin-place", anchor });
   }
 
   // placeKey places from the keyboard: Tab and the arrow keys move a ring

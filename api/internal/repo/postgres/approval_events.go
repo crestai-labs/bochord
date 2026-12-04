@@ -10,9 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	dbsqlc "github.com/razorpay/slashdocs/api/internal/db/sqlc"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // EnableApprovalEvents makes approval changes queue webhook events whose

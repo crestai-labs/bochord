@@ -16,12 +16,12 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/kvevents"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
-	"github.com/razorpay/slashdocs/api/internal/server"
-	"github.com/razorpay/slashdocs/api/internal/testdb"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/kvevents"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	pgrepo "github.com/crestai-labs/bochord/api/internal/repo/postgres"
+	"github.com/crestai-labs/bochord/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/testdb"
 )
 
 // testPrincipalAuth is a test-only authenticator that trusts the

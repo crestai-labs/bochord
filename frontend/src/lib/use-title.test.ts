@@ -8,28 +8,28 @@ afterEach(() => {
 
 it("shows the page title with the product name", () => {
   const { unmount } = renderHook(() => useTitle("Plan"));
-  expect(document.title).toBe("Plan · slashdocs");
+  expect(document.title).toBe("Plan · bochord");
   unmount();
 });
 
 it("shows the product name without a page title", () => {
-  document.title = "Plan · slashdocs";
+  document.title = "Plan · bochord";
   const { unmount } = renderHook(() => useTitle());
-  expect(document.title).toBe("slashdocs");
+  expect(document.title).toBe("bochord");
   unmount();
 });
 
 // The server renders a document's title into its page, so the tab shows it
 // before the app has loaded the document.
 it("keeps the title while the page loads", () => {
-  document.title = "Plan · slashdocs";
+  document.title = "Plan · bochord";
   const { rerender, unmount } = renderHook(
     ({ title, loading }) => useTitle(title, { loading }),
     { initialProps: { title: undefined as string | undefined, loading: true } },
   );
-  expect(document.title).toBe("Plan · slashdocs");
+  expect(document.title).toBe("Plan · bochord");
   rerender({ title: "Plan", loading: false });
-  expect(document.title).toBe("Plan · slashdocs");
+  expect(document.title).toBe("Plan · bochord");
   unmount();
 });
 
@@ -41,12 +41,12 @@ it("resets to the product name when the page title goes away", () => {
     { initialProps: { title: "Plan" as string | undefined, loading: false } },
   );
   rerender({ title: undefined, loading: true });
-  expect(document.title).toBe("slashdocs");
+  expect(document.title).toBe("bochord");
   unmount();
 });
 
 it("resets to the product name when the page unmounts", () => {
   const { unmount } = renderHook(() => useTitle("Plan"));
   unmount();
-  expect(document.title).toBe("slashdocs");
+  expect(document.title).toBe("bochord");
 });

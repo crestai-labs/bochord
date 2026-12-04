@@ -69,10 +69,10 @@ const subscribe = (listener: () => void) => {
 // The keys that wait for the reader, the oldest first.
 export const useOneTimeKeys = () => useSyncExternalStore(subscribe, () => keys);
 
-// The CLI takes its server and token from SLASHDOCS_SERVER and SLASHDOCS_TOKEN,
+// The CLI takes its server and token from BOCHORD_SERVER and BOCHORD_TOKEN,
 // so a headless agent needs no browser login.
 export function headlessCLI(url: string, token: string) {
-  return `export SLASHDOCS_SERVER=${url}
-export SLASHDOCS_TOKEN=${token}
-slashdocs docs create report.html`;
+  return `export BOCHORD_SERVER=${url}
+export BOCHORD_TOKEN=${token}
+bochord docs create report.html`;
 }

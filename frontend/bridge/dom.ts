@@ -112,7 +112,7 @@ export function blockOf(node: Node): Element | null {
   return element;
 }
 
-// markSurface sets data-slashdocs-surface on the document element to "dark"
+// markSurface sets data-bochord-surface on the document element to "dark"
 // or "light", from the background that the document shows behind its text:
 // the background of the body, else of the html element, else white. The
 // bridge's controls in the document take their colors from it.
@@ -120,8 +120,8 @@ export function markSurface(d: Document) {
   const [r, g, b] = paperOf(d);
   // The brightness of the color, from 0 to 255, with the sRGB weights.
   const surface = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? "dark" : "light";
-  if (d.documentElement.getAttribute("data-slashdocs-surface") !== surface)
-    d.documentElement.setAttribute("data-slashdocs-surface", surface);
+  if (d.documentElement.getAttribute("data-bochord-surface") !== surface)
+    d.documentElement.setAttribute("data-bochord-surface", surface);
 }
 
 // paperOf gives the color of the page behind the document, as [r, g, b].
@@ -266,8 +266,8 @@ export function covered(d: Document): number {
   return Number(d.getElementById(COVER)?.dataset.px) || 0;
 }
 
-const COVER = "slashdocs-cover";
-const SLIDE = "slashdocs-slide";
+const COVER = "bochord-cover";
+const SLIDE = "bochord-slide";
 
 // cover tells document d that the app covers the bottom px of its viewport,
 // or none for 0. Its scroll padding then centers what comes into view above
@@ -320,7 +320,7 @@ function makeRoom(
     const style = d.createElement("style");
     style.id = id;
     style.dataset.px = String(px);
-    style.setAttribute("data-slashdocs-injected", "");
+    style.setAttribute("data-bochord-injected", "");
     style.textContent = css;
     d.head.appendChild(style);
   } else if (last) {

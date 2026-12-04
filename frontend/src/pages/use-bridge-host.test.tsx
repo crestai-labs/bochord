@@ -60,7 +60,7 @@ it("fails a frame that never loads, after a longer wait", () => {
 
 it("does not fail a frame that is ready", () => {
   const { result, send } = setup();
-  send({ type: "slashdocs:ready" });
+  send({ type: "bochord:ready" });
   act(() => result.current.onLoad());
   act(() => vi.advanceTimersByTime(60_000));
   expect(result.current.ready).toBe(true);
@@ -69,13 +69,13 @@ it("does not fail a frame that is ready", () => {
 
 it("ignores a ready message from another window or origin", () => {
   const { result, send } = setup();
-  send({ type: "slashdocs:ready" }, window);
+  send({ type: "bochord:ready" }, window);
   act(() => {
     window.dispatchEvent(
       new MessageEvent("message", {
         origin: "https://evil.example",
         source: window,
-        data: { type: "slashdocs:ready" },
+        data: { type: "bochord:ready" },
       }),
     );
   });
@@ -87,7 +87,7 @@ it("ignores a ready message from another window or origin", () => {
 
 it("gives a new URL its own wait: a ready of the old URL does not count", () => {
   const { result, rerender, send } = setup();
-  send({ type: "slashdocs:ready" });
+  send({ type: "bochord:ready" });
   rerender({ url: `${ORIGIN}/v/doc_a/ver_b` });
   expect(result.current.ready).toBe(false);
   act(() => result.current.onLoad());
@@ -110,7 +110,7 @@ it("Retry gets a fresh token first, then waits for the frame again", async () =>
   // The wait starts again, from the frame's new load.
   act(() => vi.advanceTimersByTime(2_000));
   expect(result.current.failed).toBe(false);
-  send({ type: "slashdocs:ready" });
+  send({ type: "bochord:ready" });
   expect(result.current.ready).toBe(true);
 });
 
@@ -118,13 +118,13 @@ it("does not take a late ready of the old document after the address changes", (
   const { result, rerender, send } = setup();
   rerender({ url: `${ORIGIN}/v/doc_a/ver_b` });
   send({
-    type: "slashdocs:ready",
-    href: `${ORIGIN}/v/doc_a/ver_a?slashdocs_theme=light`,
+    type: "bochord:ready",
+    href: `${ORIGIN}/v/doc_a/ver_a?bochord_theme=light`,
   });
   expect(result.current.ready).toBe(false);
   send({
-    type: "slashdocs:ready",
-    href: `${ORIGIN}/v/doc_a/ver_b?slashdocs_theme=light`,
+    type: "bochord:ready",
+    href: `${ORIGIN}/v/doc_a/ver_b?bochord_theme=light`,
   });
   expect(result.current.ready).toBe(true);
 });

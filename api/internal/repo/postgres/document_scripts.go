@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	dbsqlc "github.com/razorpay/slashdocs/api/internal/db/sqlc"
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // ScriptDocument is a row of the operator's list of documents whose scripts

@@ -16,10 +16,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/internal/render"
-	"github.com/razorpay/slashdocs/internal/textedit"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/internal/render"
+	"github.com/crestai-labs/bochord/internal/textedit"
 )
 
 // createVersionResponse is the payload of POST /v1/documents/{id}/versions.
@@ -121,7 +121,7 @@ type renderTokenResponse struct {
 // @Param id path string true "Document ID"
 // @Param base_version_id formData string true "Base version ID"
 // @Param change_summary formData string false "Change summary"
-// @Param base_seq formData int false "Seq of the base version that the file was made from, from the X-Slashdocs-Seq header of its HTML. Necessary when that version was open."
+// @Param base_seq formData int false "Seq of the base version that the file was made from, from the X-Bochord-Seq header of its HTML. Necessary when that version was open."
 // @Description Saves the uploaded HTML, which must be valid UTF-8, as a new version. When people changed the document after the base, the changes from the base to the upload move onto the live document, and the response has rebased set: the new version is then not the uploaded file. When the upload changes text that people changed after the base, the response is 409 version_conflict and their text stays: get the document and make the change again. details.text, when set, is the sentence that holds that text, in plain words, so that a person can find the place. When the upload is the document as it is, the response is 200 with unchanged set and the current version: no version is made. The base is the content of the base version, when the request has no base_seq or the seq of that version. With a base_seq before the seq of the base version, the base is the document at base_seq: the file was made from the version while it was open. The response is 409 stale when the base is an open version with no base_seq, or when the server no longer has the document at base_seq. It is 422 base_version_not_found when base_version_id is not a version of the document.
 // @Param file formData file true "HTML file"
 // @Success 201 {object} createVersionResponse
@@ -327,7 +327,7 @@ const (
 	// errPushWhileEditing tells an author who did not send the seq of the
 	// content that its change was made on.
 	// A new read does not help it: it must send that seq.
-	errPushWhileEditing = "People are editing this document, and the push did not send base_seq, so the server does not know which state of the document it changes. Send the seq of your read as base_seq. With the slashdocs CLI, update it, then pull the document and push again."
+	errPushWhileEditing = "People are editing this document, and the push did not send base_seq, so the server does not know which state of the document it changes. Send the seq of your read as base_seq. With the bochord CLI, update it, then pull the document and push again."
 	errVersionConflict  = "Other people changed the same text, and their text stays. Get the document again and make the change again."
 	errBaseVersion      = "base_version_id is not a version of this document. Get the document again and make the change again."
 )
@@ -478,7 +478,7 @@ func (h handlers) createRenderToken(c *gin.Context) {
 	if renderOrigin == "" || sameHTTPOrigin(h.deps.appOrigin, renderOrigin) {
 		//nolint:gosec // G124: Secure is conditional so explicit local HTTP development remains usable.
 		http.SetCookie(c.Writer, &http.Cookie{
-			Name:     "slashdocs_render_token",
+			Name:     "bochord_render_token",
 			Value:    token,
 			Path:     renderPath,
 			HttpOnly: true,
@@ -552,7 +552,7 @@ func (h handlers) renderVersion(c *gin.Context) {
 	}
 	token := c.Query("token")
 	if token == "" {
-		if cookie, err := c.Request.Cookie("slashdocs_render_token"); err == nil {
+		if cookie, err := c.Request.Cookie("bochord_render_token"); err == nil {
 			token = cookie.Value
 		}
 	}
@@ -769,7 +769,7 @@ func (h handlers) loadVersion(c *gin.Context, role repo.Role) (repo.Version, boo
 
 // GetVersionHTML godoc
 // @Summary Get version HTML
-// @Description Gives the content of the version. For the open version that is the live document, and no read seals a version. The header X-Slashdocs-Seq has the seq of the HTML: send it as base_seq with a push that was made from this HTML. With seq, gives the source at that seq. The response is 409 stale for a seq that the version can no longer give.
+// @Description Gives the content of the version. For the open version that is the live document, and no read seals a version. The header X-Bochord-Seq has the seq of the HTML: send it as base_seq with a push that was made from this HTML. With seq, gives the source at that seq. The response is 409 stale for a seq that the version can no longer give.
 // @Tags versions
 // @Security bearerAuth
 // @Security cookieAuth
@@ -778,7 +778,7 @@ func (h handlers) loadVersion(c *gin.Context, role repo.Role) (repo.Version, boo
 // @Param seq query int false "Seq of the source"
 // @Produce html
 // @Success 200 {string} string
-// @Header 200 {integer} X-Slashdocs-Seq "Seq of the HTML"
+// @Header 200 {integer} X-Bochord-Seq "Seq of the HTML"
 // @Failure 404 {object} errorEnvelope
 // @Failure 409 {object} errorEnvelope
 // @Failure 429 {object} errorEnvelope
@@ -802,9 +802,9 @@ func (h handlers) getVersionHTML(c *gin.Context) {
 	}
 	observeHTML("version_download", len(b))
 	incVersion("html_downloaded", actorType(c))
-	c.Header("X-Slashdocs-Seq", strconv.FormatInt(seq, 10))
+	c.Header("X-Bochord-Seq", strconv.FormatInt(seq, 10))
 	c.Header("Content-Security-Policy", "sandbox; default-src 'none'")
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Content-Disposition", `attachment; filename="slashdocs-`+v.ID+`.html"`)
+	c.Header("Content-Disposition", `attachment; filename="bochord-`+v.ID+`.html"`)
 	c.Data(http.StatusOK, "text/html; charset=utf-8", b)
 }

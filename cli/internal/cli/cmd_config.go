@@ -86,7 +86,7 @@ func roleVerb(role string) string {
 // shared.
 func defaultShareNotice(cfg serverConfig, docID, role, grantID string) string {
 	verb := roleVerb(role)
-	revoke := fmt.Sprintf("To make it private, revoke the default grant: slashdocs docs grants revoke %s %s.", docID, grantID)
+	revoke := fmt.Sprintf("To make it private, revoke the default grant: bochord docs grants revoke %s %s.", docID, grantID)
 	org := cfg.OrgName
 	if org == "" {
 		org = "your org"
@@ -103,7 +103,7 @@ func orgWideViewerNudge(g *globals, docID string) string {
 	if org == "" {
 		org = "your org"
 	}
-	return fmt.Sprintf("Give org-wide read-only access? We are transparent here at %s. You can do it with: slashdocs docs grants add %s --everyone --role viewer", org, docID)
+	return fmt.Sprintf("Give org-wide read-only access? We are transparent here at %s. You can do it with: bochord docs grants add %s --everyone --role viewer", org, docID)
 }
 
 func printOrgWideViewerNudge(out io.Writer, g *globals, docID string) error {

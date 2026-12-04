@@ -15,17 +15,17 @@ func TestGuidelinesIndexPointsToSections(t *testing.T) {
 		t.Fatalf("guidelines returned error: %v", err)
 	}
 	for _, want := range []string{
-		"slashdocs document authoring guidelines",
-		"slashdocs guidelines core",
-		"slashdocs guidelines rendering theme",
-		"slashdocs guidelines interactivity kv",
-		"slashdocs guidelines all",
+		"bochord document authoring guidelines",
+		"bochord guidelines core",
+		"bochord guidelines rendering theme",
+		"bochord guidelines interactivity kv",
+		"bochord guidelines all",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("index output missing %q:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, "window.slashdocs.kv.get") {
+	if strings.Contains(got, "window.bochord.kv.get") {
 		t.Fatalf("index should not include full KV detail:\n%s", got)
 	}
 }
@@ -36,9 +36,9 @@ func TestGuidelinesSectionLookup(t *testing.T) {
 		t.Fatalf("theme guidelines returned error: %v", err)
 	}
 	for _, want := range []string{
-		"slashdocs guidelines: rendering theme",
-		`<html data-slashdocs-theme="light">`,
-		"window.addEventListener('slashdocs:theme'",
+		"bochord guidelines: rendering theme",
+		`<html data-bochord-theme="light">`,
+		"window.addEventListener('bochord:theme'",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("theme output missing %q:\n%s", want, got)
@@ -52,14 +52,14 @@ func TestGuidelinesKVAliasDocumentsPrimitive(t *testing.T) {
 		t.Fatalf("KV guidelines returned error: %v", err)
 	}
 	for _, want := range []string{
-		"window.slashdocs.kv.get",
-		"window.slashdocs.kv.all",
-		"window.slashdocs.kv.set",
-		"window.slashdocs.kv.delete",
-		"window.slashdocs.kv.patch",
-		"window.slashdocs.kv.undo",
-		"window.slashdocs.kv.redo",
-		`window.slashdocs.on("kvchange"`,
+		"window.bochord.kv.get",
+		"window.bochord.kv.all",
+		"window.bochord.kv.set",
+		"window.bochord.kv.delete",
+		"window.bochord.kv.patch",
+		"window.bochord.kv.undo",
+		"window.bochord.kv.redo",
+		`window.bochord.on("kvchange"`,
 		"KV writes persist immediately",
 		"KV writes do not create document versions",
 		"One document's keys are not visible to another",
@@ -82,9 +82,9 @@ func TestGuidelinesPublishingExamplesMatchCLIFlags(t *testing.T) {
 		t.Fatalf("publishing guidelines returned error: %v", err)
 	}
 	for _, want := range []string{
-		"slashdocs docs create report.html --title 'Report'",
-		"slashdocs docs push <doc_id> report.html --summary 'Address comments'",
-		"slashdocs docs pull <doc_id> --out report.html",
+		"bochord docs create report.html --title 'Report'",
+		"bochord docs push <doc_id> report.html --summary 'Address comments'",
+		"bochord docs pull <doc_id> --out report.html",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("publishing output missing %q:\n%s", want, got)
@@ -107,7 +107,7 @@ func TestGuidelinesUnknownSectionIsUsageError(t *testing.T) {
 	if got := ExitCode(err); got != 2 {
 		t.Fatalf("ExitCode = %d, want 2", got)
 	}
-	if !strings.Contains(err.Error(), `unknown guidelines section "missing"`) || !strings.Contains(err.Error(), "slashdocs guidelines interactivity kv") {
+	if !strings.Contains(err.Error(), `unknown guidelines section "missing"`) || !strings.Contains(err.Error(), "bochord guidelines interactivity kv") {
 		t.Fatalf("unknown section error should be helpful, got %q", err.Error())
 	}
 }
@@ -119,8 +119,8 @@ func TestGuidelinesDoesNotCallUpdateEndpoints(t *testing.T) {
 		http.Error(w, "unexpected request", http.StatusInternalServerError)
 	}))
 	defer srv.Close()
-	t.Setenv("SLASHDOCS_SERVER", srv.URL)
-	t.Setenv("SLASHDOCS_TOKEN", "tok")
+	t.Setenv("BOCHORD_SERVER", srv.URL)
+	t.Setenv("BOCHORD_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 
 	if _, err := Execute([]string{"guidelines"}); err != nil {

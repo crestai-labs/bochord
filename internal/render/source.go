@@ -10,7 +10,7 @@ import (
 
 // sourceAttr names the source position of an element in the rendered page.
 // It must equal SOURCE_ATTR in frontend/bridge/source-pieces.ts.
-const sourceAttr = "data-slashdocs-source"
+const sourceAttr = "data-bochord-source"
 
 // tagSource adds sourceAttr to every start tag of userHTML, right after the
 // tag name. Its value is the offset of the tag's "<" in userHTML, counted in

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 type resolver struct {
@@ -32,7 +32,7 @@ func (r resolver) ResolveSessionUser(ctx context.Context, id string, issuedAt ti
 }
 
 func TestDBAuthenticatorBearerToken(t *testing.T) {
-	tok, hash, err := auth.NewBearerToken("slashdocs_cli_")
+	tok, hash, err := auth.NewBearerToken("bochord_cli_")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestDBAuthenticatorPropagatesResolverFailures(t *testing.T) {
 
 	req = httptest.NewRequest("GET", "/", nil)
 	req.AddCookie(&http.Cookie{
-		Name:     "slashdocs_session",
+		Name:     "bochord_session",
 		Value:    (auth.SessionCodec{Secret: []byte("s")}).Sign("usr_1"),
 		Secure:   true,
 		HttpOnly: true,
@@ -112,7 +112,7 @@ func TestDBAuthenticatorSignedSession(t *testing.T) {
 	a := auth.DBAuthenticator{Resolver: resolver{p: auth.Principal{Type: auth.PrincipalUser, ID: "usr_1"}}, SessionSecret: secret}
 	req := httptest.NewRequest("GET", "/", nil)
 	req.AddCookie(&http.Cookie{
-		Name:     "slashdocs_session",
+		Name:     "bochord_session",
 		Value:    cookie,
 		Secure:   true,
 		HttpOnly: true,
@@ -158,7 +158,7 @@ func TestDBAuthenticatorRejectsRevokedSession(t *testing.T) {
 	}, SessionSecret: secret}
 	req := httptest.NewRequest("GET", "/", nil)
 	req.AddCookie(&http.Cookie{
-		Name:     "slashdocs_session",
+		Name:     "bochord_session",
 		Value:    cookie,
 		Secure:   true,
 		HttpOnly: true,

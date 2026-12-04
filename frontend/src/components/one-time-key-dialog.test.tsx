@@ -10,7 +10,7 @@ afterEach(() => {
   clearOneTimeKeys();
 });
 
-const TOKEN = "slashdocs_sa_oTQbrRIQeVwmy6VzPouVggajtHrV8ZxV0Q8GAXnz";
+const TOKEN = "bochord_sa_oTQbrRIQeVwmy6VzPouVggajtHrV8ZxV0Q8GAXnz";
 
 async function showKey() {
   render(

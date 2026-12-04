@@ -10,7 +10,7 @@ import { clearOneTimeKeys, keepOneTimeKey, useOneTimeKeys } from "./one-time-key
 import { readTextDrafts, writeTextDraft } from "./text-drafts";
 
 // Another tab of the app, on the same channel.
-const otherTab = new BroadcastChannel("slashdocs.account");
+const otherTab = new BroadcastChannel("bochord.account");
 
 afterEach(() => {
   cleanup();

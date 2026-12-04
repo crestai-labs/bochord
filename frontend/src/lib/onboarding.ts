@@ -22,7 +22,7 @@ const initial: OnboardingState = {
 };
 
 const store = createPersistentStore<OnboardingState>(
-  "slashdocs.onboarding",
+  "bochord.onboarding",
   initial,
   (parsed) => {
     const p = parsed as Partial<OnboardingState>;

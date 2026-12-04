@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/auth"
 )
 
 func TestGoogleHostedDomain(t *testing.T) {

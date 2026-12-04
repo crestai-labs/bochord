@@ -14,7 +14,7 @@ import { SOURCE_ATTR, type Locator, type ScriptChange } from "./source-pieces.ts
 export type ScriptSource = Pick<SourceMap, "offsetOf" | "scriptOwned" | "fixed">;
 
 export interface ScriptText {
-  // Takes the app's answer to a slashdocs:script-text request: whether the
+  // Takes the app's answer to a bochord:script-text request: whether the
   // reader may type in the text, and whether the app could not check it.
   answer(requestId: string, editable: boolean, failed?: boolean): void;
   // Draws the eye to the hint that shows, and tells whether one shows.
@@ -34,12 +34,12 @@ export interface ScriptText {
 
 // EDIT_ATTR marks script text that the reader can type in. The editor takes
 // only plain text there and leaves it out of its regions.
-export const EDIT_ATTR = "data-slashdocs-script-edit";
+export const EDIT_ATTR = "data-bochord-script-edit";
 
 const HINT_GAP = 6;
-const HINT_ID = "slashdocs-script-hint";
+const HINT_ID = "bochord-script-hint";
 // The highlight that marks the other places of a string.
-const SAME_TEXT = "slashdocs-same-text";
+const SAME_TEXT = "bochord-same-text";
 // Text in these elements does not show on the page.
 const NOT_SHOWN = "script,style,template,noscript,title";
 // The sentence for script text that cannot change here. The app says the
@@ -51,11 +51,11 @@ const FIXED = "You cannot change this part of the page here.";
 // What a screen reader says about script text that the reader can change.
 const EDITABLE = "A script on the page writes this text. You can change it here.";
 
-// The bridge's own elements carry a slashdocs- class or id, or are marked as
+// The bridge's own elements carry a bochord- class or id, or are marked as
 // injected. A locator skips them, so that it finds the same element in a page
 // without them.
 const BRIDGE_OWNED =
-  "[class^='slashdocs-'],[class*=' slashdocs-'],[id^='slashdocs-'],[data-slashdocs-injected]";
+  "[class^='bochord-'],[class*=' bochord-'],[id^='bochord-'],[data-bochord-injected]";
 const bridgeOwned = (el: Element) => el.matches(BRIDGE_OWNED);
 
 // restore gives el back the contenteditable value that it had.
@@ -163,7 +163,7 @@ export function startScriptText(
     if (children(el).length) return readOnlyHint(el);
     asked = { requestId: `script-${++requests}`, el, locator };
     post({
-      type: "slashdocs:script-text",
+      type: "bochord:script-text",
       requestId: asked.requestId,
       text: el.textContent,
       locator,
@@ -215,7 +215,7 @@ export function startScriptText(
     range.selectNodeContents(el);
     const anchor = describeAnchor(d.body, snapToWords(range));
     showHint(el, message, anchor ? "Ask an agent to change this" : undefined, () =>
-      post({ type: "slashdocs:ask-agent", anchor }),
+      post({ type: "bochord:ask-agent", anchor }),
     );
   }
 
@@ -229,10 +229,10 @@ export function startScriptText(
   ) {
     dismissHint();
     const box = d.createElement("div");
-    box.className = "slashdocs-script-hint";
+    box.className = "bochord-script-hint";
     box.id = HINT_ID;
     box.setAttribute("contenteditable", "false");
-    box.setAttribute("data-slashdocs-injected", "");
+    box.setAttribute("data-bochord-injected", "");
     box.setAttribute("role", "note");
     const text = d.createElement("span");
     text.textContent = message;
@@ -329,21 +329,21 @@ export function startScriptText(
   }
 
   function injectStyle(): void {
-    if (d.getElementById("slashdocs-script-hint-style")) return;
+    if (d.getElementById("bochord-script-hint-style")) return;
     const style = d.createElement("style");
-    style.id = "slashdocs-script-hint-style";
+    style.id = "bochord-script-hint-style";
     style.textContent = `
-      .slashdocs-script-hint{all:initial!important;position:fixed!important;z-index:2147483647!important;display:flex!important;align-items:center!important;gap:8px!important;max-width:min(360px,calc(100vw - 16px))!important;box-sizing:border-box!important;padding:6px 6px 6px 12px!important;border-radius:10px!important;background:#fff!important;color:#52525b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;font:13px/1.4 system-ui,sans-serif!important;transform-origin:top left!important;animation:slashdocs-hint-in .15s ease-out!important}
-      @keyframes slashdocs-hint-in{from{opacity:0;transform:scale(.97)}}
-      .slashdocs-script-hint span{all:initial!important;color:inherit!important;font:inherit!important;text-wrap:balance!important}
-      .slashdocs-script-hint button{all:initial!important;flex:none!important;padding:6px 10px!important;border-radius:8px!important;background:#f4f4f5!important;color:#18181b!important;font:500 13px/1 system-ui,sans-serif!important;cursor:pointer!important}
-      .slashdocs-script-hint button:hover{background:#e4e4e7!important}
-      .slashdocs-script-hint button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
+      .bochord-script-hint{all:initial!important;position:fixed!important;z-index:2147483647!important;display:flex!important;align-items:center!important;gap:8px!important;max-width:min(360px,calc(100vw - 16px))!important;box-sizing:border-box!important;padding:6px 6px 6px 12px!important;border-radius:10px!important;background:#fff!important;color:#52525b!important;box-shadow:0 0 0 1px #0001,0 4px 16px #0002!important;font:13px/1.4 system-ui,sans-serif!important;transform-origin:top left!important;animation:bochord-hint-in .15s ease-out!important}
+      @keyframes bochord-hint-in{from{opacity:0;transform:scale(.97)}}
+      .bochord-script-hint span{all:initial!important;color:inherit!important;font:inherit!important;text-wrap:balance!important}
+      .bochord-script-hint button{all:initial!important;flex:none!important;padding:6px 10px!important;border-radius:8px!important;background:#f4f4f5!important;color:#18181b!important;font:500 13px/1 system-ui,sans-serif!important;cursor:pointer!important}
+      .bochord-script-hint button:hover{background:#e4e4e7!important}
+      .bochord-script-hint button:focus-visible{outline:2px solid #6366f1!important;outline-offset:-2px!important}
       ::highlight(${SAME_TEXT}){text-decoration:underline 2px rgba(234,179,8,.9);text-underline-offset:3px}
-      [data-slashdocs-surface=dark] .slashdocs-script-hint{background:#27272a!important;color:#d4d4d8!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
-      [data-slashdocs-surface=dark] .slashdocs-script-hint button{background:#3f3f46!important;color:#fff!important}
-      @media(prefers-reduced-motion:reduce){.slashdocs-script-hint{animation:none!important}}
-      @media print{.slashdocs-script-hint{display:none!important}}`;
+      [data-bochord-surface=dark] .bochord-script-hint{background:#27272a!important;color:#d4d4d8!important;box-shadow:0 0 0 1px #fff2,0 4px 16px #0004!important}
+      [data-bochord-surface=dark] .bochord-script-hint button{background:#3f3f46!important;color:#fff!important}
+      @media(prefers-reduced-motion:reduce){.bochord-script-hint{animation:none!important}}
+      @media print{.bochord-script-hint{display:none!important}}`;
     d.head.append(style);
   }
 
@@ -463,15 +463,15 @@ export type ProbeResult = {
 
 // The prelude is the first script of every render. The server puts it in
 // before any document script runs, so document code that calls
-// window.slashdocs finds it. [/] keeps the end of a script element out of
+// window.bochord finds it. [/] keeps the end of a script element out of
 // the bridge, which the wrapper page holds in a script element.
-const PRELUDE = /<script id="slashdocs-bootstrap">[\s\S]*?<[/]script>/;
+const PRELUDE = /<script id="bochord-bootstrap">[\s\S]*?<[/]script>/;
 // The probe counts the errors of the document's scripts from the start of
 // the prelude.
 const COUNT_ERRORS =
-  "var slashdocsProbeErrors=0;" +
-  "addEventListener('error',function(){slashdocsProbeErrors++});" +
-  "addEventListener('unhandledrejection',function(){slashdocsProbeErrors++});";
+  "var bochordProbeErrors=0;" +
+  "addEventListener('error',function(){bochordProbeErrors++});" +
+  "addEventListener('unhandledrejection',function(){bochordProbeErrors++});";
 
 // A document can render text in a timer or after a promise once it loads.
 // 100 ms takes in that work and keeps the send of the text quick.
@@ -519,8 +519,7 @@ export async function probe(
 function measure(d: Document | null, locator: Locator, strings: string[]): ProbeResult {
   const counts = strings.map(() => 0);
   const errors =
-    (d?.defaultView as { slashdocsProbeErrors?: number } | null)
-      ?.slashdocsProbeErrors ?? 0;
+    (d?.defaultView as { bochordProbeErrors?: number } | null)?.bochordProbeErrors ?? 0;
   if (!d?.body) return { text: null, counts, texts: 0, errors };
   let texts = 0;
   const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);

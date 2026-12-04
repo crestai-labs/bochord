@@ -11,7 +11,7 @@ import (
 // TestMain points HOME and XDG_CONFIG_HOME at a temporary directory, so no test
 // can write config or agent skills into the real home directory.
 func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "slashdocs-cli-test-")
+	home, err := os.MkdirTemp("", "bochord-cli-test-")
 	if err != nil {
 		panic(err)
 	}

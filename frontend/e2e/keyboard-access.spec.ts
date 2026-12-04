@@ -78,10 +78,10 @@ test("Documents search: Tab leaves an empty list, Escape closes it, and Down ope
 
 test("the recipient list in Share takes Down, Up, Enter and Escape, and the dialog stays", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Keys share");
-  const doc = await slashdocs.createDocument(title, documentHTML(title));
+  const doc = await bochord.createDocument(title, documentHTML(title));
   await page.route("**/v1/users?q=*", (route) => route.fulfill({ json: PEOPLE }));
   await page.goto(`/app/d/${doc.id}`);
   await page.getByRole("button", { name: "Share", exact: true }).click();
@@ -116,11 +116,11 @@ test("the recipient list in Share takes Down, Up, Enter and Escape, and the dial
 
 test("a failed mention search says so and keeps the words, and Retry finds the people", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Keys mention");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Mention", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Mention", {
     quote: "Write the notes.",
   });
   let fail = true;
@@ -155,11 +155,11 @@ test("a failed mention search says so and keeps the words, and Retry finds the p
 
 test("the reaction picker moves as a 3x3 grid, and Escape gives the focus back", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Keys react");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "React", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "React", {
     quote: "Write the notes.",
   });
   // A thread shows its reactions, with Add reaction, once it has one.
@@ -203,10 +203,10 @@ test("the reaction picker moves as a 3x3 grid, and Escape gives the focus back",
 
 test("a dialog that a menu item opened gives the focus back to the menu button", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Keys focus");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const more = page.getByRole("button", { name: "More", exact: true });
   for (const item of ["Move to folder", "Delete document", "Keyboard shortcuts"]) {
@@ -235,12 +235,12 @@ for (const viewport of [
 ]) {
   test(`at ${viewport.width}px, Esc in a reply gives the focus back to Comments`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     await page.setViewportSize(viewport);
     const title = uniqueName("Thread focus");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    await slashdocs.createComment(document.id, "Which notes?", {
+    const document = await bochord.createDocument(title, documentHTML(title));
+    await bochord.createComment(document.id, "Which notes?", {
       quote: "Write the notes.",
     });
     await page.goto(`/app/d/${document.id}`);
@@ -264,10 +264,10 @@ for (const viewport of [
 
 test("Esc on a composer placed from the keyboard gives the focus back", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Focus back");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     paragraphsHTML(title, { paragraphs: 4, width: 640 }),
   );

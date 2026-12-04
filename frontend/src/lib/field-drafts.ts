@@ -20,7 +20,7 @@ export type FieldDraft = {
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 
 const store = createPersistentStore<Record<string, FieldDraft>>(
-  "slashdocs.field-drafts.v1",
+  "bochord.field-drafts.v1",
   {},
   (parsed) =>
     Object.fromEntries(

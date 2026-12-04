@@ -43,10 +43,10 @@ const commentsButton = (page: Page) =>
 
 test("words typed while a comment posts wait as a reply to the new thread", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Held post");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
   await page.getByRole("button", { name: "Comment on a spot" }).click();
@@ -76,11 +76,11 @@ test("words typed while a comment posts wait as a reply to the new thread", asyn
 
 test("an edit starts from the live text, and tells of a change made during it", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Live edit");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Original", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Original", {
     quote: "Write the notes.",
   });
   const patch = (body: string) =>
@@ -118,11 +118,11 @@ test("an edit starts from the live text, and tells of a change made during it", 
 
 test("a thread that another person deletes closes, also during an untouched edit", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Live delete");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "To delete", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "To delete", {
     quote: "Write the notes.",
   });
   const errors: Error[] = [];
@@ -146,11 +146,11 @@ test("a thread that another person deletes closes, also during an untouched edit
 
 test("a reply draft open in two tabs stays in sync, and a stale tab does not replace newer words", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Two tabs");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Two tabs", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Two tabs", {
     quote: "Write the notes.",
   });
   const tabA = await openThread(page, document.id, comment.id, "Two tabs");
@@ -187,11 +187,11 @@ test("a reply draft open in two tabs stays in sync, and a stale tab does not rep
 
 test("an edit from a tab that did not see a newer edit is refused, and keeps the reader's words", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Stale edit");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Original", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Original", {
     quote: "Write the notes.",
   });
   const commentURL = `/v1/documents/${document.id}/comments/${comment.id}`;
@@ -245,11 +245,11 @@ for (const size of [
 ]) {
   test(`a thread that someone deletes keeps the words not sent, with Copy my text, at ${size.width}`, async ({
     page,
-    slashdocs,
+    bochord,
   }) => {
     const title = uniqueName("Live delete");
-    const document = await slashdocs.createDocument(title, documentHTML(title));
-    const comment = await slashdocs.createComment(document.id, "To delete", {
+    const document = await bochord.createDocument(title, documentHTML(title));
+    const comment = await bochord.createComment(document.id, "To delete", {
       quote: "Write the notes.",
     });
     await page.setViewportSize(size);
@@ -285,11 +285,11 @@ for (const size of [
 
 test("a reply that someone deletes during its edit keeps the words, in the open thread", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Reply delete");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Thread stays", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Thread stays", {
     quote: "Write the notes.",
   });
   const reply = await page.request.post(
@@ -317,11 +317,11 @@ test("a reply that someone deletes during its edit keeps the words, in the open 
 
 test("a reply shows as sending while it posts, and a failed one goes back in the field", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Sending");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Slow replies", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Slow replies", {
     quote: "Write the notes.",
   });
   let release!: () => void;
@@ -356,9 +356,9 @@ test("a reply shows as sending while it posts, and a failed one goes back in the
   await expect(sending).toBeHidden();
 });
 
-test("a new comment shows as sending while it posts", async ({ page, slashdocs }) => {
+test("a new comment shows as sending while it posts", async ({ page, bochord }) => {
   const title = uniqueName("Sending comment");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
   await page.getByRole("button", { name: "Comment on a spot" }).click();
@@ -386,11 +386,11 @@ test("a new comment shows as sending while it posts", async ({ page, slashdocs }
 
 test("both texts of a two-tab reply conflict stay after Esc, a new opening and a reload", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Conflict");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Conflict", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Conflict", {
     quote: "Write the notes.",
   });
   const tabA = await openThread(page, document.id, comment.id, "Conflict");
@@ -411,7 +411,7 @@ test("both texts of a two-tab reply conflict stay after Esc, a new opening and a
 
   await fieldA.press("Escape");
   await expect(tabA).toBeHidden();
-  await renderedDocument(page).locator("mark.slashdocs-mark").first().click();
+  await renderedDocument(page).locator("mark.bochord-mark").first().click();
   await expect(fieldA).toHaveValue("IMPORTANT LOCAL CONFLICT WORDS");
   await expect(notice).toContainText("SHARED THE OTHER TAB SAVED");
 
@@ -426,11 +426,11 @@ test("both texts of a two-tab reply conflict stay after Esc, a new opening and a
 
 test("the words of a deleted thread stay beside its words, and in Drafts after Esc and a reload", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Deleted");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "To delete", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "To delete", {
     quote: "Write the notes.",
   });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -493,15 +493,15 @@ test("the words of a deleted thread stay beside its words, and in Drafts after E
 
 test("one click on a highlight opens its thread for an editor, and keeps the caret there", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("One click");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.createComment(document.id, "One click", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.createComment(document.id, "One click", {
     quote: "Write the notes.",
   });
   await page.goto(`/app/d/${document.id}`);
-  const mark = renderedDocument(page).locator("mark.slashdocs-mark").first();
+  const mark = renderedDocument(page).locator("mark.bochord-mark").first();
   await mark.click();
   const thread = page.getByRole("dialog", { name: "Comment thread" });
   await expect(thread.getByText("One click", { exact: true })).toBeVisible();
@@ -512,10 +512,10 @@ test("one click on a highlight opens its thread for an editor, and keeps the car
 
 test("a posted comment opens with the focus in Reply, and a sending reply shows its count", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Posted");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
   await page.getByRole("button", { name: "Comment on a spot" }).click();
@@ -553,12 +553,12 @@ test("a posted comment opens with the focus in Reply, and a sending reply shows 
 test("a reply by another reader shows unread until the reader reads it, also after a reload", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Unread");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
-  const comment = await slashdocs.createComment(document.id, "A question", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  await bochord.shareWithAnyone(document.id, "commenter");
+  const comment = await bochord.createComment(document.id, "A question", {
     quote: "Second words.",
   });
   const path = `/app/d/${document.id}`;
@@ -571,7 +571,7 @@ test("a reply by another reader shows unread until the reader reads it, also aft
   await reviewer.context().close();
 
   await page.goto(path);
-  const mark = renderedDocument(page).locator("mark.slashdocs-mark");
+  const mark = renderedDocument(page).locator("mark.bochord-mark");
   await expect(mark).toHaveAttribute("data-unread", "");
   const pill = commentsButton(page).locator("span");
   await expect(pill).toHaveText("1");
@@ -587,29 +587,29 @@ test("a reply by another reader shows unread until the reader reads it, also aft
   await expect(pill).not.toHaveClass(/bg-\[var\(--color-accent\)\]/);
 
   await page.reload();
-  await expect(renderedDocument(page).locator("mark.slashdocs-mark")).toBeVisible();
+  await expect(renderedDocument(page).locator("mark.bochord-mark")).toBeVisible();
   await expect(pill).toHaveText("1");
   await expect(pill).not.toHaveClass(/bg-\[var\(--color-accent\)\]/);
   await expect(
-    renderedDocument(page).locator("mark.slashdocs-mark[data-unread]"),
+    renderedDocument(page).locator("mark.bochord-mark[data-unread]"),
   ).toHaveCount(0);
 });
 
 test("N and Shift+N go from thread to thread in document order, and the popover never closes between", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Jumps");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   // Made out of document order: the list and the keys follow the document.
   for (const [body, quote] of [
     ["Note: third", "Third words."],
     ["Note: first", "First words."],
     ["Note: second", "Second words."],
   ])
-    await slashdocs.createComment(document.id, body, { quote });
+    await bochord.createComment(document.id, body, { quote });
   await page.goto(`/app/d/${document.id}`);
-  await expect(renderedDocument(page).locator("mark.slashdocs-mark")).toHaveCount(3);
+  await expect(renderedDocument(page).locator("mark.bochord-mark")).toHaveCount(3);
 
   await commentsButton(page).click();
   const list = page.getByRole("dialog", { name: "Comments" });
@@ -644,16 +644,16 @@ test("N and Shift+N go from thread to thread in document order, and the popover 
 
 test("Resolve lets the thread go with an Undo that brings it back open", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Resolve");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Resolve me", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Resolve me", {
     quote: "First words.",
   });
   await page.goto(`/app/d/${document.id}?comment=${comment.id}`);
   await expect(threadDialog(page).getByText("Resolve me")).toBeVisible();
-  const mark = renderedDocument(page).locator("mark.slashdocs-mark");
+  const mark = renderedDocument(page).locator("mark.bochord-mark");
   await expect(mark).toHaveCount(1);
 
   await threadDialog(page).getByRole("button", { name: "Resolve comment" }).click();
@@ -669,16 +669,16 @@ test("Resolve lets the thread go with an Undo that brings it back open", async (
   ).toBeVisible();
   await expect(mark).toHaveCount(1);
   await page.reload();
-  await expect(renderedDocument(page).locator("mark.slashdocs-mark")).toHaveCount(1);
+  await expect(renderedDocument(page).locator("mark.bochord-mark")).toHaveCount(1);
 });
 
 test("a link pulses its thread once the scroll ends, and tints the linked reply", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Pulse");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  const comment = await slashdocs.createComment(document.id, "Pulse here", {
+  const document = await bochord.createDocument(title, documentHTML(title));
+  const comment = await bochord.createComment(document.id, "Pulse here", {
     quote: "Third words.",
   });
   const reply = await page.request.post(
@@ -689,7 +689,7 @@ test("a link pulses its thread once the scroll ends, and tints the linked reply"
 
   await page.goto(`/app/d/${document.id}?comment=${replyId}`);
   const pulse = renderedDocument(page).locator(
-    '.slashdocs-text-flash[style*="multiply"]',
+    '.bochord-text-flash[style*="multiply"]',
   );
   await expect(pulse).toHaveCount(1);
   // One time: the overlay goes after 600 ms.
@@ -702,7 +702,7 @@ test("a link pulses its thread once the scroll ends, and tints the linked reply"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/app/d/${document.id}?comment=${comment.id}`);
   const outline = renderedDocument(page).locator(
-    '.slashdocs-text-flash[style*="box-shadow"]:not([style*="multiply"])',
+    '.bochord-text-flash[style*="box-shadow"]:not([style*="multiply"])',
   );
   await expect(outline).toHaveCount(1);
   await expect(outline).toHaveCount(0, { timeout: 4000 });

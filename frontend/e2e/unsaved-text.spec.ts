@@ -76,9 +76,9 @@ test.beforeEach(async ({ page }) => {
 
 test("a save that the server refuses keeps the text until the editor chooses", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Refused save"), HTML);
+  const document = await bochord.createDocument(uniqueName("Refused save"), HTML);
   await openEditable(page, document.id);
   await page.route(OPS, (route) =>
     route.fulfill({
@@ -112,10 +112,10 @@ test("a save that the server refuses keeps the text until the editor chooses", a
 
 test("text that a refused save stopped is offered again after Back and a new visit", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Refused draft");
-  const document = await slashdocs.createDocument(title, HTML);
+  const document = await bochord.createDocument(title, HTML);
   // The document opens from the list, so that Back is a move in the app.
   await page.goto("/app/documents");
   await page.getByRole("link", { name: title }).first().click();
@@ -157,9 +157,9 @@ test("text that a refused save stopped is offered again after Back and a new vis
 
 test("a save that fails for a short time says nothing, and goes again until it saves", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Failed save"), HTML);
+  const document = await bochord.createDocument(uniqueName("Failed save"), HTML);
   await openEditable(page, document.id);
   let attempts = 0;
   await page.route(OPS, (route) => {
@@ -185,9 +185,9 @@ test("a save that fails for a short time says nothing, and goes again until it s
 
 test("a reload right after the last key offers no unsaved text, because the document has it", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Reload"), HTML);
+  const document = await bochord.createDocument(uniqueName("Reload"), HTML);
   await openEditable(page, document.id);
   await typeOver(page, "#tail", "twice", "four times");
   // The reload comes as soon as the server has the last key.
@@ -210,10 +210,10 @@ test("a reload right after the last key offers no unsaved text, because the docu
 
 test("script text that cannot be checked offers to try again", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   // A new context has no cache, so the parser chunk must load now.
-  const document = await slashdocs.createDocument(uniqueName("Parser fails"), HTML);
+  const document = await bochord.createDocument(uniqueName("Parser fails"), HTML);
   await page.route(/\/acorn-[\w-]+\.js$/, (route) => route.abort());
   await openEditable(page, document.id);
 

@@ -14,21 +14,21 @@ test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 test("a thread follows its anchor from under the Comments panel, and the scroll bar stays at the edge", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const title = uniqueName("Glide thread");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     paragraphsHTML(title, { paragraphs: 12, width: 640 }),
   );
   const quote = "lazy dog. The quick brown fox";
-  const comment = await slashdocs.createComment(document.id, "On the middle", {
+  const comment = await bochord.createComment(document.id, "On the middle", {
     quote,
   });
   await page.goto(`/app/d/${document.id}?comment=${comment.id}`);
   const thread = page.getByRole("dialog", { name: "Comment thread" });
-  const mark = renderedDocument(page).locator("mark.slashdocs-mark").first();
+  const mark = renderedDocument(page).locator("mark.bochord-mark").first();
   await expect(thread.getByText("On the middle")).toBeVisible();
   const [markBefore, before] = [
     (await mark.boundingBox())!,

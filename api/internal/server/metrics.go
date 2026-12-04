@@ -18,58 +18,58 @@ var byteBuckets = []float64{0, 512, 1024, 10 * 1024, 100 * 1024, 1024 * 1024, 5 
 
 var (
 	httpRequestsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_http_requests_total",
-		Help: "Total HTTP requests handled by the slashdocs server.",
+		Name: "bochord_http_requests_total",
+		Help: "Total HTTP requests handled by the bochord server.",
 	}, []string{"method", "route", "status"})
 	httpRequestDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_http_request_duration_seconds",
+		Name:    "bochord_http_request_duration_seconds",
 		Help:    "HTTP request latency by route.",
 		Buckets: prometheus.DefBuckets,
 	}, []string{"method", "route", "status"})
 	httpRequestSizeBytes = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_http_request_size_bytes",
+		Name:    "bochord_http_request_size_bytes",
 		Help:    "HTTP request body size by route.",
 		Buckets: byteBuckets,
 	}, []string{"method", "route"})
 	httpResponseSizeBytes = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_http_response_size_bytes",
+		Name:    "bochord_http_response_size_bytes",
 		Help:    "HTTP response body size by route.",
 		Buckets: byteBuckets,
 	}, []string{"method", "route", "status"})
 	authAttemptsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_auth_attempts_total",
+		Name: "bochord_auth_attempts_total",
 		Help: "Authentication attempts by kind and outcome.",
 	}, []string{"kind", "outcome"})
 	documentEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_document_events_total",
+		Name: "bochord_document_events_total",
 		Help: "Document lifecycle and interaction events.",
 	}, []string{"event", "actor_type"})
 	versionEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_version_events_total",
+		Name: "bochord_version_events_total",
 		Help: "Document version lifecycle and interaction events.",
 	}, []string{"event", "actor_type"})
 	commentEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_comment_events_total",
+		Name: "bochord_comment_events_total",
 		Help: "Comment lifecycle events.",
 	}, []string{"event", "status", "actor_type"})
 	grantEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_grant_events_total",
+		Name: "bochord_grant_events_total",
 		Help: "Document grant lifecycle events.",
 	}, []string{"event", "role", "principal_type", "actor_type"})
 	approvalEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_approval_events_total",
+		Name: "bochord_approval_events_total",
 		Help: "Document approval lifecycle events.",
 	}, []string{"event", "decision", "actor_type"})
 	serviceAccountEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_service_account_events_total",
+		Name: "bochord_service_account_events_total",
 		Help: "Service account lifecycle and key events.",
 	}, []string{"event", "actor_type"})
 	renderEventsTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "slashdocs_render_events_total",
+		Name: "bochord_render_events_total",
 		Help: "Render token and document render events.",
 	}, []string{"event", "outcome"})
 	htmlBytes = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "slashdocs_html_bytes",
+		Name:    "bochord_html_bytes",
 		Help:    "Uploaded or downloaded HTML payload sizes.",
 		Buckets: byteBuckets,
 	}, []string{"operation"})
@@ -96,7 +96,7 @@ func init() {
 }
 
 // MetricsHandler serves Prometheus metrics. It is mounted on a separate,
-// private listener (see cmd/slashdocs-server) so /metrics is never exposed on the
+// private listener (see cmd/bochord-server) so /metrics is never exposed on the
 // public app port.
 func MetricsHandler() http.Handler {
 	mux := http.NewServeMux()

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 func TestViewerCannotUploadVersion(t *testing.T) {
@@ -96,8 +96,8 @@ func TestRenderCSPAllowsConfiguredAppOrigin(t *testing.T) {
 	}
 	if cookies := tokRR.Result().Cookies(); len(cookies) == 0 {
 		t.Fatalf("render token response did not set a cookie")
-	} else if cookies[0].Name != "slashdocs_render_token" || !cookies[0].HttpOnly {
-		t.Fatalf("render token cookie = %#v, want HttpOnly slashdocs_render_token", cookies[0])
+	} else if cookies[0].Name != "bochord_render_token" || !cookies[0].HttpOnly {
+		t.Fatalf("render token cookie = %#v, want HttpOnly bochord_render_token", cookies[0])
 	}
 
 	rr := doRaw(t, e.h, http.MethodGet, tok.URL, nil, map[string]string{
@@ -205,9 +205,9 @@ func TestRenderRouteReturnsWrapperNotRawHTML(t *testing.T) {
 	rr := do(t, e.h, http.MethodGet, "/v/"+docID+"/"+verID+"?token="+tok.Token, "", nil)
 	assertStatus(t, rr, http.StatusOK)
 	wrapperBody := rr.Body.String()
-	if !strings.Contains(wrapperBody, `<iframe id="slashdocs-doc"`) ||
-		!strings.Contains(wrapperBody, "slashdocs-bootstrap") ||
-		!strings.Contains(wrapperBody, "&lt;html data-slashdocs-source=&#34;0&#34;&gt;") ||
+	if !strings.Contains(wrapperBody, `<iframe id="bochord-doc"`) ||
+		!strings.Contains(wrapperBody, "bochord-bootstrap") ||
+		!strings.Contains(wrapperBody, "&lt;html data-bochord-source=&#34;0&#34;&gt;") ||
 		!strings.Contains(wrapperBody, "&lt;/html&gt;") {
 		t.Fatalf("body = %q, want render wrapper with escaped srcdoc", rr.Body.String())
 	}

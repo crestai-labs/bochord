@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 func TestOIDCCallbackRejectsADisabledUser(t *testing.T) {
@@ -22,11 +22,11 @@ func TestOIDCCallbackRejectsADisabledUser(t *testing.T) {
 	assertJSON(t, rr.Body.Bytes(), `{
 	  "error": {
 	    "code": "forbidden",
-	    "message": "this account is disabled; ask the slashdocs administrator to enable it"
+	    "message": "this account is disabled; ask the bochord administrator to enable it"
 	  }
 	}`)
 	for _, cookie := range rr.Result().Cookies() {
-		if cookie.Name == "slashdocs_session" {
+		if cookie.Name == "bochord_session" {
 			t.Fatal("a disabled user got a session cookie")
 		}
 	}
@@ -64,7 +64,7 @@ func TestRevokingSessionsLocksOutBrowserAndCLI(t *testing.T) {
 				return (&http.Cookie{Name: cookieName, Value: session}).String()
 			}
 			cookie, otherCookie := sessionCookie(fixtureUser.ID), sessionCookie(fixtureOwner.ID)
-			cliToken, cliHash, err := auth.NewBearerToken("slashdocs_cli_")
+			cliToken, cliHash, err := auth.NewBearerToken("bochord_cli_")
 			if err != nil {
 				t.Fatal(err)
 			}

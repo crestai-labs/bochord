@@ -7,14 +7,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/razorpay/slashdocs/internal/guidelines"
+	"github.com/crestai-labs/bochord/internal/guidelines"
 )
 
 func guidelinesCmd(g *globals, out io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "guidelines [section] [sub-section...]",
 		Short: "Print HTML authoring guidelines",
-		Long:  "Print slashdocs HTML authoring guidelines. With no arguments, prints an index. Pass a section path for details, such as `slashdocs guidelines rendering theme`.",
+		Long:  "Print bochord HTML authoring guidelines. With no arguments, prints an index. Pass a section path for details, such as `bochord guidelines rendering theme`.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
 			text, err := guidelineText(args)
@@ -37,24 +37,24 @@ func guidelineText(args []string) (string, error) {
 	if p, ok := guidelines.Find(path); ok {
 		return p.Body, nil
 	}
-	return "", usageError{fmt.Errorf("unknown guidelines section %q\nRun: slashdocs guidelines\nAvailable sections:\n%s", strings.Join(args, " "), guidelineSectionList())}
+	return "", usageError{fmt.Errorf("unknown guidelines section %q\nRun: bochord guidelines\nAvailable sections:\n%s", strings.Join(args, " "), guidelineSectionList())}
 }
 
 func guidelineIndex() string {
 	var b strings.Builder
-	b.WriteString("slashdocs document authoring guidelines\n\n")
+	b.WriteString("bochord document authoring guidelines\n\n")
 	b.WriteString("Run a section command for details:\n")
 	for _, p := range guidelines.Pages {
-		fmt.Fprintf(&b, "  slashdocs guidelines %-24s %s\n", strings.Join(p.Path, " "), p.Summary)
+		fmt.Fprintf(&b, "  bochord guidelines %-24s %s\n", strings.Join(p.Path, " "), p.Summary)
 	}
 	b.WriteString("\nCommon shortcuts:\n")
-	b.WriteString("  slashdocs guidelines assets       -> slashdocs guidelines core assets\n")
-	b.WriteString("  slashdocs guidelines theme        -> slashdocs guidelines rendering theme\n")
-	b.WriteString("  slashdocs guidelines kv           -> slashdocs guidelines interactivity kv\n")
-	b.WriteString("  slashdocs guidelines github       -> slashdocs guidelines interactivity github\n")
-	b.WriteString("  slashdocs guidelines publishing   -> slashdocs guidelines core publishing\n")
+	b.WriteString("  bochord guidelines assets       -> bochord guidelines core assets\n")
+	b.WriteString("  bochord guidelines theme        -> bochord guidelines rendering theme\n")
+	b.WriteString("  bochord guidelines kv           -> bochord guidelines interactivity kv\n")
+	b.WriteString("  bochord guidelines github       -> bochord guidelines interactivity github\n")
+	b.WriteString("  bochord guidelines publishing   -> bochord guidelines core publishing\n")
 	b.WriteString("\nFor a full dump:\n")
-	b.WriteString("  slashdocs guidelines all\n")
+	b.WriteString("  bochord guidelines all\n")
 	return b.String()
 }
 
@@ -71,8 +71,8 @@ func guidelineAll() string {
 func guidelineSectionList() string {
 	lines := make([]string, 0, len(guidelines.Pages)+1)
 	for _, p := range guidelines.Pages {
-		lines = append(lines, "  slashdocs guidelines "+strings.Join(p.Path, " "))
+		lines = append(lines, "  bochord guidelines "+strings.Join(p.Path, " "))
 	}
-	lines = append(lines, "  slashdocs guidelines all")
+	lines = append(lines, "  bochord guidelines all")
 	return strings.Join(lines, "\n")
 }

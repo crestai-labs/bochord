@@ -144,7 +144,7 @@ test("a spot names its element by id, path and the start of its text", () => {
 
 test("a pin finds its element by target, else by path, else by its text", () => {
   document.body.innerHTML =
-    '<main><div data-slashdocs-target="chart"></div><p>First</p><p id="second">Second para</p></main>';
+    '<main><div data-bochord-target="chart"></div><p>First</p><p id="second">Second para</p></main>';
   const at = (point: Record<string, unknown>, quote = "") =>
     pinElement(document, { quote, point: { x: 0, y: 0, ...point } });
   assert.strictEqual(at({ target: "chart" })?.localName, "div");
@@ -242,7 +242,7 @@ test("a highlight painted in an svg does not change the paths in it", () => {
     range.selectNodeContents(document.getElementById("a")!);
     assert.ok(highlightRange(range, false, "c1", false) > 0);
     assert.ok(
-      document.querySelector(".slashdocs-svg-mark-rect"),
+      document.querySelector(".bochord-svg-mark-rect"),
       "a highlight is painted",
     );
     assert.strictEqual(pathOf(circle), before);
@@ -254,7 +254,7 @@ test("a highlight painted in an svg does not change the paths in it", () => {
 
 test("the copy-link button at the start of a heading does not change its paths", () => {
   document.body.innerHTML =
-    '<h2><button class="slashdocs-heading-link"></button>Plan <code>q3</code></h2>';
+    '<h2><button class="bochord-heading-link"></button>Plan <code>q3</code></h2>';
   const code = document.querySelector("code")!;
   assert.strictEqual(pathOf(code), "0.0");
   assert.strictEqual(elementAtPath(document, "0.0"), code);
@@ -344,7 +344,7 @@ test("a pin whose element is gone shows at its page spot, marked as moved", () =
   assert.ok("moved" in pin.dataset);
   assert.strictEqual(pin.getAttribute("aria-label"), "Comment, moved");
   assert.deepEqual(
-    posted.filter((m) => m.type === "slashdocs:pins-result").at(-1)?.results,
+    posted.filter((m) => m.type === "bochord:pins-result").at(-1)?.results,
     [
       { id: "moved", placed: true, moved: true },
       { id: "lost", placed: false, moved: false },
@@ -537,7 +537,7 @@ test("a pin turns its body away from the text beside its tip", () => {
 test("the blocks that take a pin from the keyboard are the innermost text blocks and media", () => {
   document.body.innerHTML = `<section id="card"><h3 id="h">Plan</h3><p id="p">Ship <b>it</b>.</p></section>
     <ul id="list"><li id="li">One<ul><li id="inner">Two</li></ul></li></ul>
-    <img id="img"><div id="empty"></div><button class="slashdocs-heading-link" id="ctl">#</button>`;
+    <img id="img"><div id="empty"></div><button class="bochord-heading-link" id="ctl">#</button>`;
   Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
   assert.deepEqual(
     pinBlocks(document).map((el) => el.id),
@@ -581,7 +581,7 @@ test("Tab and the arrow keys ring the blocks while placing, Enter places, and Es
   assert.strictEqual(ring()?.style.width, "400px");
   assert.strictEqual(ring()?.style.translate, "100px 100px");
   key("Enter");
-  const placed = posted.find((m) => m.type === "slashdocs:pin-place");
+  const placed = posted.find((m) => m.type === "bochord:pin-place");
   assert.deepEqual((placed?.anchor as { point: unknown }).point, {
     target: "a",
     path: "0.0",
@@ -604,7 +604,7 @@ test("Tab and the arrow keys ring the blocks while placing, Enter places, and Es
   key("ArrowDown");
   key("ArrowDown");
   key("Enter");
-  const moved = posted.find((m) => m.type === "slashdocs:pin-move");
+  const moved = posted.find((m) => m.type === "bochord:pin-move");
   assert.strictEqual(moved?.id, "c1");
   assert.strictEqual((moved?.anchor as { point: { path: string } }).point.path, "0.1");
   layer.setPlacing(true);
@@ -758,7 +758,7 @@ test("a pin or highlight opened under a comment sheet comes up above it", () => 
     // A sheet covers the bottom 400px of the 768px view, and the pin with it.
     cover(document, 400);
     assert.match(
-      document.getElementById("slashdocs-cover")!.textContent!,
+      document.getElementById("bochord-cover")!.textContent!,
       /scroll-padding-bottom:400px/,
     );
     assert.ok(layer.reveal("c1"));
@@ -767,7 +767,7 @@ test("a pin or highlight opened under a comment sheet comes up above it", () => 
     assert.deepEqual(scrolled, ["p", "p"]);
     // The sheet closes.
     cover(document, 0);
-    assert.strictEqual(document.getElementById("slashdocs-cover"), null);
+    assert.strictEqual(document.getElementById("bochord-cover"), null);
     reveal(document.getElementById("p")!);
     assert.deepEqual(scrolled, ["p", "p"]);
   } finally {
@@ -818,7 +818,7 @@ test("a dragged pin shows once, under the pointer, while the app sends the pins 
     assert.deepEqual(at(), [1, "400px 300px", "down"]);
     // Where it is let go, no text is above the tip, but the face stays.
     pointer("pointerup", 410, 310);
-    assert.strictEqual(posted.filter((m) => m.type === "slashdocs:pin-move").length, 1);
+    assert.strictEqual(posted.filter((m) => m.type === "bochord:pin-move").length, 1);
     assert.deepEqual(at(), [1, "400px 300px", "down"]);
   } finally {
     restore();

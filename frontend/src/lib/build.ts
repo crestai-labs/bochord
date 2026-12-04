@@ -4,7 +4,7 @@ import { readUnsavedWords } from "./persistent-store";
 // server leaves the placeholder.
 declare global {
   interface Window {
-    __SLASHDOCS_BUILD__?: string;
+    __BOCHORD_BUILD__?: string;
   }
 }
 
@@ -12,7 +12,7 @@ declare global {
 // servers run two builds, and a page can get its code from one and its
 // events from the other.
 const RELOAD_GAP = 10 * 60_000;
-const RELOADED_AT = "slashdocs:build-reload";
+const RELOADED_AT = "bochord:build-reload";
 
 let stale = false;
 
@@ -21,8 +21,8 @@ let stale = false;
 // reload and no old code stays open for days. A page that holds what the
 // reader cannot get back waits for the next time.
 export function noticeBuild(build?: string) {
-  const own = window.__SLASHDOCS_BUILD__;
-  if (stale || !build || !own || own === "__SLASHDOCS_BUILD_VALUE__" || build === own)
+  const own = window.__BOCHORD_BUILD__;
+  if (stale || !build || !own || own === "__BOCHORD_BUILD_VALUE__" || build === own)
     return;
   stale = true;
   const reload = () => {

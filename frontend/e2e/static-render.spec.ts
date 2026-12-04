@@ -1,11 +1,14 @@
 import { expect, renderedDocument, test, uniqueName } from "./fixtures";
 
-// A deployment that sets scripts per document (SLASHDOCS_RENDER_SCRIPTS, the
+// A deployment that sets scripts per document (BOCHORD_RENDER_SCRIPTS, the
 // default) renders a document without its scripts: nothing in the document
 // runs or loads from another host, and comments still work. The suite runs
-// with SLASHDOCS_RENDER_SCRIPTS=allow, so these tests need
-// SLASHDOCS_E2E_STATIC=1 and a server in the per-document mode.
-test.skip(!process.env.SLASHDOCS_E2E_STATIC, "needs a server that renders without scripts");
+// with BOCHORD_RENDER_SCRIPTS=allow, so these tests need
+// BOCHORD_E2E_STATIC=1 and a server in the per-document mode.
+test.skip(
+  !process.env.BOCHORD_E2E_STATIC,
+  "needs a server that renders without scripts",
+);
 
 const OUTSIDE = "http://outside.invalid";
 
@@ -34,7 +37,7 @@ function documentHTML(title: string) {
 
 test("a document renders without its scripts and loads nothing from outside", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   // A request that the policy blocks never gets to the network, so it never
   // gets to this route.
@@ -44,7 +47,7 @@ test("a document renders without its scripts and loads nothing from outside", as
     return route.abort();
   });
   const title = uniqueName("Static");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   const doc = renderedDocument(page);
   await expect(doc.locator("h1")).toHaveText(title);
@@ -60,10 +63,10 @@ test("a document renders without its scripts and loads nothing from outside", as
 
 test("a reader comments on a document that renders without its scripts", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Static comment");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
+  const document = await bochord.createDocument(title, documentHTML(title));
   await page.goto(`/app/d/${document.id}`);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
   await page.getByRole("button", { name: "Comment on a spot" }).click();
@@ -74,7 +77,9 @@ test("a reader comments on a document that renders without its scripts", async (
   await field.fill("Words on a static document");
   await field.press("Enter");
   const thread = page.getByRole("dialog", { name: "Comment thread" });
-  await expect(thread.getByText("Words on a static document", { exact: true })).toBeVisible();
+  await expect(
+    thread.getByText("Words on a static document", { exact: true }),
+  ).toBeVisible();
   await expect(renderedDocument(page).locator("#intro")).toHaveText("Write the notes.");
 
   // The thread is there after a reload, on the same words.

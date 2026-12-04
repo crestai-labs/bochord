@@ -21,7 +21,7 @@ export function useCommentJumps(
   useEffect(() => {
     if (!ready || !jump || pulsed.current === jump) return;
     pulsed.current = jump;
-    postToFrame({ type: "slashdocs:pulse", id: jump.id });
+    postToFrame({ type: "bochord:pulse", id: jump.id });
   }, [ready, jump, postToFrame]);
   const order = useMemo(
     () =>
@@ -33,7 +33,7 @@ export function useCommentJumps(
   );
   const on = order.length > 0;
   useEffect(() => {
-    if (ready) postToFrame({ type: "slashdocs:thread-keys", on });
+    if (ready) postToFrame({ type: "bochord:thread-keys", on });
   }, [ready, on, postToFrame]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

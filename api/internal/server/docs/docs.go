@@ -15,7 +15,7 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/.well-known/slashdocs.json": {
+        "/.well-known/bochord.json": {
             "get": {
                 "produces": [
                     "application/json"
@@ -1060,10 +1060,10 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Requests with non-empty mentions must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.\nThe anchor is a text anchor with a non-empty quote, or a point: anchor.point names an element by target (its data-slashdocs-target value or id), path (its child-index path under the body), or both, and x and y are fractions of its box, from 0 to 1 inside it and from -1000 to 1000 in all. A point may also give page_x and page_y, the spot in CSS pixels from the top left of the page, with viewport_w, the viewport width: they place the pin when a later version no longer has the element, and they alone put a point on the body. The text fields of a point hold the start of the element's text, which finds the element again after the document changes.",
+                "description": "Requests with non-empty mentions must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.\nThe anchor is a text anchor with a non-empty quote, or a point: anchor.point names an element by target (its data-bochord-target value or id), path (its child-index path under the body), or both, and x and y are fractions of its box, from 0 to 1 inside it and from -1000 to 1000 in all. A point may also give page_x and page_y, the spot in CSS pixels from the top left of the page, with viewport_w, the viewport width: they place the pin when a later version no longer has the element, and they alone put a point on the body. The text fields of a point hold the start of the element's text, which finds the element again after the document changes.",
                 "consumes": [
                     "application/json",
-                    "application/vnd.slashdocs.comment-mentions+json"
+                    "application/vnd.bochord.comment-mentions+json"
                 ],
                 "tags": [
                     "comments"
@@ -1142,10 +1142,10 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Any request containing the mentions key, including an empty array, must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed. An anchor with a point moves a point comment to a new spot. Text comments follow their text.",
+                "description": "Any request containing the mentions key, including an empty array, must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed. An anchor with a point moves a point comment to a new spot. Text comments follow their text.",
                 "consumes": [
                     "application/json",
-                    "application/vnd.slashdocs.comment-mentions+json"
+                    "application/vnd.bochord.comment-mentions+json"
                 ],
                 "tags": [
                     "comments"
@@ -1362,10 +1362,10 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Requests with non-empty mentions must use Content-Type application/vnd.slashdocs.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.",
+                "description": "Requests with non-empty mentions must use Content-Type application/vnd.bochord.comment-mentions+json so mixed-version deployments fail closed instead of dropping metadata.",
                 "consumes": [
                     "application/json",
-                    "application/vnd.slashdocs.comment-mentions+json"
+                    "application/vnd.bochord.comment-mentions+json"
                 ],
                 "tags": [
                     "comments"
@@ -1891,7 +1891,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
-                        "description": "Seq of the base version that the file was made from, from the X-Slashdocs-Seq header of its HTML. Necessary when that version was open.",
+                        "description": "Seq of the base version that the file was made from, from the X-Bochord-Seq header of its HTML. Necessary when that version was open.",
                         "name": "base_seq",
                         "in": "formData"
                     },
@@ -1994,7 +1994,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Gives the content of the version. For the open version that is the live document, and no read seals a version. The header X-Slashdocs-Seq has the seq of the HTML: send it as base_seq with a push that was made from this HTML. With seq, gives the source at that seq. The response is 409 stale for a seq that the version can no longer give.",
+                "description": "Gives the content of the version. For the open version that is the live document, and no read seals a version. The header X-Bochord-Seq has the seq of the HTML: send it as base_seq with a push that was made from this HTML. With seq, gives the source at that seq. The response is 409 stale for a seq that the version can no longer give.",
                 "produces": [
                     "text/html"
                 ],
@@ -2031,7 +2031,7 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "headers": {
-                            "X-Slashdocs-Seq": {
+                            "X-Bochord-Seq": {
                                 "type": "integer",
                                 "description": "Seq of the HTML"
                             }
@@ -4400,7 +4400,7 @@ const docTemplate = `{
         },
         "cookieAuth": {
             "type": "apiKey",
-            "name": "slashdocs_session",
+            "name": "bochord_session",
             "in": "cookie"
         }
     }
@@ -4412,8 +4412,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
-	Title:            "slashdocs API",
-	Description:      "This API powers slashdocs, a collaborative workspace where agents and people publish self-contained HTML documents, comment on specific text ranges inside them, and publish new versions.",
+	Title:            "bochord API",
+	Description:      "This API powers bochord, a collaborative workspace where agents and people publish self-contained HTML documents, comment on specific text ranges inside them, and publish new versions.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

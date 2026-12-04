@@ -61,10 +61,10 @@ async function postComment(
 
 test("highlights a selection spanning inline markup end to end", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Cross-element anchor");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(
       title,
@@ -87,7 +87,7 @@ test("highlights a selection spanning inline markup end to end", async ({
   expect(comment.anchor.end_offset).toBeGreaterThan(comment.anchor.start_offset);
   expect(comment.anchor.quote).toContain("stale connection");
 
-  const marks = doc.locator("mark.slashdocs-mark");
+  const marks = doc.locator("mark.bochord-mark");
   await expect(marks.first()).toBeVisible();
   const paragraphText = (await paragraph.innerText()).replace(/\s+/g, " ").trim();
   await expect
@@ -99,13 +99,13 @@ test("highlights a selection spanning inline markup end to end", async ({
 
 test("copies a text link without opening a comment and reveals the selected occurrence", async ({
   page,
-  slashdocs,
+  bochord,
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const title = uniqueName("Text link");
   const quote = "A linked passage with inline formatting & punctuation.";
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(
       title,
@@ -131,17 +131,17 @@ test("copies a text link without opening a comment and reveals the selected occu
   await page.goto(link);
   await expect(doc.locator("details")).toHaveAttribute("open", "");
   await expect(doc.locator("#linked")).toBeInViewport();
-  await expect(doc.locator(".slashdocs-text-flash").first()).toBeVisible();
+  await expect(doc.locator(".bochord-text-flash").first()).toBeVisible();
   await expect(page.getByPlaceholder("Add a comment…")).toBeHidden();
-  await expect(doc.locator(".slashdocs-text-flash")).toHaveCount(0, { timeout: 4000 });
+  await expect(doc.locator(".bochord-text-flash")).toHaveCount(0, { timeout: 4000 });
 });
 
 test("re-anchors a comment on content rendered by script after load", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Late content anchor");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(
       title,
@@ -163,7 +163,7 @@ test("re-anchors a comment on content rendered by script after load", async ({
   // After the reload the paragraph does not exist yet when comments paint;
   // the bridge must re-anchor on its own once the script inserts it.
   const mark = renderedDocument(page)
-    .locator("mark.slashdocs-mark")
+    .locator("mark.bochord-mark")
     .filter({ hasText: "Late content appears after load." });
   await expect(mark.first()).toBeVisible({ timeout: 20_000 });
 
@@ -174,10 +174,10 @@ test("re-anchors a comment on content rendered by script after load", async ({
 
 test("flags a comment whose text vanished from the new version", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Orphaned anchor");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(
       title,
@@ -194,7 +194,7 @@ test("flags a comment whose text vanished from the new version", async ({
 
   // Replace the document with entirely unrelated prose so not even fuzzy
   // matching can rescue the original quote.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     documentHTML(
       title,
@@ -209,7 +209,7 @@ test("flags a comment whose text vanished from the new version", async ({
   await expect(item.getByText("Not found in this version")).toBeVisible({
     timeout: 20_000,
   });
-  await expect(renderedDocument(page).locator("mark.slashdocs-mark")).toHaveCount(0);
+  await expect(renderedDocument(page).locator("mark.bochord-mark")).toHaveCount(0);
   // Its thread still opens, at the top right of the document.
   await item.click();
   await expect(
@@ -219,12 +219,9 @@ test("flags a comment whose text vanished from the new version", async ({
   ).toBeVisible();
 });
 
-test("text links wait for a custom panel to be revealed", async ({
-  page,
-  slashdocs,
-}) => {
+test("text links wait for a custom panel to be revealed", async ({ page, bochord }) => {
   const title = uniqueName("Hidden text link");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(
       title,
@@ -236,21 +233,21 @@ test("text links wait for a custom panel to be revealed", async ({
   const doc = renderedDocument(page);
   await expect(page.getByText(/Linked text isn.t visible yet/)).toBeVisible();
   await doc.getByRole("button", { name: "Reveal", exact: true }).click();
-  await expect(doc.locator(".slashdocs-text-flash").first()).toBeVisible();
+  await expect(doc.locator(".bochord-text-flash").first()).toBeVisible();
   await expect(page.getByPlaceholder("Add a comment…")).toBeHidden();
 });
 
 test("comments on a selection with C and lists every shortcut with ?", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Shortcuts");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(title, "<p>Keys beat clicks.</p>"),
   );
   // An earlier version from the history does not change, so C comments.
-  await slashdocs.pushVersion(
+  await bochord.pushVersion(
     document.id,
     documentHTML(title, "<p>Keys beat clicks, again.</p>"),
   );
@@ -288,10 +285,10 @@ test("comments on a selection with C and lists every shortcut with ?", async ({
 
 test("holding j scrolls faster than tapping it and stops on release", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Glide");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(title, '<p>Top</p><div style="height:20000px"></div>'),
   );
@@ -323,10 +320,10 @@ test("holding j scrolls faster than tapping it and stops on release", async ({
 
 test("a posted comment opens beside its text, and Esc closes it", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Popover");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(title, "<p>Comment on me in a popover.</p>"),
   );
@@ -337,7 +334,7 @@ test("a posted comment opens beside its text, and Esc closes it", async ({
   const thread = page.getByRole("dialog", { name: "Comment thread" });
   await expect(thread.getByText("Posted in a popover")).toBeVisible();
   // There is no side panel: the thread floats next to its highlight.
-  const mark = await doc.locator("mark.slashdocs-mark").first().boundingBox();
+  const mark = await doc.locator("mark.bochord-mark").first().boundingBox();
   const box = await thread.boundingBox();
   expect(box && mark && Math.abs(box.y - mark.y)).toBeLessThan(40);
 
@@ -345,20 +342,20 @@ test("a posted comment opens beside its text, and Esc closes it", async ({
   await expect(thread).toBeHidden();
   // The owner edits the text: one click opens the thread, and leaves the
   // caret in the text.
-  await doc.locator("mark.slashdocs-mark").first().click();
+  await doc.locator("mark.bochord-mark").first().click();
   await expect(thread.getByText("Posted in a popover")).toBeVisible();
 });
 
 test("Edit in the thread menu opens the message in a field to type in", async ({
   page,
-  slashdocs,
+  bochord,
 }) => {
   const title = uniqueName("Edit in place");
-  const document = await slashdocs.createDocument(
+  const document = await bochord.createDocument(
     title,
     documentHTML(title, "<p>Change my comment.</p>"),
   );
-  await slashdocs.createComment(document.id, "First words", {
+  await bochord.createComment(document.id, "First words", {
     quote: "Change my comment.",
   });
   await page.goto(`/app/d/${document.id}`);

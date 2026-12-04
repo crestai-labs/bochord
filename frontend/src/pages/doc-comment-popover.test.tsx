@@ -240,10 +240,10 @@ it("tells the frame how much of it a sheet covers, while the sheet is open", asy
   }
   try {
     render(<Sheet />);
-    expect(posted.at(-1)).toEqual({ type: "slashdocs:cover", bottom: 400 });
+    expect(posted.at(-1)).toEqual({ type: "bochord:cover", bottom: 400 });
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() =>
-      expect(posted.at(-1)).toEqual({ type: "slashdocs:cover", bottom: 0 }),
+      expect(posted.at(-1)).toEqual({ type: "bochord:cover", bottom: 0 }),
     );
   } finally {
     globalThis.ResizeObserver = stub;
@@ -375,7 +375,7 @@ it("keeps the header and its close button on a deleted thread, and Close keeps t
   expect(within(dialog).getByText("Thread deleted")).toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Close" }));
   expect(setActiveComment).toHaveBeenCalledWith(undefined);
-  expect(localStorage.getItem("slashdocs.reply-drafts")).toContain("UNSENT REPLY");
+  expect(localStorage.getItem("bochord.reply-drafts")).toContain("UNSENT REPLY");
 });
 
 it("puts the focus in Reply when the posted thread opens from its own composer", async () => {

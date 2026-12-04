@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // TestUpsertGoogleUserReportsAnEmailIdentityConflict covers a sign-in after
-// SLASHDOCS_OIDC_ISSUER_URL changes: the same verified email arrives with a
+// BOCHORD_OIDC_ISSUER_URL changes: the same verified email arrives with a
 // new identity key while the stored user still holds the previous one.
 func TestUpsertGoogleUserReportsAnEmailIdentityConflict(t *testing.T) {
 	ctx := context.Background()

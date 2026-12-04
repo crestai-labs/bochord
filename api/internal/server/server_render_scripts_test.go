@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 // With scripts set per document, a document renders with a policy that runs
@@ -63,7 +63,7 @@ func TestRenderRunsDocumentScriptsOnlyWhenAllowed(t *testing.T) {
 	if srcdoc == nil || !strings.Contains(srcdoc[1], "text") {
 		t.Fatalf("wrapper has no srcdoc with the document")
 	}
-	if strings.Contains(srcdoc[1], "slashdocs-bootstrap") || strings.Contains(srcdoc[1], nonce[1]) {
+	if strings.Contains(srcdoc[1], "bochord-bootstrap") || strings.Contains(srcdoc[1], nonce[1]) {
 		t.Errorf("document without scripts got the prelude script or the nonce: %s", srcdoc[1])
 	}
 	if n := strings.Count(body, nonce[1]); n != 2 {
@@ -81,7 +81,7 @@ func TestRenderRunsDocumentScriptsOnlyWhenAllowed(t *testing.T) {
 	if !strings.Contains(csp, "script-src 'self' https://fonts.example.net 'unsafe-inline'") || strings.Contains(csp, "nonce-") {
 		t.Errorf("Content-Security-Policy of an allowed document = %q", csp)
 	}
-	if srcdoc := regexp.MustCompile(`srcdoc="([^"]*)"`).FindStringSubmatch(body); srcdoc == nil || !strings.Contains(srcdoc[1], "slashdocs-bootstrap") {
+	if srcdoc := regexp.MustCompile(`srcdoc="([^"]*)"`).FindStringSubmatch(body); srcdoc == nil || !strings.Contains(srcdoc[1], "bochord-bootstrap") {
 		t.Errorf("allowed document has no prelude script")
 	}
 }

@@ -31,9 +31,9 @@ async function openReject(page: Page) {
 test("a reason survives a new version and a reload, and rejects the new version only by choice", async ({
   page,
   browser,
-  slashdocs,
+  bochord,
 }) => {
-  const document = await slashdocs.createDocument(uniqueName("Forms"), html("One."));
+  const document = await bochord.createDocument(uniqueName("Forms"), html("One."));
   const path = `/app/d/${document.id}`;
   await page.goto(path);
   await addReviewer(page);
@@ -45,10 +45,10 @@ test("a reason survives a new version and a reload, and rejects the new version 
   // The draft saves after a short pause.
   await expect
     .poll(() =>
-      reviewer.evaluate(() => localStorage.getItem("slashdocs.field-drafts.v1")),
+      reviewer.evaluate(() => localStorage.getItem("bochord.field-drafts.v1")),
     )
     .toContain(REASON);
-  await slashdocs.pushVersion(document.id, html("Two."));
+  await bochord.pushVersion(document.id, html("Two."));
   await expect(
     reject.getByText(
       /^(A new version was published\. )?You wrote this reason for version 1\./,
@@ -95,7 +95,7 @@ test("a new folder name survives a reload, and Cancel discards it", async ({
   await page.getByRole("textbox", { name: "Folder name" }).fill(name);
   // The draft saves after a short pause.
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("slashdocs.field-drafts.v1")))
+    .poll(() => page.evaluate(() => localStorage.getItem("bochord.field-drafts.v1")))
     .toContain(name);
   await page.reload();
   await page.getByRole("button", { name: "New folder" }).click();

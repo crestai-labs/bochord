@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test for the docker-compose stack.
 #
-#   scripts/e2e.sh        reset and boot an isolated slashdocs-e2e compose stack;
+#   scripts/e2e.sh        reset and boot an isolated bochord-e2e compose stack;
 #                         exercise login, documents, comments, sharing,
 #                         folders, rendering, and SSE; exits non-zero on the
 #                         first failure. The stack is left running.
@@ -11,9 +11,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-slashdocs-e2e}"
-APP="http://localhost:8080"          # SLASHDOCS_APP_ORIGIN in docker-compose.yml
-RENDER="http://127.0.0.1:8080"       # SLASHDOCS_RENDER_ORIGIN (same listener, distinct origin)
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-bochord-e2e}"
+APP="http://localhost:8080"          # BOCHORD_APP_ORIGIN in docker-compose.yml
+RENDER="http://127.0.0.1:8080"       # BOCHORD_RENDER_ORIGIN (same listener, distinct origin)
 DEX="http://localhost:5556"
 DEV_USER="admin@example.com"         # static Dex user from dev/dex-config.yaml
 DEV_PASSWORD="password"
@@ -59,15 +59,15 @@ api() { curl -sS --fail-with-body "$@"; }
 # the dedicated E2E project is reset; normal developer compose state is left
 # untouched.
 docker compose down -v --remove-orphans >/dev/null 2>&1 || true
-if [[ -n "${SLASHDOCS_IMAGE:-}" ]]; then
+if [[ -n "${BOCHORD_IMAGE:-}" ]]; then
   # CI already built and tagged the image, so never rebuild it. --pull missing
   # pulls only the images that are absent (Postgres, versitygw, Dex), and keeps
-  # the pull_policy of slashdocs from pulling this local-only tag.
+  # the pull_policy of bochord from pulling this local-only tag.
   docker compose up -d --no-build --pull missing
 else
   # Test this checkout, tagged locally so it never replaces the published
-  # razorpay/slashdocs:latest that a plain `docker compose up` runs.
-  SLASHDOCS_IMAGE=slashdocs-e2e:local docker compose up -d --build
+  # crestai-labs/bochord:latest that a plain `docker compose up` runs.
+  BOCHORD_IMAGE=bochord-e2e:local docker compose up -d --build
 fi
 
 for i in $(seq 1 120); do
@@ -84,7 +84,7 @@ LOGIN_URL="$(curl -sS -L -c "$JAR" -b "$JAR" -o "$TMP/login.html" -w '%{url_effe
 [[ "$LOGIN_URL" == "$DEX"/* ]] || fail "login redirect (landed on $LOGIN_URL, expected Dex)"
 
 # Dex's local connector serves a plain HTML form; POST the static credentials
-# to its action URL and follow the redirects back through the slashdocs callback.
+# to its action URL and follow the redirects back through the bochord callback.
 # (sed both extracts and HTML-unescapes; bash's ${var//&amp;/&} is unsafe here
 # because bash 5.2 expands & in the replacement to the matched text.)
 ACTION="$(grep -o 'action="[^"]*"' "$TMP/login.html" | head -1 \
@@ -112,7 +112,7 @@ pass "service account created ($SA_ID)"
 KEY="$(api -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $APP" \
   -d '{"name":"e2e-key"}' "$APP/v1/service-accounts/$SA_ID/keys")"
 SA_TOKEN="$(jsonget token <<<"$KEY")"
-[[ "$SA_TOKEN" == slashdocs_sa_* ]] || fail "service account key create ($KEY)"
+[[ "$SA_TOKEN" == bochord_sa_* ]] || fail "service account key create ($KEY)"
 pass "service account key created"
 
 USERS="$(api -b "$JAR" "$APP/v1/users?q=admin")"
@@ -128,9 +128,9 @@ pass "config listed"
 
 # --- CLI: push / pull / version documents as the service account ------------
 
-go build -o "$TMP/slashdocs" ./cli
-export XDG_CONFIG_HOME="$TMP/xdg" SLASHDOCS_NO_BROWSER=1
-cli() { "$TMP/slashdocs" --server "$APP" --token "$SA_TOKEN" --json "$@"; }
+go build -o "$TMP/bochord" ./cli
+export XDG_CONFIG_HOME="$TMP/xdg" BOCHORD_NO_BROWSER=1
+cli() { "$TMP/bochord" --server "$APP" --token "$SA_TOKEN" --json "$@"; }
 pass "CLI built"
 
 PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -184,7 +184,7 @@ print(json.dumps({
 }))
 ' "$V2" "$DEV_USER_ID")"
 CMT_RESPONSE="$(api -H "Authorization: Bearer $SA_TOKEN" \
-  -H 'Content-Type: application/vnd.slashdocs.comment-mentions+json' \
+  -H 'Content-Type: application/vnd.bochord.comment-mentions+json' \
   -d "$CMT_PAYLOAD" "$APP/v1/documents/$DOC/comments")"
 CMT="$(jsonget id <<<"$CMT_RESPONSE")"
 [[ "$CMT" == cmt_* ]] || fail "structured comment create ($CMT_RESPONSE)"
@@ -212,7 +212,7 @@ assert c["mentions"][0]["principal"]["id"] == sys.argv[2]
 assert c["mentions"][0]["offset"] == 8 and c["mentions"][0]["length"] == 18
 ' "$CMT" "$DEV_USER_ID" <<<"$CMT_LIST" || fail "structured comment list ($CMT_LIST)"
 
-COMMENTS_HUMAN="$("$TMP/slashdocs" --server "$APP" --token "$SA_TOKEN" docs comments list "$DOC")"
+COMMENTS_HUMAN="$("$TMP/bochord" --server "$APP" --token "$SA_TOKEN" docs comments list "$DOC")"
 grep -Fq "mentions=@$DEV_USER_LABEL" <<<"$COMMENTS_HUMAN" \
   || fail "CLI mention annotation ($COMMENTS_HUMAN)"
 pass "structured comment round-tripped cleanly ($CMT)"
@@ -228,7 +228,7 @@ pass "comment resolved"
 PIN="$(cli docs comments create "$DOC" --version "$V2" --target chart --x 0.5 --y 0.25 \
   --label "Revenue chart" --body "Label the axis." | jsonget id)"
 [[ "$PIN" == cmt_* ]] || fail "point comment create ($PIN)"
-"$TMP/slashdocs" --server "$APP" --token "$SA_TOKEN" docs comments list "$DOC" \
+"$TMP/bochord" --server "$APP" --token "$SA_TOKEN" docs comments list "$DOC" \
   | grep -Fq "pin=Revenue chart" || fail "CLI point comment label"
 pass "point comment pinned to the chart ($PIN)"
 

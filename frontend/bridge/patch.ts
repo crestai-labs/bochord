@@ -16,7 +16,7 @@ import { SOURCE_ATTR, type Mark, type Patch } from "./source-pieces.ts";
 // editable.
 const LEFT = `${BRIDGE_NODE},[contenteditable="false"],[${EDIT_ATTR}]`;
 // The attributes that the bridge sets on the elements of a document.
-const BRIDGE_ATTRIBUTE = /^(contenteditable$|data-slashdocs-)/;
+const BRIDGE_ATTRIBUTE = /^(contenteditable$|data-bochord-)/;
 // The browser types a no-break space where a space would not show. The
 // source has a space there, so the two are the same text.
 const NBSP = "\u00a0";

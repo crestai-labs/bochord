@@ -1,69 +1,69 @@
-# slashdocs CLI
+# bochord CLI
 
-`slashdocs` is the scriptable CLI for the slashdocs HTML review service.
+`bochord` is the scriptable CLI for the bochord HTML review service.
 
 ## Install from source
 
 ```bash
-go build -o bin/slashdocs ./cli
+go build -o bin/bochord ./cli
 ```
 
 ## Auth
 
 ```bash
-slashdocs auth login slashdocs.example.com       # log in to your slashdocs server
-slashdocs auth login                          # reuses the active context's server
-slashdocs auth whoami
-slashdocs auth logout                         # revokes server credential by default
-SLASHDOCS_NO_KEYCHAIN=1 slashdocs auth login ... # force file-only token storage
+bochord auth login bochord.example.com       # log in to your bochord server
+bochord auth login                          # reuses the active context's server
+bochord auth whoami
+bochord auth logout                         # revokes server credential by default
+BOCHORD_NO_KEYCHAIN=1 bochord auth login ... # force file-only token storage
 ```
 
-There is no built-in default server. Installing via `curl https://<your-server>/install.sh | sh` preconfigures the CLI to use that server; otherwise pass the server URL to `slashdocs auth login`, use `--server`, or set `SLASHDOCS_SERVER`.
+There is no built-in default server. Installing via `curl https://<your-server>/install.sh | sh` preconfigures the CLI to use that server; otherwise pass the server URL to `bochord auth login`, use `--server`, or set `BOCHORD_SERVER`.
 
-Self-hosted login only needs the server URL. The server owns the OIDC configuration (generic `SLASHDOCS_OIDC_*` variables or the Google aliases); the CLI uses server-mediated loopback PKCE.
+Self-hosted login only needs the server URL. The server owns the OIDC configuration (generic `BOCHORD_OIDC_*` variables or the Google aliases); the CLI uses server-mediated loopback PKCE.
 
-On a remote shell, such as over SSH, run `slashdocs auth login <server> --no-browser` and open the printed URL in a browser on your computer. After you sign in, the browser fails to open `http://127.0.0.1:<port>/callback?...`. Paste that full URL into the waiting CLI and press Enter. The CLI accepts only the URL with the state of this login, and it exchanges the code with a PKCE verifier that never leaves the CLI.
+On a remote shell, such as over SSH, run `bochord auth login <server> --no-browser` and open the printed URL in a browser on your computer. After you sign in, the browser fails to open `http://127.0.0.1:<port>/callback?...`. Paste that full URL into the waiting CLI and press Enter. The CLI accepts only the URL with the state of this login, and it exchanges the code with a PKCE verifier that never leaves the CLI.
 
-By default, login stores the secret token in the OS keychain when available and keeps only metadata plus a `token_ref` in `~/.config/slashdocs/config.json`. If the keychain is unavailable, it falls back to storing the token in the config file with `0600` permissions. Set `SLASHDOCS_NO_KEYCHAIN=1` to force file-only storage.
+By default, login stores the secret token in the OS keychain when available and keeps only metadata plus a `token_ref` in `~/.config/bochord/config.json`. If the keychain is unavailable, it falls back to storing the token in the config file with `0600` permissions. Set `BOCHORD_NO_KEYCHAIN=1` to force file-only storage.
 
 For CI/bots:
 
 ```bash
-export SLASHDOCS_SERVER=https://slashdocs.example.com
-export SLASHDOCS_TOKEN=slashdocs_sa_...
+export BOCHORD_SERVER=https://bochord.example.com
+export BOCHORD_TOKEN=bochord_sa_...
 ```
 
 ## Core agent loop
 
 ```bash
-slashdocs docs list
-slashdocs docs list 'incident author:alice@example.com labels:api,review in:"Product Specs"'
-slashdocs docs list 'author:/@example\.com$/ labels:/^api-/'
-slashdocs docs labels set doc_123 api review-ready
-slashdocs docs labels list doc_123
-slashdocs docs pull doc_123 --out report.html
-slashdocs docs comments list doc_123 --json > review.json
+bochord docs list
+bochord docs list 'incident author:alice@example.com labels:api,review in:"Product Specs"'
+bochord docs list 'author:/@example\.com$/ labels:/^api-/'
+bochord docs labels set doc_123 api review-ready
+bochord docs labels list doc_123
+bochord docs pull doc_123 --out report.html
+bochord docs comments list doc_123 --json > review.json
 # edit report.html
-slashdocs docs push doc_123 report.html --summary "Address review comments"
+bochord docs push doc_123 report.html --summary "Address review comments"
 # or change only the text that needs it, without uploading the file
-slashdocs docs edit doc_123 --old "TTL of 10 minutes" --new "TTL of 5 minutes"
+bochord docs edit doc_123 --old "TTL of 10 minutes" --new "TTL of 5 minutes"
 # --all replaces every occurrence, e.g. a renamed term
-slashdocs docs edit doc_123 --all --old "Cache design" --new "Cache plan"
-slashdocs docs comments resolve doc_123 cmt_1 cmt_2
+bochord docs edit doc_123 --all --old "Cache design" --new "Cache plan"
+bochord docs comments resolve doc_123 cmt_1 cmt_2
 ```
 
 ## Service accounts
 
 ```bash
-slashdocs sa create report-bot
-slashdocs sa key create sa_123 --name prod-ci
-slashdocs sa key revoke sa_123 sak_123
+bochord sa create report-bot
+bochord sa key create sa_123 --name prod-ci
+bochord sa key revoke sa_123 sak_123
 ```
 
 Disable all `sa` commands in a packaged environment:
 
 ```bash
-SLASHDOCS_DISABLE_SA_COMMANDS=1 slashdocs sa list
+BOCHORD_DISABLE_SA_COMMANDS=1 bochord sa list
 ```
 
 ## Output

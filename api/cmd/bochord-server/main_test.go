@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/kvevents"
-	"github.com/razorpay/slashdocs/api/internal/repo"
-	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/crestai-labs/bochord/api/internal/kvevents"
+	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 func TestServeShutsDownSiblingWhenListenerFails(t *testing.T) {
@@ -55,15 +55,15 @@ func TestLoadDeploymentSettingsDefaultDocPermission(t *testing.T) {
 		{name: "viewer on org", deployment: "org", orgDomains: "example.com", value: "viewer", want: repo.RoleViewer},
 		{name: "editor on org warns but loads", deployment: "org", orgDomains: "example.com", value: "editor", want: repo.RoleEditor},
 		{name: "unset deployment is org", orgDomains: "example.com", value: "viewer", want: repo.RoleViewer},
-		{name: "public is not supported", deployment: "public", orgDomains: "example.com", wantErr: "SLASHDOCS_DEPLOYMENT=\"public\" is not supported"},
-		{name: "org domains are required", deployment: "org", wantErr: "SLASHDOCS_ORG_DOMAINS is required"},
-		{name: "invalid value", deployment: "org", orgDomains: "example.com", value: "everyone", wantErr: "SLASHDOCS_DEFAULT_DOC_PERMISSION must be"},
+		{name: "public is not supported", deployment: "public", orgDomains: "example.com", wantErr: "BOCHORD_DEPLOYMENT=\"public\" is not supported"},
+		{name: "org domains are required", deployment: "org", wantErr: "BOCHORD_ORG_DOMAINS is required"},
+		{name: "invalid value", deployment: "org", orgDomains: "example.com", value: "everyone", wantErr: "BOCHORD_DEFAULT_DOC_PERMISSION must be"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("SLASHDOCS_DEPLOYMENT", tc.deployment)
-			t.Setenv("SLASHDOCS_ORG_DOMAINS", tc.orgDomains)
-			t.Setenv("SLASHDOCS_DEFAULT_DOC_PERMISSION", tc.value)
+			t.Setenv("BOCHORD_DEPLOYMENT", tc.deployment)
+			t.Setenv("BOCHORD_ORG_DOMAINS", tc.orgDomains)
+			t.Setenv("BOCHORD_DEFAULT_DOC_PERMISSION", tc.value)
 			settings, err := loadDeploymentSettings()
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
@@ -82,16 +82,16 @@ func TestLoadDeploymentSettingsDefaultDocPermission(t *testing.T) {
 }
 
 func TestBoolEnv(t *testing.T) {
-	t.Setenv("SLASHDOCS_TEST_FEATURE_ENABLED", "")
-	if got, err := boolEnv("SLASHDOCS_TEST_FEATURE_ENABLED", false); err != nil || got {
+	t.Setenv("BOCHORD_TEST_FEATURE_ENABLED", "")
+	if got, err := boolEnv("BOCHORD_TEST_FEATURE_ENABLED", false); err != nil || got {
 		t.Fatalf("unset boolEnv = %v, %v; want false, nil", got, err)
 	}
-	t.Setenv("SLASHDOCS_TEST_FEATURE_ENABLED", "true")
-	if got, err := boolEnv("SLASHDOCS_TEST_FEATURE_ENABLED", false); err != nil || !got {
+	t.Setenv("BOCHORD_TEST_FEATURE_ENABLED", "true")
+	if got, err := boolEnv("BOCHORD_TEST_FEATURE_ENABLED", false); err != nil || !got {
 		t.Fatalf("true boolEnv = %v, %v; want true, nil", got, err)
 	}
-	t.Setenv("SLASHDOCS_TEST_FEATURE_ENABLED", "yes")
-	if _, err := boolEnv("SLASHDOCS_TEST_FEATURE_ENABLED", false); err == nil {
+	t.Setenv("BOCHORD_TEST_FEATURE_ENABLED", "yes")
+	if _, err := boolEnv("BOCHORD_TEST_FEATURE_ENABLED", false); err == nil {
 		t.Fatal("boolEnv accepted a non-boolean value")
 	}
 }
@@ -103,13 +103,13 @@ func TestLoadApprovalWebhook(t *testing.T) {
 		on, fails         bool
 	}{
 		{name: "off by default"},
-		{name: "on", url: "https://tracker.example.com/hooks/slashdocs", secret: secret, on: true},
+		{name: "on", url: "https://tracker.example.com/hooks/bochord", secret: secret, on: true},
 		{name: "needs a secret", url: "https://tracker.example.com/hooks", secret: "short", fails: true},
 		{name: "needs an absolute URL", url: "tracker.example.com/hooks", secret: secret, fails: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("SLASHDOCS_APPROVAL_WEBHOOK_URL", tc.url)
-			t.Setenv("SLASHDOCS_APPROVAL_WEBHOOK_SECRET", tc.secret)
+			t.Setenv("BOCHORD_APPROVAL_WEBHOOK_URL", tc.url)
+			t.Setenv("BOCHORD_APPROVAL_WEBHOOK_SECRET", tc.secret)
 			endpoint, err := loadApprovalWebhook()
 			if (err != nil) != tc.fails || (endpoint != nil) != tc.on {
 				t.Fatalf("loadApprovalWebhook() = %+v, %v", endpoint, err)
@@ -159,9 +159,9 @@ func TestValidateOrigin(t *testing.T) {
 }
 
 func TestUnsafeRenderOriginOverrideDoesNotAllowInvalidOrigins(t *testing.T) {
-	t.Setenv("SLASHDOCS_APP_ORIGIN", "http://127.1:8080")
-	t.Setenv("SLASHDOCS_RENDER_ORIGIN", "http://127.0.0.1:8080")
-	t.Setenv("SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN", "true")
+	t.Setenv("BOCHORD_APP_ORIGIN", "http://127.1:8080")
+	t.Setenv("BOCHORD_RENDER_ORIGIN", "http://127.0.0.1:8080")
+	t.Setenv("BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN", "true")
 	t.Setenv("SESSION_SECRET", "test-session-secret-at-least-32-bytes")
 
 	if _, err := loadOriginSettings(); err == nil {
@@ -170,9 +170,9 @@ func TestUnsafeRenderOriginOverrideDoesNotAllowInvalidOrigins(t *testing.T) {
 }
 
 func TestUnsafeRenderOriginOverrideAllowsValidSameHostname(t *testing.T) {
-	t.Setenv("SLASHDOCS_APP_ORIGIN", "http://localhost:8080")
-	t.Setenv("SLASHDOCS_RENDER_ORIGIN", "https://LOCALHOST:9090")
-	t.Setenv("SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN", "true")
+	t.Setenv("BOCHORD_APP_ORIGIN", "http://localhost:8080")
+	t.Setenv("BOCHORD_RENDER_ORIGIN", "https://LOCALHOST:9090")
+	t.Setenv("BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN", "true")
 	t.Setenv("SESSION_SECRET", "test-session-secret-at-least-32-bytes")
 
 	if _, err := loadOriginSettings(); err != nil {
@@ -181,9 +181,9 @@ func TestUnsafeRenderOriginOverrideAllowsValidSameHostname(t *testing.T) {
 }
 
 func TestOriginSettingsRejectSameHostnameAcrossSchemeAndPort(t *testing.T) {
-	t.Setenv("SLASHDOCS_APP_ORIGIN", "https://app.example")
-	t.Setenv("SLASHDOCS_RENDER_ORIGIN", "http://APP.EXAMPLE:8080")
-	t.Setenv("SLASHDOCS_ALLOW_UNSAFE_RENDER_ORIGIN", "")
+	t.Setenv("BOCHORD_APP_ORIGIN", "https://app.example")
+	t.Setenv("BOCHORD_RENDER_ORIGIN", "http://APP.EXAMPLE:8080")
+	t.Setenv("BOCHORD_ALLOW_UNSAFE_RENDER_ORIGIN", "")
 	t.Setenv("SESSION_SECRET", "test-session-secret-at-least-32-bytes")
 
 	if _, err := loadOriginSettings(); !errors.Is(err, server.ErrUnsafeRenderOrigin) {

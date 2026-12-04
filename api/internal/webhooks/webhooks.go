@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/razorpay/slashdocs/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 // maxAge is how long an event waits for delivery before it is dropped.
@@ -107,7 +107,7 @@ func (w *Worker) post(ctx context.Context, e repo.ApprovalEvent) error {
 	}
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "slashdocs-webhooks")
+	req.Header.Set("User-Agent", "bochord-webhooks")
 	req.Header.Set("webhook-id", e.ID)
 	req.Header.Set("webhook-timestamp", timestamp)
 	req.Header.Set("webhook-signature", "v1,"+Sign(w.endpoint.Secret, e.ID, timestamp, e.Payload))

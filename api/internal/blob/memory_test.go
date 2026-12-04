@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/razorpay/slashdocs/api/internal/blob"
+	"github.com/crestai-labs/bochord/api/internal/blob"
 )
 
 // TestMemoryStoreContract exercises the Store contract against the in-memory

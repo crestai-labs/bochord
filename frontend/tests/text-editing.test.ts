@@ -404,7 +404,7 @@ describe("an inline element that loses all its text", () => {
       d.getElementById("health")!.textContent = "Green";
     });
     const health = document.getElementById("health")!;
-    health.setAttribute("data-slashdocs-script-edit", "");
+    health.setAttribute("data-bochord-script-edit", "");
     health.setAttribute("contenteditable", "true");
     place("Green|");
     for (let i = 0; i < 5; i++) input("deleteContentBackward");
@@ -493,12 +493,12 @@ describe("formatting", () => {
     place("Hello |world", "Hello world|");
     key({ key: "k", ctrlKey: true });
     const field = document.querySelector<HTMLInputElement>(
-      ".slashdocs-link-input input",
+      ".bochord-link-input input",
     )!;
     assert.equal(document.activeElement, field);
     field.value = "example.com/docs";
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    assert.isNull(document.querySelector(".slashdocs-link-input"));
+    assert.isNull(document.querySelector(".bochord-link-input"));
     doc.expect(["Hello world", 'Hello <a href="https://example.com/docs">world</a>']);
   });
 
@@ -507,7 +507,7 @@ describe("formatting", () => {
     place("Hello |world", "Hello world|");
     key({ key: "k", metaKey: true });
     const field = document.querySelector<HTMLInputElement>(
-      ".slashdocs-link-input input",
+      ".bochord-link-input input",
     )!;
     field.value = "https://example.com";
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -1056,9 +1056,7 @@ describe("Comment mode", () => {
     input("insertText", { text: "," });
     doc.editor.setEditable(false);
     assert.isFalse(document.body.hasAttribute("contenteditable"));
-    assert.isFalse(
-      document.documentElement.hasAttribute("data-slashdocs-text-editing"),
-    );
+    assert.isFalse(document.documentElement.hasAttribute("data-bochord-text-editing"));
     // Its shortcuts change nothing while the reader comments.
     place("|world", "world|");
     key({ key: "b", ctrlKey: true });
@@ -1085,7 +1083,7 @@ describe("script text", () => {
       d.getElementById("status")!.textContent = "Ready";
     });
     const status = document.getElementById("status")!;
-    status.setAttribute("data-slashdocs-script-edit", "");
+    status.setAttribute("data-bochord-script-edit", "");
     status.setAttribute("contenteditable", "true");
     place("Rea|dy");
     assert.isFalse(input("insertParagraph"));
@@ -1101,7 +1099,7 @@ describe("script text", () => {
 describe("formatting at a caret, links and numbered lists", () => {
   const bold = () => key({ key: "b", metaKey: true });
   const linkField = () =>
-    document.querySelector<HTMLInputElement>(".slashdocs-link-input input");
+    document.querySelector<HTMLInputElement>(".bochord-link-input input");
 
   test("bold at a caret makes the next typed text bold, and typing continues it", async () => {
     const doc = await open("<p>Hello world</p>");
@@ -1167,7 +1165,7 @@ describe("formatting at a caret, links and numbered lists", () => {
     key({ key: "k", metaKey: true });
     assert.equal(linkField()!.value, "https://example.com/docs");
     const remove = document.querySelector<HTMLButtonElement>(
-      ".slashdocs-link-input button",
+      ".bochord-link-input button",
     )!;
     assert.equal(remove.textContent, "Remove link");
     remove.click();
@@ -1180,7 +1178,7 @@ describe("formatting at a caret, links and numbered lists", () => {
     place("Hello |world", "Hello world|");
     key({ key: "k", metaKey: true });
     const field = linkField()!;
-    const note = document.querySelector(".slashdocs-link-input p")!;
+    const note = document.querySelector(".bochord-link-input p")!;
     field.value = "example.com";
     field.dispatchEvent(new Event("input"));
     assert.equal(note.textContent, "Links to https://example.com");
@@ -1197,7 +1195,7 @@ describe("formatting at a caret, links and numbered lists", () => {
     place("Hello |world", "Hello world|");
     key({ key: "k", metaKey: true });
     const field = linkField()!;
-    const note = document.querySelector(".slashdocs-link-input p")!;
+    const note = document.querySelector(".bochord-link-input p")!;
     const enter = () =>
       field.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
@@ -1260,12 +1258,12 @@ describe("formatting at a caret, links and numbered lists", () => {
       await open('<p>See <a href="https://example.com">the docs</a>.</p>');
       place("the |docs");
       key({ key: "k", metaKey: true });
-      const { range } = set.get("slashdocs-link") as { range: Range };
+      const { range } = set.get("bochord-link") as { range: Range };
       assert.equal(range.toString(), "the docs");
       linkField()!.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       );
-      assert.isFalse(set.has("slashdocs-link"));
+      assert.isFalse(set.has("bochord-link"));
     } finally {
       Object.assign(window, { CSS: undefined, Highlight: undefined });
     }
@@ -1373,7 +1371,7 @@ describe("a patch", () => {
     });
     const attributes = (selector: string) =>
       Array.from(document.querySelector(selector)!.attributes)
-        .filter(({ name }) => !name.startsWith("data-slashdocs-"))
+        .filter(({ name }) => !name.startsWith("data-bochord-"))
         .map(({ name, value }) => `${name}=${value}`);
     const patch = (html: string) => doc.patch(["<body>", null, null, `\n${html}\n`]);
     assert.isTrue(
@@ -1561,7 +1559,7 @@ describe("a patch", () => {
     const doc = await open("<h2>Title</h2>\n<p>One</p>", (d) => {
       d.querySelector("h2")!.insertAdjacentHTML(
         "beforeend",
-        '<button class="slashdocs-heading-link"></button>',
+        '<button class="bochord-heading-link"></button>',
       );
       d.querySelector("p")!.insertAdjacentHTML(
         "afterend",
@@ -1569,7 +1567,7 @@ describe("a patch", () => {
       );
     });
     doc.patch(["<h2>", null, null, "A title"], ["<body>", "<p>One", null, "<p></p>\n"]);
-    assert.ok(document.querySelector("h2 > .slashdocs-heading-link"));
+    assert.ok(document.querySelector("h2 > .bochord-heading-link"));
     assert.ok(document.querySelector("aside"));
     doc.expect(["Title", "A title"], ["<p>One</p>", "<p>One</p><p></p>"]);
     // The reader puts the caret in the empty paragraph, which a <br> keeps open.
@@ -1743,9 +1741,7 @@ describe("a patch", () => {
     const doc = await open("<p>One</p>", undefined, false);
     const before = document.documentElement.outerHTML;
     assert.isFalse(document.body.hasAttribute("contenteditable"));
-    assert.isFalse(
-      document.documentElement.hasAttribute("data-slashdocs-text-editing"),
-    );
+    assert.isFalse(document.documentElement.hasAttribute("data-bochord-text-editing"));
     doc.patch(["<p>", null, null, "One more"]);
     assert.equal(document.documentElement.outerHTML, before.replace("One", "One more"));
     assert.deepEqual(doc.dirty, []);
@@ -1762,7 +1758,7 @@ describe("a patch", () => {
 describe("a patch that moves text to other nodes", () => {
   const paragraphs = () =>
     Array.from(document.querySelectorAll("p"), (p) =>
-      p.innerHTML.replace(/ data-slashdocs-source="\d+"/g, ""),
+      p.innerHTML.replace(/ data-bochord-source="\d+"/g, ""),
     );
   type Push = Parameters<Awaited<ReturnType<typeof open>>["patch"]>[0];
   // Each case is a document, the patch of another person, and carets: where

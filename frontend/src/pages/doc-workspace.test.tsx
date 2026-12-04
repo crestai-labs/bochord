@@ -307,14 +307,12 @@ function frameDocument(top: number, caret: unknown = null) {
       message: (typeof posted)[number],
     ) => {
       posted.push(message);
-      if (message.type !== "slashdocs:text-collect") return;
+      if (message.type !== "bochord:text-collect") return;
       const { requestId } = message;
       const taken = { requestId, regions: [], scripts: [], edits: 0, top, caret };
-      queueMicrotask(() =>
-        act(() => send({ type: "slashdocs:text-changes", ...taken })),
-      );
+      queueMicrotask(() => act(() => send({ type: "bochord:text-changes", ...taken })));
     }) as never);
-    act(() => send({ type: "slashdocs:ready" }));
+    act(() => send({ type: "bochord:ready" }));
   };
   return { posted, ready };
 }
@@ -346,12 +344,12 @@ it("keeps the place and the caret of the reader when the latest needs a load of 
     expect(await src()).toContain("/render/doc-1/v1?load=2"),
   );
   // The frame took no more keys before it went.
-  expect(frame.posted).toContainEqual({ type: "slashdocs:text-editing", on: false });
+  expect(frame.posted).toContainEqual({ type: "bochord:text-editing", on: false });
   // The next frame starts where the reader was, with their caret.
   await frame.ready();
   await vi.waitFor(() =>
     expect(frame.posted).toContainEqual({
-      type: "slashdocs:scroll-to",
+      type: "bochord:scroll-to",
       top: 420,
       caret,
     }),
@@ -373,7 +371,7 @@ it("follows the document again from the loaded seq, with no other render token, 
   const { token } = renderFrame(true, 6);
   const frame = frameDocument(0);
   await frame.ready();
-  const patches = () => frame.posted.filter((m) => m.type === "slashdocs:text-patch");
+  const patches = () => frame.posted.filter((m) => m.type === "bochord:text-patch");
   await vi.waitFor(() => expect(patches()).toHaveLength(1));
 
   // A script of the document loads it again, as some do on a theme change:

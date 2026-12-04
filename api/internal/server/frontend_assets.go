@@ -26,7 +26,7 @@ var frontendFS embed.FS
 
 // shellTitle is the <title> of the built index.html. A document page replaces
 // it with the document's head.
-const shellTitle = "<title>slashdocs</title>"
+const shellTitle = "<title>bochord</title>"
 
 // staleAssetReload is the answer to a script that the build does not have.
 // Only a page of an older build asks for one, as when it loads a part of its
@@ -35,7 +35,7 @@ const shellTitle = "<title>slashdocs</title>"
 // files does not load again and again. A document on the render host keeps
 // the 404 for a script of its own.
 const staleAssetReload = `try {
-  const key = "slashdocs:stale-reload";
+  const key = "bochord:stale-reload";
   if (!(Date.now() - Number(sessionStorage.getItem(key)) < 60000)) {
     sessionStorage.setItem(key, String(Date.now()));
     location.reload();
@@ -108,8 +108,8 @@ func registerFrontendRoutes(r *gin.Engine, h handlers) {
 			c.Status(http.StatusNotFound)
 			return
 		}
-		index = bytes.ReplaceAll(index, []byte("__SLASHDOCS_PUBLIC_URL_VALUE__"), []byte(appOrigin))
-		index = bytes.ReplaceAll(index, []byte("__SLASHDOCS_BUILD_VALUE__"), []byte(h.deps.frontendBuild))
+		index = bytes.ReplaceAll(index, []byte("__BOCHORD_PUBLIC_URL_VALUE__"), []byte(appOrigin))
+		index = bytes.ReplaceAll(index, []byte("__BOCHORD_BUILD_VALUE__"), []byte(h.deps.frontendBuild))
 		if id, ok := documentPageID(urlPath); ok {
 			// The head depends on who asks: no shared cache may keep the page, and
 			// the browser must ask again before it reuses it.
