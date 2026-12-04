@@ -159,6 +159,14 @@ export function RenderFrame({
     postToFrame,
     deliverKV,
   } = useBridgeHost(docId, token.data?.url, { signIn, refresh: token.refetch });
+  // The frame shows once its page loaded: until then it would paint paper
+  // white over a dark app. A page that never finishes its load shows anyway.
+  const [shownSrc, setShownSrc] = useState<string>();
+  useEffect(() => {
+    const late = setTimeout(() => setShownSrc(frameSrc), 2500);
+    return () => clearTimeout(late);
+  }, [frameSrc]);
+  const shown = !!frameSrc && shownSrc === frameSrc;
   // The bar says that the reader can edit only once the frame shows the text.
   // A frame that loads again what it shows, as after a patch that failed,
   // keeps the bar as it was, unless that load fails.
@@ -911,9 +919,13 @@ export function RenderFrame({
             // Paper white: theming is opt-in, so a document that ignores the
             // theme keeps its light look in a dark app.
             background: "#fff",
+            visibility: shown ? "visible" : "hidden",
           }}
           src={frameSrc}
-          onLoad={onLoad}
+          onLoad={() => {
+            setShownSrc(frameSrc);
+            onLoad();
+          }}
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         />
       </div>
