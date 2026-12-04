@@ -1,7 +1,7 @@
 import { Page, PageHeader, SettingsNav } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { useTitle } from "@/lib/use-title";
-import { ArrowRight, Bot, ExternalLink, KeyRound, Rocket } from "lucide-react";
+import { Bot, ExternalLink, KeyRound, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +36,18 @@ export function DevelopersPage() {
               commands? Install the CLI and bundled agent skill.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link to="/app/start">
-                Open CLI setup guide <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
+          <CardContent className="space-y-3">
+            <div>
+              <div className="mb-1.5 text-sm font-medium">Install</div>
+              <CodeBlock>{`curl -fsSL ${url}/install.sh | sh`}</CodeBlock>
+              <p className="mt-1.5 text-xs text-[var(--color-fg-muted)]">
+                Works on macOS and Linux.
+              </p>
+            </div>
+            <div>
+              <div className="mb-1.5 text-sm font-medium">Sign in once</div>
+              <CodeBlock>{`bochord auth login ${url}`}</CodeBlock>
+            </div>
           </CardContent>
         </Card>
 

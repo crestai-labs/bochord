@@ -74,9 +74,9 @@ export function EntryName({
       draggable={false}
     >
       {folder ? (
-        <FolderIcon className="h-4 w-4 text-[var(--color-accent)]" />
+        <FolderIcon className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
       ) : (
-        <FileText className="h-4 w-4 text-[var(--color-fg-muted)]" />
+        <FileText className="h-4 w-4 shrink-0 text-[var(--color-fg-muted)]" />
       )}
       <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
       {children}

@@ -44,14 +44,18 @@ import { api, type FolderEntry } from "@/api";
 import { canManageSharing } from "@/lib/constants";
 import { queryKeys } from "@/lib/queryKeys";
 import { samePrincipal } from "@/lib/principals";
-import { folderSortStore, viewModeStore } from "@/lib/view-mode";
+import { folderSortStore, folderViewModeStore } from "@/lib/view-mode";
 import { ShareSheet } from "@/pages/doc-share-sheet";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { DRAG_TYPE, type ActiveDrag } from "@/components/browse/drag";
 import { BrowseDragOverlay } from "@/components/browse/drag-overlay";
 import { UnifiedGrid } from "@/components/browse/unified-grid";
 import { UnifiedTable } from "@/components/browse/unified-table";
-import { SortOrderToggle, ViewModeToggle } from "@/components/browse/view-mode-toggle";
+import { FolderTree } from "@/components/browse/folder-tree";
+import {
+  FolderViewModeToggle,
+  SortOrderToggle,
+} from "@/components/browse/view-mode-toggle";
 import {
   AccessWarningDialog,
   NewFolderDialog,
@@ -111,7 +115,7 @@ function FolderView({ id }: { id: string }) {
   const currentAccessRole = access.data?.current_role;
   const canManageAccess = isOwner || canManageSharing(currentAccessRole);
 
-  const viewMode = viewModeStore.useStore();
+  const viewMode = folderViewModeStore.useStore();
   useTitle(folder.data?.title || "Folder");
 
   const pinnedIds = useMemo(
@@ -257,7 +261,7 @@ function FolderView({ id }: { id: string }) {
           </div>
           <div className="flex items-center gap-2">
             <SortOrderToggle folderId={id} />
-            <ViewModeToggle />
+            <FolderViewModeToggle />
             <Button
               variant="outline"
               size="md"
@@ -501,12 +505,19 @@ function FolderContents({
   pinnedIds: Set<string>;
 }) {
   const me = useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
-  const viewMode = viewModeStore.useStore();
+  const viewMode = folderViewModeStore.useStore();
   const order = folderSortStore.useStore()[folderId];
 
   const entries = sortEntries(items, pinnedIds, order);
 
-  return viewMode === "list" ? (
+  return viewMode === "tree" ? (
+    <FolderTree
+      entries={entries}
+      order={order}
+      principal={me.data?.principal}
+      pinnedIds={pinnedIds}
+    />
+  ) : viewMode === "list" ? (
     <UnifiedTable
       entries={entries}
       principal={me.data?.principal}

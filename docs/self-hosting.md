@@ -594,8 +594,8 @@ When the server returns `index.html`, it substitutes the `BOCHORD_APP_ORIGIN`
 value into a placeholder so the React app can read it synchronously at
 boot. This drives copy-paste-correct commands in the UI:
 
-- The `curl` in the **Try it end-to-end** step of the setup guide.
-- The `curl` examples on the **Developers** page.
+- The install and sign-in commands and the `curl` example on the
+  **Developers** page.
 - The bearer-token CLI snippet in the **Service accounts** detail
   panel.
 

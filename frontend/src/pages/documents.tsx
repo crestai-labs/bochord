@@ -1,7 +1,6 @@
 import { useTitle } from "@/lib/use-title";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useOnboarding, autoMarkFirstDoc, onboardingProgress } from "@/lib/onboarding";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/errors";
 import { useDebounced } from "@/lib/hooks";
@@ -99,20 +98,6 @@ export function DocumentsPage() {
     () => docs.data?.pages.flatMap((page) => page.items) || [],
     [docs.data],
   );
-  // A new reader, with no documents and no setup progress on this browser,
-  // starts at the setup guide.
-  const { state: onb } = useOnboarding();
-  const nav = useNavigate();
-  const noDocuments =
-    docs.isSuccess && !docs.isPlaceholderData && !debouncedQ && documents.length === 0;
-  useEffect(() => {
-    if (noDocuments && onb.status === "active" && onboardingProgress(onb).done === 0) {
-      nav("/app/start", { replace: true });
-    }
-  }, [noDocuments, onb, nav]);
-  useEffect(() => {
-    if (documents.length > 0) autoMarkFirstDoc();
-  }, [documents]);
   const folderEntries = (structuredSearch ? [] : rootFolders.data?.items || []).filter(
     (e): e is FolderEntry & { folder: Folder } => e.type === "folder" && !!e.folder,
   );
@@ -366,12 +351,12 @@ function EmptyDocs() {
         </div>
         <h3 className="text-base font-semibold">Set up your agent</h3>
         <p className="mt-1 text-sm text-[var(--color-fg-muted)]">
-          Documents are published by your AI agent. Walk through the three-step setup so
-          it knows how to use bochord.
+          Documents are published by your AI agent. Install the bochord CLI on the
+          machine where it runs, and sign in once.
         </p>
         <div className="mt-4">
           <Button asChild>
-            <Link to="/app/start">Open setup guide</Link>
+            <Link to="/app/settings/developers">Set up the CLI</Link>
           </Button>
         </div>
       </div>

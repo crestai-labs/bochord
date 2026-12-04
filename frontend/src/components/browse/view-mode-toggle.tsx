@@ -1,17 +1,44 @@
-import { ArrowDownAZ, Clock, LayoutGrid, List, type LucideIcon } from "lucide-react";
+import {
+  ArrowDownAZ,
+  Clock,
+  LayoutGrid,
+  List,
+  ListTree,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
-import { folderSortStore, viewModeStore, type SortOrder } from "@/lib/view-mode";
+import {
+  folderSortStore,
+  folderViewModeStore,
+  viewModeStore,
+  type FolderViewMode,
+  type SortOrder,
+  type ViewMode,
+} from "@/lib/view-mode";
+
+const VIEW_MODES: { value: ViewMode; label: string; icon: LucideIcon }[] = [
+  { value: "gallery", label: "Gallery view", icon: LayoutGrid },
+  { value: "list", label: "List view", icon: List },
+];
 
 export function ViewModeToggle() {
   return (
     <Segmented
       value={viewModeStore.useStore()}
       onChange={viewModeStore.write}
-      options={[
-        { value: "gallery", label: "Gallery view", icon: LayoutGrid },
-        { value: "list", label: "List view", icon: List },
-      ]}
+      options={VIEW_MODES}
+    />
+  );
+}
+
+// The views of a folder page: the tree, and the views of the Documents page.
+export function FolderViewModeToggle() {
+  return (
+    <Segmented<FolderViewMode>
+      value={folderViewModeStore.useStore()}
+      onChange={folderViewModeStore.write}
+      options={[{ value: "tree", label: "Tree view", icon: ListTree }, ...VIEW_MODES]}
     />
   );
 }
