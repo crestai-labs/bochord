@@ -20,24 +20,13 @@ export const AUTH_STATE_PATH = fileURLToPath(
 );
 
 const DEX_ORIGIN = process.env.BOCHORD_E2E_DEX_ORIGIN ?? "http://localhost:5556";
-const ONBOARDING_STATE = {
-  status: "skipped",
-  steps: {
-    cli_installed: false,
-    cli_authed: false,
-    first_doc_seen: false,
-  },
-};
 
 async function installAppStorage(page: Page) {
-  await page.addInitScript(
-    ({ appOrigin, onboarding }) => {
-      if (window.location.origin !== appOrigin) return;
-      window.localStorage.setItem("bochord.onboarding", JSON.stringify(onboarding));
-      window.localStorage.setItem("bochord:view-mode", JSON.stringify("list"));
-    },
-    { appOrigin: APP_ORIGIN, onboarding: ONBOARDING_STATE },
-  );
+  await page.addInitScript((appOrigin) => {
+    if (window.location.origin !== appOrigin) return;
+    window.localStorage.setItem("bochord:view-mode", JSON.stringify("list"));
+    window.localStorage.setItem("bochord:folder-view-mode", JSON.stringify("list"));
+  }, APP_ORIGIN);
 }
 
 // bridge is the window of the app in the document frame. It draws the pins,

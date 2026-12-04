@@ -1,16 +1,16 @@
 import { FileText, Folder as FolderIcon } from "lucide-react";
 import { DragOverlay } from "@dnd-kit/core";
-import type { ViewMode } from "@/lib/view-mode";
+import type { FolderViewMode } from "@/lib/view-mode";
 import { DRAG_TYPE, type ActiveDrag } from "./drag";
 
 // Ghost preview rendered while dragging a card or row; shared verbatim between
-// the documents and folder pages.
+// the documents and folder pages. The tree view has nothing to drag.
 export function BrowseDragOverlay({
   activeDrag,
   viewMode,
 }: {
   activeDrag: ActiveDrag | null;
-  viewMode: ViewMode;
+  viewMode: FolderViewMode;
 }) {
   return (
     <DragOverlay dropAnimation={null}>

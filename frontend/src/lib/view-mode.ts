@@ -6,6 +6,14 @@ export const viewModeStore = createPersistentStore<ViewMode>(
   "gallery",
 );
 
+// A folder page shows what is under it as a tree, unless the reader picks one
+// of the views of the Documents page.
+export type FolderViewMode = ViewMode | "tree";
+export const folderViewModeStore = createPersistentStore<FolderViewMode>(
+  "bochord:folder-view-mode",
+  "tree",
+);
+
 // The order of each folder that the reader sorts by name, so that numbered
 // documents read in order. Other folders show the latest activity first.
 export type SortOrder = "recent" | "name";

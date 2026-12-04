@@ -103,8 +103,6 @@ function DraggableEntryRow({
     id: `drop:${id}`,
     disabled: !isFolder,
   });
-  const del = useDeleteResource(type, id, title);
-
   return (
     <tr
       ref={(node) => {
@@ -150,37 +148,67 @@ function DraggableEntryRow({
         <RelativeTime iso={updated} />
       </td>
       <td className="px-2 py-3">
-        <div
-          className={cn("flex gap-0.5 transition-opacity", revealOnHover)}
-          onClick={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <PinButton
-            resourceType={type}
-            resourceId={id}
-            pinned={pinned}
-            className="cursor-pointer"
-          />
-          {canDelete && (
-            <DeleteDocumentDialog
-              title={title}
-              description={isFolder ? FOLDER_DELETE_DESCRIPTION : undefined}
-              onConfirm={() => del.mutate()}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="cursor-pointer text-[var(--color-fg-muted)] hover:text-[var(--color-danger)]"
-                  aria-label={isFolder ? "Delete folder" : "Delete document"}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              }
-            />
-          )}
-        </div>
+        <EntryActions
+          type={type}
+          id={id}
+          title={title}
+          canDelete={canDelete}
+          pinned={pinned}
+        />
       </td>
     </tr>
+  );
+}
+
+// The actions of a row: pin, and delete for the owner. They show on hover or
+// focus, and a press on them does not start a drag.
+export function EntryActions({
+  type,
+  id,
+  title,
+  canDelete,
+  pinned,
+  className,
+}: {
+  type: ResourceType;
+  id: string;
+  title: string;
+  canDelete: boolean;
+  pinned?: boolean;
+  className?: string;
+}) {
+  const isFolder = type === "folder";
+  const del = useDeleteResource(type, id, title);
+  return (
+    <div
+      className={cn("flex gap-0.5 transition-opacity", revealOnHover, className)}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <PinButton
+        resourceType={type}
+        resourceId={id}
+        pinned={pinned}
+        className="cursor-pointer"
+      />
+      {canDelete && (
+        <DeleteDocumentDialog
+          title={title}
+          description={isFolder ? FOLDER_DELETE_DESCRIPTION : undefined}
+          onConfirm={() => del.mutate()}
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="cursor-pointer text-[var(--color-fg-muted)] hover:text-[var(--color-danger)]"
+              aria-label={isFolder ? "Delete folder" : "Delete document"}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          }
+        />
+      )}
+    </div>
   );
 }
 
