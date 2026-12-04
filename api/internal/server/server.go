@@ -308,9 +308,7 @@ func (s *Server) routes(deps dependencies) {
 	s.engine.GET("/.well-known/slashdocs.json", h.discovery)
 	s.engine.GET("/.well-known/aidocs.json", h.discovery) // pre-rename path
 	s.engine.GET("/commit.txt", h.commitTXT)
-	s.engine.GET("/version.json", h.versionJSON)
 	s.engine.GET("/install.sh", h.installScript)
-	s.engine.GET("/skills/:name/SKILL.md", h.downloadSkill)
 	s.engine.GET("/cli/:os/:arch", h.downloadCLI)
 	registerAPIDocsRoutes(s.engine, deps)
 	s.engine.GET("/v/:id/:version_id", h.renderVersion)

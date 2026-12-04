@@ -156,7 +156,7 @@ slashdocs docs labels clear doc_123
 
 ## Authentication and setup
 
-Assume the user installed slashdocs and the bundled skill via the server's
+Assume the user installed slashdocs via the server's
 `curl ... | sh` installer. If the CLI reports that auth is missing or expired,
 run `slashdocs auth login` (include the server URL if the current context requires
 it), then retry the requested CLI action. If login cannot be completed in the

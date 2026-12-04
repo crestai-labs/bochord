@@ -35,6 +35,10 @@ func env(name string) string {
 	return first(os.Getenv(name), os.Getenv("AIDOCS_"+strings.TrimPrefix(name, "SLASHDOCS_")))
 }
 
+func skillRoots(home string) []string {
+	return []string{filepath.Join(home, ".agents", "skills"), filepath.Join(home, ".claude", "skills")}
+}
+
 // InvokedAsLegacy reports whether the binary ran under its old name.
 func InvokedAsLegacy(arg0 string) bool {
 	return strings.TrimSuffix(filepath.Base(arg0), ".exe") == legacyName
@@ -51,7 +55,7 @@ func MigrateLegacyInstall() {
 	}
 	for _, root := range skillRoots(home) {
 		// Move a real skill directory. Remove a stale copy or a symlink, whose
-		// target keeps the old name. The next update writes a fresh skill.
+		// target keeps the old name.
 		legacy := filepath.Join(root, legacyName)
 		if info, err := os.Lstat(legacy); err == nil && info.Mode()&fs.ModeSymlink == 0 && renameIfFree(legacy, filepath.Join(root, cliName)) == nil {
 			continue

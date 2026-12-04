@@ -146,7 +146,6 @@ func TestGuidelinesDoesNotCallUpdateEndpoints(t *testing.T) {
 	t.Setenv("SLASHDOCS_SERVER", srv.URL)
 	t.Setenv("SLASHDOCS_TOKEN", "tok")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("SLASHDOCS_DISABLE_AUTO_UPDATE", "")
 
 	if _, err := Execute([]string{"guidelines"}); err != nil {
 		t.Fatalf("guidelines returned error: %v", err)

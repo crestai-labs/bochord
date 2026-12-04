@@ -111,22 +111,14 @@ export function StartPage() {
 
         <ol className="enter space-y-3" style={beat(4)}>
           <>
-            <Step
-              n={1}
-              title="Install the CLI and slashdocs skill"
-              stepKey="cli_installed"
-              {...step}
-            >
+            <Step n={1} title="Install the CLI" stepKey="cli_installed" {...step}>
               <p className="mb-3 text-sm text-[var(--color-fg-muted)]">
                 One-time, on the machine where your agent runs. This installs the
-                slashdocs CLI plus the bundled agent skill, so your agent knows when to
-                publish docs to slashdocs.
+                slashdocs CLI.
               </p>
               <CodeBlock>{`curl -fsSL ${publicURL()}/install.sh | sh`}</CodeBlock>
               <p className="mt-3 text-xs text-[var(--color-fg-muted)]">
-                Works on macOS and Linux. The skill is fetched from this slashdocs
-                server and installed into the standard agent skills directory and
-                Claude's skills directory — no GitHub auth or npx step required.
+                Works on macOS and Linux.
               </p>
             </Step>
 

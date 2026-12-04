@@ -7,8 +7,7 @@ A release is a git tag. Pushing a tag that matches `v<major>.<minor>.<patch>`
 1. Builds the server image for `linux/amd64` and `linux/arm64` and pushes it to
    Docker Hub as `razorpay/slashdocs:<version>` and `razorpay/slashdocs:<major>.<minor>`.
    Stable releases also move `razorpay/slashdocs:latest`; pre-releases do not.
-   The image contains the CLI binaries that the server serves, each signed
-   with the [CLI signing private key](#cli-signing-keys).
+   The image contains the CLI binaries that the server serves.
 2. Packages the Helm chart with `version` and `appVersion` set to the tag, so the
    chart defaults to the image that was just pushed.
 3. Builds standalone CLI archives for Linux and macOS (amd64 and arm64) with
@@ -79,9 +78,7 @@ document the file holds:
   before the push, the push also removes the text that they typed after the
   pull.
 
-A signed CLI updates itself after its next command against a server of the
-new release. With `SLASHDOCS_DISABLE_AUTO_UPDATE` set, run `slashdocs update`.
-A CLI built with no signing key cannot update itself: install it again. Call
+A CLI does not update itself: install it again from the server. Call
 this out under **Breaking changes** in the release notes. See also
 [Rolling deploy to the release with live editing](self-hosting.md#rolling-deploy-to-the-release-with-live-editing).
 
@@ -105,56 +102,10 @@ unreleased changes. Pull requests build the image but do not push it.
 
 - `:master` moves with every commit. `:latest` moves only with a stable release
   tag.
-- Master images sign their CLI binaries with the
-  [CLI signing key](#cli-signing-keys), as releases do. Pull request builds get
-  only the public key, so they serve unsigned binaries.
 - A master build's version is the next patch after the latest stable tag, as a
   pre-release that counts the commits since that tag, for example
   `v0.2.1-master.12`. It ranks above the release before it and
-  below the next release. Thus a CLI that talks to a master server updates to
-  each new master build, and then to the next release.
-
-## CLI signing keys
-
-The CLI updates itself from the server it talks to, and that server can be
-any URL that a user, a script, or an agent passes with `--server`. So the CLI
-does not trust the server. It installs a binary only when:
-
-- the binary has an ed25519 signature from the signing private key, over
-  `slashdocs <version> <os>/<arch> <sha256 of the binary>`, and
-- the version is newer than the version of the CLI.
-
-The CLI also installs its agent skill from its own binary, not from the server.
-
-The key pair lives in two repository Actions settings:
-
-| Setting | Content | Use |
-|---|---|---|
-| Variable `SLASHDOCS_CLI_SIGNING_PUBLIC_KEY` | Base64 ed25519 public key | Build input `SLASHDOCS_CLI_SIGNING_PUBLIC_KEY`, set into the CLI with `-ldflags` |
-| Secret `SLASHDOCS_CLI_SIGNING_PRIVATE_KEY` | ed25519 private key, PEM | BuildKit secret; the Docker build writes a `.sig` file next to each CLI binary |
-
-The Dockerfile, GoReleaser, and the Makefile all read
-`SLASHDOCS_CLI_SIGNING_PUBLIC_KEY`. A CLI built without it installs no updates.
-`release.yml` stops if either setting is missing, and the Docker build stops
-if the two keys do not match.
-
-To create a key pair, for a new key or for a fork that publishes its own
-releases:
-
-```bash
-openssl genpkey -algorithm ed25519 -out cli-signing-key.pem
-openssl pkey -in cli-signing-key.pem -pubout -outform DER | tail -c 32 | base64
-```
-
-Store the second command's output as the `SLASHDOCS_CLI_SIGNING_PUBLIC_KEY`
-variable, and the PEM file as the `SLASHDOCS_CLI_SIGNING_PRIVATE_KEY` secret.
-Then delete the local PEM file, or keep it offline.
-CLIs that have the old key cannot auto-update to a release signed with a new
-key; their users reinstall once with `curl -fsSL https://<host>/install.sh | sh`.
-If the private key leaks, change the key the same way.
-
-Images built without the keys, for example from source, serve unsigned CLI
-binaries. CLIs installed from such a server work, but they do not auto-update.
+  below the next release.
 
 ## Re-running a release
 

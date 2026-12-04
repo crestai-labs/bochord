@@ -68,8 +68,6 @@ func TestCreateAndPushRecordBaseVersion(t *testing.T) {
 					writeTestJSON(t, w, map[string]any{"id": fmt.Sprintf("ver_%d", version), "number": version, "sha256": sumOf(pushedFile(t, r))})
 				case "/v1/config":
 					writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-				case "/version.json":
-					writeTestJSON(t, w, map[string]string{"version": "dev"})
 				default:
 					http.NotFound(w, r)
 				}
@@ -152,8 +150,6 @@ func TestPushSendsTheSeqOfThePullAndTakesTheMergedVersion(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_merged", "number": 3, "rebased": rebased, "seq": 44, "sha256": sumOf(saved)})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -260,8 +256,6 @@ func TestMergedPushSucceedsWhenTheSavedVersionCannotBeRead(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_merged", "number": 3, "rebased": true, "seq": 44})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -303,8 +297,6 @@ func TestMergedPushDoesNotWriteOverAFileThatChanged(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_merged", "number": 3, "rebased": true, "seq": 44})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -343,8 +335,6 @@ func TestMergedPushSucceedsWhenTheFileCannotBeWritten(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_merged", "number": 3, "rebased": true, "seq": 44})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -386,8 +376,6 @@ func TestDocsEditSendsOnlyTheEdits(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_2", "number": 2, "base_version_id": "ver_1", "edits_applied": 2})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -450,8 +438,6 @@ func TestTheBaseOfAPushIsTheBaseOfItsFile(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_pushed", "number": 9, "seq": 9, "sha256": sumOf(file)})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
@@ -539,8 +525,6 @@ func TestAnUnchangedPushKeepsTheBaseOfTheFile(t *testing.T) {
 					_, _ = w.Write([]byte(live))
 				case "/v1/config":
 					writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-				case "/version.json":
-					writeTestJSON(t, w, map[string]string{"version": "dev"})
 				default:
 					http.NotFound(w, r)
 				}
@@ -596,8 +580,6 @@ func TestDocsEditSaysWhenNothingChanged(t *testing.T) {
 			writeTestJSON(t, w, map[string]any{"id": "ver_2", "number": 2, "base_version_id": "ver_2", "edits_applied": 1, "unchanged": true})
 		case "/v1/config":
 			writeTestJSON(t, w, map[string]string{"deployment": "personal"})
-		case "/version.json":
-			writeTestJSON(t, w, map[string]string{"version": "dev"})
 		default:
 			http.NotFound(w, r)
 		}
