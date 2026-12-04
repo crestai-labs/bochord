@@ -122,7 +122,10 @@ test("the inbox marks requests for access that did not load, and loads them on R
 
 test("the workspace and the pins say that they did not load, with Retry", async ({
   page,
+  slashdocs,
 }) => {
+  // The pins error shows above a list that has items.
+  await slashdocs.createDocument(uniqueName("Pins error"), documentHTML());
   await page.route("**/v1/me", (r) => r.fulfill(unavailable));
   await page.goto("/app/documents");
   await expect(page.getByText("Could not load your workspace")).toBeVisible();
@@ -494,7 +497,10 @@ for (const [name, failure] of FAILURES) {
 for (const [name, failure] of FAILURES) {
   test(`pins and access requests that fail with ${name} each say so on Documents`, async ({
     page,
+    slashdocs,
   }) => {
+    // The pins error shows above a list that has items.
+    await slashdocs.createDocument(uniqueName("Pins error"), documentHTML());
     for (const path of ["**/v1/pins", "**/v1/access-requests"])
       await page.route(path, failure);
     await page.goto("/app/documents");
