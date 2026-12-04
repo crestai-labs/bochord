@@ -194,10 +194,11 @@ func newKVEventListenerFactory(mode kvevents.Mode, databaseURL, configuredListen
 }
 
 type originSettings struct {
-	appOrigin          string
-	renderOrigin       string
-	renderAllowedHosts []string
-	sessionSecret      string
+	appOrigin                string
+	renderOrigin             string
+	renderAllowedHosts       []string
+	renderScriptsPerDocument bool
+	sessionSecret            string
 }
 
 func loadOriginSettings() (originSettings, error) {
@@ -236,7 +237,11 @@ func loadOriginSettings() (originSettings, error) {
 	if err != nil {
 		return originSettings{}, fmt.Errorf("SLASHDOCS_RENDER_ALLOWED_HOSTS: %w", err)
 	}
-	return originSettings{appOrigin: appOrigin, renderOrigin: renderOrigin, renderAllowedHosts: renderAllowedHosts, sessionSecret: sessionSecret}, nil
+	perDocument, err := renderScriptsPerDocument(os.Getenv("SLASHDOCS_RENDER_SCRIPTS"))
+	if err != nil {
+		return originSettings{}, err
+	}
+	return originSettings{appOrigin: appOrigin, renderOrigin: renderOrigin, renderAllowedHosts: renderAllowedHosts, renderScriptsPerDocument: perDocument, sessionSecret: sessionSecret}, nil
 }
 
 type deploymentSettings struct {
@@ -377,6 +382,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		RenderOrigin:              origins.renderOrigin,
 		PreviousOrigins:           splitCSV(os.Getenv("SLASHDOCS_PREVIOUS_ORIGINS")),
 		RenderAllowedHosts:        origins.renderAllowedHosts,
+		RenderScriptsPerDocument:  origins.renderScriptsPerDocument,
 		OIDC:                      oidcProvider,
 		PreviousOIDCIssuers:       splitCSV(os.Getenv("SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS")),
 		OIDCProviderName:          providerName,
@@ -648,4 +654,17 @@ func newBlobStore(ctx context.Context) (blob.Store, error) {
 		region = "us-east-1"
 	}
 	return blob.NewS3(ctx, blob.S3Config{Bucket: bucket, Region: region, Endpoint: os.Getenv("BLOB_ENDPOINT"), AccessKeyID: os.Getenv("BLOB_ACCESS_KEY_ID"), SecretAccessKey: os.Getenv("BLOB_SECRET_ACCESS_KEY"), ForcePathStyle: os.Getenv("BLOB_FORCE_PATH_STYLE") == "true"})
+}
+
+// renderScriptsPerDocument reads SLASHDOCS_RENDER_SCRIPTS. "per-document",
+// the default, renders a document without its scripts unless the operator
+// allowed them for it. "allow" runs the scripts of every document.
+func renderScriptsPerDocument(value string) (bool, error) {
+	switch value {
+	case "", "per-document":
+		return true, nil
+	case "allow":
+		return false, nil
+	}
+	return false, fmt.Errorf("SLASHDOCS_RENDER_SCRIPTS (%q) must be per-document or allow", value)
 }

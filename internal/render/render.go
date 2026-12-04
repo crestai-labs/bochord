@@ -5,8 +5,10 @@
 package render
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -79,7 +81,7 @@ func validSHA256(value string) bool {
 // wrapperTmpl renders the sandboxed iframe that hosts untrusted user HTML.
 // Using html/template ensures the srcdoc attribute value is correctly escaped
 // (including </script> sequences inside inline scripts).
-var wrapperTmpl = template.Must(template.New("wrapper").Parse(`<!doctype html><html><head><meta charset="utf-8"><title>slashdocs render</title><style>html,body{margin:0;height:100%;overflow:hidden}#slashdocs-doc{border:0;width:100%;height:100vh}</style><script>try{var u=new URL(location.href),t=u.searchParams.get("slashdocs_theme");window.__slashdocsTheme=t==="dark"||t==="light"?t:null;if(u.searchParams.has("token")){u.searchParams.delete("token");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}}catch(e){}</script></head><body><iframe id="slashdocs-doc" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="{{.SrcDoc}}"></iframe><script>window.__SLASHDOCS_APP_ORIGIN__={{.AppOriginJS}};{{.BridgeJS}}</script></body></html>`))
+var wrapperTmpl = template.Must(template.New("wrapper").Parse(`<!doctype html><html><head><meta charset="utf-8"><title>slashdocs render</title><style>html,body{margin:0;height:100%;overflow:hidden}#slashdocs-doc{border:0;width:100%;height:100vh}</style><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>try{var u=new URL(location.href),t=u.searchParams.get("slashdocs_theme");window.__slashdocsTheme=t==="dark"||t==="light"?t:null;if(u.searchParams.has("token")){u.searchParams.delete("token");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}}catch(e){}</script></head><body><iframe id="slashdocs-doc" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="{{.SrcDoc}}"></iframe><script{{if .Nonce}} nonce="{{.Nonce}}"{{end}}>window.__SLASHDOCS_APP_ORIGIN__={{.AppOriginJS}};{{.BridgeJS}}</script></body></html>`))
 
 type wrapperData struct {
 	// SrcDoc is the user HTML with source positions and the bridge
@@ -89,6 +91,9 @@ type wrapperData struct {
 	SrcDoc      string
 	AppOriginJS template.JS
 	BridgeJS    template.JS
+	// Nonce marks the scripts of the wrapper for StaticCSP. Empty when the
+	// scripts of the document may run.
+	Nonce string
 }
 
 // bridgePrelude queues document API calls until the bridge loads. Documents
@@ -159,11 +164,32 @@ func embeddedBridgeScript() template.JS {
 // iframe. The bridge sends its messages only to appOrigin. The start tags of
 // userHTML carry their source positions, which the prelude does not shift.
 func Wrap(userHTML []byte, appOrigin string) []byte {
-	data := wrapperData{
-		SrcDoc:      userHTMLWithBridgePrelude(tagSource(userHTML)),
-		AppOriginJS: appOriginScriptValue(appOrigin),
-		BridgeJS:    embeddedBridgeScript(),
+	return wrap(wrapperData{SrcDoc: userHTMLWithBridgePrelude(tagSource(userHTML))}, appOrigin)
+}
+
+// WrapStatic is Wrap for a document whose scripts must not run. The scripts
+// of the wrapper carry nonce, which the response must allow with
+// StaticCSP(appOrigin, nonce, ...). The document gets no prelude, so it holds
+// no script that the policy allows: the browser applies the policy of the
+// wrapper to the srcdoc document too, and blocks the document's own scripts,
+// event handler attributes and javascript: URLs. The bridge runs in the
+// wrapper and still reads the document, so comments work.
+func WrapStatic(userHTML []byte, appOrigin, nonce string) []byte {
+	return wrap(wrapperData{SrcDoc: string(tagSource(userHTML)), Nonce: nonce}, appOrigin)
+}
+
+// NewNonce returns a fresh nonce for WrapStatic and StaticCSP.
+func NewNonce() string {
+	b := make([]byte, 18)
+	if _, err := rand.Read(b); err != nil {
+		panic(err) // crypto/rand does not fail on supported platforms
 	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func wrap(data wrapperData, appOrigin string) []byte {
+	data.AppOriginJS = appOriginScriptValue(appOrigin)
+	data.BridgeJS = embeddedBridgeScript()
 	var sb strings.Builder
 	if err := wrapperTmpl.Execute(&sb, data); err != nil {
 		// Fallback: should never happen with a valid template.
@@ -190,6 +216,34 @@ func AllowedHostsCSP(appOrigin string, allowedHosts []string) string {
 		return CSP(appOrigin)
 	}
 	return "default-src 'none'; " + allowedHostsDirectives(allowedHosts) + "; frame-ancestors " + appOrigin
+}
+
+// StaticCSP is the Content-Security-Policy of a wrapper page made by
+// WrapStatic. Only the scripts of the wrapper run. The document can use inline
+// styles and data: and blob: URLs, and can load styles, fonts, images and
+// media from https://<host> for each allowed host. It cannot connect, submit
+// a form, or send its frame anywhere, so it has no way to send what it holds
+// to another host.
+func StaticCSP(appOrigin, nonce string, allowedHosts []string) string {
+	hosts := ""
+	for _, h := range allowedHosts {
+		hosts += " https://" + h
+	}
+	return strings.Join([]string{
+		"default-src 'none'",
+		"script-src 'nonce-" + nonce + "'",
+		"style-src" + hosts + " 'unsafe-inline'",
+		"img-src" + hosts + " data: blob:",
+		"media-src" + hosts + " data: blob:",
+		"font-src" + hosts + " data:",
+		"connect-src 'none'",
+		"frame-src 'none'",
+		"worker-src 'none'",
+		"form-action 'none'",
+		"base-uri 'none'",
+		"object-src 'none'",
+		"frame-ancestors " + appOrigin,
+	}, "; ")
 }
 
 // PrintCSP is the Content-Security-Policy of the print view, which nothing
