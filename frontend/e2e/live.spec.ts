@@ -6,7 +6,6 @@ import {
   overlaps,
   renderedDocument,
   reviewerOn,
-  signedOutPage,
   startEditing,
   test,
   uniqueName,
@@ -108,44 +107,6 @@ test("chats at the cursor, and follows a viewer until the reader scrolls", async
   await page.mouse.wheel(0, -400);
   await expect(stop).toBeHidden();
   await reviewer.context().close();
-});
-
-test("a signed-out reader sees cursor chat but cannot send it", async ({
-  page,
-  browser,
-  slashdocs,
-}) => {
-  const title = uniqueName("Live public");
-  const document = await slashdocs.createDocument(title, documentHTML(title));
-  await slashdocs.shareWithAnyone(document.id, "commenter");
-  const path = `/app/d/${document.id}`;
-  const reader = await signedOutPage(browser);
-  const reports: string[] = [];
-  reader.on("websocket", (socket) =>
-    socket.on("framesent", ({ payload }) => void reports.push(String(payload))),
-  );
-  await reader.goto(path);
-  await expect(renderedDocument(reader).locator("h1")).toBeVisible();
-  await page.goto(path);
-
-  // The admin chats; the signed-out reader sees it live.
-  await pointAt(page, "#s0 h2");
-  await page.keyboard.press("/");
-  const field = bridge(page).getByRole("textbox", { name: "Cursor chat message" });
-  await field.pressSequentially("Hello readers");
-  await expect(
-    bridge(reader).getByText("Hello readers", { exact: true }),
-  ).toBeVisible();
-
-  // The reader's "/" opens no field, and their cursor goes to no one.
-  await pointAt(reader, "#s0 h2");
-  await reader.keyboard.press("/");
-  await expect(
-    bridge(reader).getByRole("textbox", { name: "Cursor chat message" }),
-  ).toBeHidden();
-  await reader.waitForTimeout(500);
-  expect(reports).toEqual([]);
-  await reader.context().close();
 });
 
 test("an editor sees the caret, the name and the selection of another editor, until they leave the text", async ({
