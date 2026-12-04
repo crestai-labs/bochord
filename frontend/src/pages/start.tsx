@@ -42,7 +42,7 @@ export function StartPage() {
   const step = { state, setStep, open };
 
   return (
-    <Page lane="focus" backdrop="halo">
+    <Page lane="focus">
       <div className="flex justify-end gap-1">
         {Object.values(state.steps).some(Boolean) && (
           <Button variant="ghost" size="sm" onClick={reset}>

@@ -187,7 +187,7 @@ export function DocumentsPage() {
 
   if (docs.isLoading) {
     return (
-      <Page backdrop={false}>
+      <Page>
         <Skeleton className="mx-auto mb-8 mt-16 h-14 max-w-2xl rounded-[18px]" />
         <Skeleton className="h-64 w-full" />
       </Page>
@@ -203,7 +203,7 @@ export function DocumentsPage() {
   const name = (me.data?.user || me.data?.principal)?.name?.split(" ")[0];
 
   return (
-    <Page backdrop="halo">
+    <Page>
       <section className="pb-12 pt-8 text-center md:pb-16 md:pt-16">
         <p className="enter text-lg text-[var(--color-fg-muted)]">
           {name ? `Hi, ${name}` : "Welcome back"}

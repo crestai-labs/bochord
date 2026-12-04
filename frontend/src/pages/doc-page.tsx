@@ -347,7 +347,7 @@ export function DocumentPage() {
     return (
       <>
         <AppBar />
-        <Page lane="focus" backdrop={false}>
+        <Page lane="focus">
           <PageError
             error={doc.error}
             what="document"

@@ -50,7 +50,7 @@ export function ProfilePage() {
 
   if (me.isLoading) {
     return (
-      <Page lane="focus" backdrop={false}>
+      <Page lane="focus">
         <Skeleton className="mb-8 h-8 w-40" />
         <Skeleton className="h-28 w-full" />
       </Page>

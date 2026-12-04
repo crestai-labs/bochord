@@ -33,8 +33,7 @@ import { principalColor, principalLabel } from "@/lib/principals";
 import type { Principal } from "@/api";
 import { cn } from "@/lib/cn";
 
-// The app bar sits on the page, as the landing header does, so the
-// RazorSense wash runs behind it. The negative margin starts the page under it.
+// The app bar sits on the page. The negative margin starts the page under it.
 // The children are the actions on the right.
 export function TopBar({
   home = "/app/documents",

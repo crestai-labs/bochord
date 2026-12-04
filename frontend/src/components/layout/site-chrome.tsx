@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { Logo } from "./logo";
 
-export const REPO_URL = "https://github.com/razorpay/slashdocs";
-export const SELF_HOSTING_URL = `${REPO_URL}/blob/master/docs/self-hosting.md`;
+const REPO_URL = "https://github.com/razorpay/slashdocs";
+const SELF_HOSTING_URL = `${REPO_URL}/blob/master/docs/self-hosting.md`;
 
-export const siteLink =
+const siteLink =
   "whitespace-nowrap rounded-md px-3 py-2 text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)]";
 
-// The header and footer of the public pages (landing and sign in).
+// The header and footer of the sign-in page.
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">

@@ -9,7 +9,6 @@ import "./styles.css";
 import { errorMessage } from "@/lib/errors";
 import { ThemeProvider } from "@/lib/theme";
 import { AppShell } from "@/components/layout/app-shell";
-import { LandingPage } from "@/pages/landing";
 import { LoginPage } from "@/pages/login";
 import { DocumentsPage } from "@/pages/documents";
 import { DocumentPage } from "@/pages/document";
@@ -42,7 +41,7 @@ function App() {
         <TooltipProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<LandingPage />} />
+              <Route path="/" element={<Navigate to="/app/documents" replace />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/app" element={<AppShell />}>
                 <Route index element={<Navigate to="documents" replace />} />
