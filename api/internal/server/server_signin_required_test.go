@@ -49,3 +49,14 @@ func TestBrowserWithoutASessionGoesToSignIn(t *testing.T) {
 	rr := do(t, e.h, http.MethodGet, "/v1/documents/"+e.doc.ID+"/versions/"+e.ver.ID+"/html", "", map[string]string{"Accept": "text/html"})
 	assertStatus(t, rr, http.StatusFound)
 }
+
+// This server has no group directory, so it refuses a grant to a group.
+func TestGrantToAGoogleGroupIsRefused(t *testing.T) {
+	e := newTestEnv(t)
+	for _, path := range []string{"/v1/documents/" + e.doc.ID + "/grants"} {
+		rr := do(t, e.h, http.MethodPost, path,
+			`{"principal":{"type":"google_group","id":"groups/platform","email":"platform@example.com"},"role":"viewer"}`,
+			map[string]string{"Content-Type": "application/json", "X-Test-Principal": principalHeader(fixtureOwner)})
+		assertStatus(t, rr, http.StatusBadRequest)
+	}
+}

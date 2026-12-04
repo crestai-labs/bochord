@@ -31,10 +31,6 @@ func (h handlers) needFolderChain(c *gin.Context, id string, need repo.Role) ([]
 		return nil, false
 	}
 	if !atLeast(chain[len(chain)-1].Role, need) {
-		if groupMembershipUnavailable(current(c)) {
-			groupMembershipUnavailableResponse(c)
-			return nil, false
-		}
 		forbidden(c, string(need)+" role required")
 		return nil, false
 	}
@@ -68,8 +64,6 @@ func (h handlers) needDocMove(c *gin.Context, docID, to string) bool {
 	switch {
 	case err != nil:
 		internalErr(c, err)
-	case !canMove && groupMembershipUnavailable(current(c)):
-		groupMembershipUnavailableResponse(c)
 	case !canMove:
 		forbidden(c, "editor role on the document and on its folder is required")
 	}
@@ -187,9 +181,6 @@ func (h handlers) createFolder(c *gin.Context) {
 // @Failure 409 {object} ambiguousPathResponse "ambiguous_path: more than one folder has a name of the path"
 // @Router /v1/folders [get]
 func (h handlers) listFolders(c *gin.Context) {
-	if !requireResolvedGroupsForAggregate(c) {
-		return
-	}
 	// A search with min_role and no q lists every folder with that role, for
 	// a picker such as the move dialog.
 	if q, minRole := c.Query("q"), repo.Role(c.Query("min_role")); q != "" || minRole != "" {
@@ -396,9 +387,6 @@ func (h handlers) documentAccess(c *gin.Context) {
 }
 
 func (h handlers) listFolderDocs(c *gin.Context) {
-	if !requireResolvedGroupsForAggregate(c) {
-		return
-	}
 	if !h.needFolderRole(c, c.Param("id"), repo.RoleViewer) {
 		return
 	}
@@ -491,7 +479,7 @@ func (h handlers) moveDocToRoot(c *gin.Context) {
 // @Security bearerAuth
 // @Security cookieAuth
 // @Param id path string true "Folder ID"
-// @Param grant body grantInput true "Grant target and role; google_group principals are resolved from principal.email"
+// @Param grant body grantInput true "Grant target and role"
 // @Success 201 {object} repo.Grant
 // @Failure 429 {object} errorEnvelope
 // @Router /v1/folders/{id}/grants [post]
@@ -508,18 +496,15 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 		return
 	}
 	principal := auth.Principal{Type: in.Principal.Type, ID: in.Principal.ID, Email: in.Principal.Email, Name: in.Principal.Name}
-	resolved, err := resolveGrantPrincipal(c, h.deps.repository, h.deps.googleGroupDirectory, h.deps.googleGroupsEnabled, in.Address, principal)
+	resolved, err := resolveGrantPrincipal(c, h.deps.repository, in.Address, principal)
 	if err != nil {
-		respondGrantPrincipalError(c, err, in.Principal.Type)
+		respondGrantPrincipalError(c, err)
 		return
 	}
 	g, err := h.deps.repository.CreateGrant(c.Request.Context(), "folder", c.Param("id"), resolved, in.Role, *current(c))
 	if err != nil {
 		internalErr(c, err)
 		return
-	}
-	if resolved.Type == auth.PrincipalGoogleGroup {
-		incGoogleGroupOperation("grant_resolution", "success")
 	}
 	g.ResourceType, g.ResourceID = "folder", c.Param("id")
 	c.JSON(http.StatusCreated, g)

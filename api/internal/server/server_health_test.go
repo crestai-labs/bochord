@@ -193,7 +193,6 @@ func TestConfigReportsDeploymentWording(t *testing.T) {
 	  "everyone_label": "Anyone in the org",
 	  "provider_name": "SSO",
 	  "default_doc_permission": "private",
-	  "google_groups_enabled": false,
 	  "labels_enabled": true
 	}`)
 
@@ -205,7 +204,6 @@ func TestConfigReportsDeploymentWording(t *testing.T) {
 	  "everyone_label": "Anyone in Acme",
 	  "provider_name": "Google",
 	  "default_doc_permission": "commenter",
-	  "google_groups_enabled": false,
 	  "labels_enabled": true
 	}`)
 }

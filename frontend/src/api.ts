@@ -40,10 +40,8 @@ export type ServerConfig = {
   org_name: string;
   everyone_label: string;
   provider_name: string;
-  google_groups_enabled: boolean;
   labels_enabled: boolean;
 };
-export type GoogleGroup = { id: string; email: string; name: string };
 export type Version = {
   id: string;
   number: number;
@@ -102,19 +100,6 @@ export type DocumentEvent = {
   restored?: boolean;
   updated_by?: Principal;
 };
-export type GitHubStatus = {
-  connected: boolean;
-  configured: boolean;
-  login?: string;
-  avatar_url?: string;
-};
-export type GitHubRawRequest = {
-  owner: string;
-  repo: string;
-  path: string;
-  ref: string;
-};
-export type GitHubRawResponse = GitHubRawRequest & { content: string };
 export type Anchor = {
   quote: string;
   prefix?: string;
@@ -470,20 +455,7 @@ function mentionPayload(mentions: CommentMention[]) {
   }));
 }
 
-export type NotificationPreferences = { enabled: boolean; effective_enabled: boolean };
-const notificationPath = (docId?: string) =>
-  docId
-    ? `/v1/documents/${encodeURIComponent(docId)}/notifications`
-    : "/v1/me/notifications";
-
 export const api = {
-  notificationPreferences: (docId?: string) =>
-    request<NotificationPreferences>(notificationPath(docId)),
-  setNotificationPreferences: (enabled: boolean, docId?: string) =>
-    request<NotificationPreferences>(notificationPath(docId), {
-      method: "PUT",
-      body: JSON.stringify({ enabled }),
-    }),
   me: () =>
     request<{
       principal: Principal;
@@ -519,8 +491,6 @@ export const api = {
   getConfig: () => request<ServerConfig>("/v1/config"),
   searchUsers: (q: string) =>
     request<{ items: UserPrincipal[] }>(`/v1/users?q=${encodeURIComponent(q)}`),
-  searchGoogleGroups: (q: string) =>
-    request<{ items: GoogleGroup[] }>(`/v1/google-groups?q=${encodeURIComponent(q)}`),
   createDocument: (title: string, file: File) => {
     const fd = new FormData();
     fd.set("title", title);
@@ -654,16 +624,6 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ labels }),
     }),
-  githubStatus: () => request<GitHubStatus>("/v1/integrations/github"),
-  githubConnectURL: (redirect = location.pathname + location.search) =>
-    `/v1/integrations/github/start?redirect=${encodeURIComponent(redirect)}`,
-  githubDisconnect: () =>
-    request<void>("/v1/integrations/github", { method: "DELETE" }),
-  githubRawContent: (doc: string, input: GitHubRawRequest) =>
-    request<GitHubRawResponse>(`/v1/documents/${doc}/github/raw`, {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
   listDocumentKV: (doc: string) =>
     request<DocumentKVSnapshot>(`/v1/documents/${doc}/kv`),
   patchDocumentKV: (doc: string, patch: DocumentKVPatch) =>
@@ -754,14 +714,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ address, role }),
     }),
-  createGoogleGroupGrant: (doc: string, email: string, role: string) =>
-    request<Grant>(`/v1/documents/${doc}/grants`, {
-      method: "POST",
-      body: JSON.stringify({
-        principal: { type: "google_group", email },
-        role,
-      }),
-    }),
   // setGeneralAccess upserts the "anyone" grant (everyone who can reach this
   // server). Pass role "" / null to remove it (no general access).
   setGeneralAccess: (doc: string, role: string) =>
@@ -850,14 +802,6 @@ export const api = {
     request<Grant>(`/v1/folders/${id}/grants`, {
       method: "POST",
       body: JSON.stringify({ address, role }),
-    }),
-  createFolderGoogleGroupGrant: (id: string, email: string, role: string) =>
-    request<Grant>(`/v1/folders/${id}/grants`, {
-      method: "POST",
-      body: JSON.stringify({
-        principal: { type: "google_group", email },
-        role,
-      }),
     }),
   setFolderGeneralAccess: (id: string, role: string) =>
     request<Grant>(`/v1/folders/${id}/grants`, {

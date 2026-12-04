@@ -73,9 +73,6 @@ func (h handlers) documentHeadData(r *http.Request, documentID string) (*documen
 	if err != nil {
 		return nil, err
 	}
-	if h.deps.googleGroupResolver != nil {
-		p = h.deps.googleGroupResolver.ResolveCached(ctx, p)
-	}
 	role, err := h.deps.repository.RoleForDocument(ctx, *p, documentID)
 	if err != nil {
 		return nil, err

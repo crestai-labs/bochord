@@ -24,18 +24,11 @@ type Principal struct {
 	Name       string        `json:"name,omitempty"`
 	PictureURL string        `json:"picture_url,omitempty"`
 
-	// GoogleGroupIDs and GoogleGroupMembershipState are authorization inputs,
-	// not principal profile data. Excluding them from JSON prevents a
-	// user's group graph (and resolution failures) from leaking through API
-	// responses that serialize the authenticated principal.
-	GoogleGroupIDs             []string `json:"-"`
-	GoogleGroupMembershipState string   `json:"-"`
+	// GoogleGroupIDs is an authorization input for grants to a Google Group.
+	// Nothing sets it: this server has no group directory. The queries still
+	// take it.
+	GoogleGroupIDs []string `json:"-"`
 }
-
-const (
-	GoogleGroupMembershipResolved    = "resolved"
-	GoogleGroupMembershipUnavailable = "unavailable"
-)
 
 type Authenticator interface {
 	Authenticate(r *http.Request) (*Principal, error)

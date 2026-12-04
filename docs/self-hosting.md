@@ -415,21 +415,6 @@ both. The redirect URI to register is
 `<SLASHDOCS_APP_ORIGIN>/v1/auth/google/callback` for Google and
 `<SLASHDOCS_APP_ORIGIN>/v1/auth/oidc/callback` for everything else.
 
-### Notifications
-
-Comment and access notifications are off unless one of these is set. When both
-are set, each provider delivers every notification. See
-[Comment notifications](comment-notifications.md) for provider setup.
-
-| Variable                            | Purpose                                                                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `SLASHDOCS_SLACK_BOT_TOKEN`         | Slack bot token; DMs each recipient.                                                                                        |
-| `SLASHDOCS_GOOGLE_CHAT_WEBHOOK_URL` | Google Chat incoming webhook (`https://chat.googleapis.com/v1/spaces/…/messages?…`); posts every notification to one space. |
-
-The webhook URL and the Slack token both grant posting rights, so keep them in
-a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
-`slack.com`.
-
 ### Optional
 
 | Variable                                    | Default     | Purpose                                                                                                                                                                                                                                                                                             |
@@ -448,8 +433,6 @@ a secret store. The server needs outbound HTTPS to `chat.googleapis.com` or
 | `SLASHDOCS_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                                                                                                            |
 | `SLASHDOCS_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                                                                         |
 | `SLASHDOCS_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Razorpay").                                                                                                                                                                                                                                 |
-| `SLASHDOCS_SLACK_LINK_PREVIEWS`             | `false`     | Set `true` to unfurl document links in Slack. Requires `SLASHDOCS_SLACK_BOT_TOKEN` and `SLASHDOCS_SLACK_SIGNING_SECRET`; startup fails without them. See [Slack link previews](comment-notifications.md#slack-link-previews).                                                                       |
-| `SLASHDOCS_SLACK_SIGNING_SECRET`            | unset       | Slack app signing secret, used to verify `/v1/slack/events` requests. Keep it in your secret store.                                                                                                                                                                                                 |
 | `BLOB_REGION`                               | `us-east-1` | AWS region for the S3 client.                                                                                                                                                                                                                                                                       |
 | `BLOB_ENDPOINT`                             | unset       | Custom S3 endpoint (MinIO, R2, etc.).                                                                                                                                                                                                                                                               |
 | `BLOB_ACCESS_KEY_ID`                        | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                                                                                                          |
@@ -607,19 +590,13 @@ the last version when the text is not indexed yet. Sensitive values such as
 one-time codes are redacted from the description.
 
 Only a caller who may read the document gets them. Everyone else, including a
-chat app that fetches the link to preview it, gets the generic page. On a
-`public` deployment, a document shared with everyone therefore previews in any
-chat app; on an `org` deployment, link previews stay generic, because the app
-that fetches the link is not signed in. There, the Slack app can still preview
-documents that everyone in the organization can open (see [Slack link
-previews](comment-notifications.md#slack-link-previews)). `og:url` needs
+chat app that fetches the link to preview it, gets the generic page: the app
+that fetches the link is not signed in. `og:url` needs
 `SLASHDOCS_APP_ORIGIN`.
 
 Document pages are sent with `Cache-Control: private, no-cache`, because their
 content depends on who asks. If the lookups take longer than a second, the
-server sends the generic page. With Google Groups enabled, a reader whose access
-comes from a group gets the document's head only while their memberships are
-cached; the page never asks the directory.
+server sends the generic page.
 
 ## Storage notes
 
@@ -729,8 +706,6 @@ after its last edit, so apply it when nobody edited for that time.
       secret manager.
 - [ ] OAuth/OIDC redirect URIs registered at the IdP match `SLASHDOCS_APP_ORIGIN`.
 - [ ] Postgres backups configured.
-- [ ] If notifications are on: each provider's secret in a secret manager, and
-      outbound HTTPS to each configured provider allowed.
 - [ ] Blob storage versioning / lifecycle rules configured.
 - [ ] `SLASHDOCS_COMMIT_SHA` baked into your image so `/commit.txt`
       reports the running build.

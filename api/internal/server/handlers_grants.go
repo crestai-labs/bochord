@@ -6,13 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
 	"github.com/razorpay/slashdocs/api/internal/bots"
-	"github.com/razorpay/slashdocs/api/internal/googlegroups"
 	"github.com/razorpay/slashdocs/api/internal/repo"
 )
 
@@ -21,11 +19,10 @@ import (
 // Sentinel errors returned by resolveGrantPrincipal so callers can map them to
 // HTTP responses without matching on error message text.
 var (
-	errInvalidAddress           = errors.New("invalid grant address")
-	errPrincipalIDRequired      = errors.New("principal id required")
-	errUnknownUserEmail         = errors.New("unknown user email")
-	errGoogleGroupsDisabled     = errors.New("google groups disabled")
-	errGoogleGroupEmailRequired = errors.New("google group email required")
+	errInvalidAddress       = errors.New("invalid grant address")
+	errPrincipalIDRequired  = errors.New("principal id required")
+	errUnknownUserEmail     = errors.New("unknown user email")
+	errGoogleGroupsDisabled = errors.New("google groups disabled")
 )
 
 // respondGrantPrincipalError maps a resolveGrantPrincipal failure onto its HTTP
@@ -33,7 +30,7 @@ var (
 // mapping lives here rather than being repeated per resource. principalType is
 // the requested type, which decides whether an unclassified failure is a
 // Google directory outage or a server fault.
-func respondGrantPrincipalError(c *gin.Context, err error, principalType auth.PrincipalType) {
+func respondGrantPrincipalError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, errInvalidAddress):
 		badRequest(c, "That doesn't look like an email or bot address.")
@@ -42,21 +39,16 @@ func respondGrantPrincipalError(c *gin.Context, err error, principalType auth.Pr
 	case errors.Is(err, errUnknownUserEmail):
 		badRequest(c, "No slashdocs user exists for that email. Ask them to sign in once, then try again.")
 	case errors.Is(err, errGoogleGroupsDisabled):
-		badRequest(c, "Google Group sharing is disabled")
-	case errors.Is(err, errGoogleGroupEmailRequired), googlegroups.IsNotFound(err):
-		badRequest(c, "Select a verified Google Group result")
+		badRequest(c, "Google Group sharing is not available")
 	case errors.Is(err, repo.ErrNotFound):
 		notFound(c)
-	case principalType == auth.PrincipalGoogleGroup:
-		incGoogleGroupOperation("grant_resolution", "failure")
-		c.JSON(http.StatusServiceUnavailable, errorResponse("dependency_unavailable", "Google Group directory is temporarily unavailable", nil))
 	default:
 		internalErr(c, err)
 	}
 }
 
 type grantPrincipalInput struct {
-	Type  auth.PrincipalType `json:"type" enums:"user,service_account,google_group,anyone"`
+	Type  auth.PrincipalType `json:"type" enums:"user,service_account,anyone"`
 	ID    string             `json:"id,omitempty"`
 	Email string             `json:"email,omitempty"`
 	Name  string             `json:"name,omitempty"`
@@ -68,32 +60,15 @@ type grantInput struct {
 	Role      repo.Role           `json:"role" enums:"viewer,commenter,editor"`
 }
 
-func resolveGrantPrincipal(c *gin.Context, r repo.Repository, directory googlegroups.GoogleGroupDirectory, groupsEnabled bool, address string, principal auth.Principal) (auth.Principal, error) {
+func resolveGrantPrincipal(c *gin.Context, r repo.Repository, address string, principal auth.Principal) (auth.Principal, error) {
 	// The "anyone" principal is the whole-server audience; it has no address and
 	// no backing record to resolve.
 	if principal.Type == auth.PrincipalAnyone {
 		return auth.Principal{Type: auth.PrincipalAnyone}, nil
 	}
+	// This server has no group directory, so it shares with no group.
 	if principal.Type == auth.PrincipalGoogleGroup {
-		if !groupsEnabled || directory == nil {
-			return auth.Principal{}, errGoogleGroupsDisabled
-		}
-		if strings.TrimSpace(principal.Email) == "" {
-			return auth.Principal{}, errGoogleGroupEmailRequired
-		}
-		// Never trust a caller-supplied group ID. Lookup+get verifies the
-		// canonical address, immutable groups/{id}, customer, and group type.
-		group, err := directory.LookupGroup(c.Request.Context(), principal.Email)
-		if err != nil {
-			return auth.Principal{}, err
-		}
-		if err := r.UpsertGoogleGroup(c.Request.Context(), repo.GoogleGroup{
-			ID: group.ID, CustomerID: group.CustomerID, Email: group.Email,
-			Name: group.Name, LastVerifiedAt: time.Now(),
-		}); err != nil {
-			return auth.Principal{}, err
-		}
-		return auth.Principal{Type: auth.PrincipalGoogleGroup, ID: group.ID, Email: group.Email, Name: group.Name}, nil
+		return auth.Principal{}, errGoogleGroupsDisabled
 	}
 	if address != "" {
 		var err error
@@ -203,9 +178,9 @@ func (h handlers) createGrant(c *gin.Context) {
 		return
 	}
 	principal := auth.Principal{Type: in.Principal.Type, ID: in.Principal.ID, Email: in.Principal.Email, Name: in.Principal.Name}
-	resolved, err := resolveGrantPrincipal(c, h.deps.repository, h.deps.googleGroupDirectory, h.deps.googleGroupsEnabled, in.Address, principal)
+	resolved, err := resolveGrantPrincipal(c, h.deps.repository, in.Address, principal)
 	if err != nil {
-		respondGrantPrincipalError(c, err, in.Principal.Type)
+		respondGrantPrincipalError(c, err)
 		return
 	}
 	g, err := h.deps.repository.CreateGrant(c.Request.Context(), "document", c.Param("id"), resolved, in.Role, *p)

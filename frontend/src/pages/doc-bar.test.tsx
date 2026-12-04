@@ -18,7 +18,6 @@ const mockDocContext: DocContextValue = {
   comments: [],
   commentsLoading: false,
   commentsError: false,
-  notifications: false,
   drafts: [],
   startDraft: vi.fn(),
   saveDraft: vi.fn(),

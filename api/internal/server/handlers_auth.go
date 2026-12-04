@@ -52,7 +52,6 @@ type configResponse struct {
 	EveryoneLabel        string `json:"everyone_label"`
 	ProviderName         string `json:"provider_name"`
 	DefaultDocPermission string `json:"default_doc_permission"`
-	GoogleGroupsEnabled  bool   `json:"google_groups_enabled"`
 	LabelsEnabled        bool   `json:"labels_enabled"`
 }
 
@@ -550,7 +549,6 @@ func (h handlers) config(c *gin.Context) {
 		EveryoneLabel:        everyoneLabel(h.deps.orgName),
 		ProviderName:         defaultProviderName(h.deps.oidcProviderName),
 		DefaultDocPermission: defaultDocPermissionLabel(h.deps.defaultDocPermission),
-		GoogleGroupsEnabled:  h.deps.googleGroupsEnabled,
 		LabelsEnabled:        h.deps.labelsEnabled,
 	})
 }

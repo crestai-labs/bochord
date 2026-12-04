@@ -90,8 +90,6 @@ export type DocContextValue = {
   comments: Comment[];
   commentsLoading: boolean;
   commentsError: boolean;
-  // Whether the server can notify about comments.
-  notifications: boolean;
   principal?: Principal;
   // Set for a signed-out reader, who must sign in to comment or edit.
   signIn?: () => void;

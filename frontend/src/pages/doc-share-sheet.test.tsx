@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
-  fireEvent,
   render,
   screen,
   waitFor,
@@ -16,10 +15,6 @@ import { clearFieldDrafts } from "@/lib/field-drafts";
 import { ShareSheet } from "./doc-share-sheet";
 
 type FetchOptions = {
-  groupsEnabled?: boolean;
-  groupSearchFails?: boolean;
-  groupSearchDelayMs?: number;
-  groupItems?: Array<{ id: string; email: string; name: string }>;
   userItems?: Array<{ id: string; email: string; name: string }>;
   accessFails?: boolean;
   owner?: { id: string; email?: string; name?: string };
@@ -42,29 +37,6 @@ function installFetch(options: FetchOptions = {}) {
         return jsonResponse({
           org_name: "Acme",
           everyone_label: "Anyone in Acme",
-          google_groups_enabled: options.groupsEnabled ?? true,
-        });
-      }
-      if (url.startsWith("/v1/google-groups")) {
-        if (options.groupSearchDelayMs) {
-          await new Promise((resolve) =>
-            setTimeout(resolve, options.groupSearchDelayMs),
-          );
-        }
-        if (options.groupSearchFails) {
-          return jsonResponse(
-            { error: { code: "dependency_unavailable", message: "temporary" } },
-            503,
-          );
-        }
-        return jsonResponse({
-          items: options.groupItems ?? [
-            {
-              id: "groups/platform",
-              email: "platform@example.com",
-              name: "Platform",
-            },
-          ],
         });
       }
       if (url.startsWith("/v1/users")) {
@@ -231,72 +203,7 @@ afterEach(() => {
   clearFieldDrafts();
 });
 
-describe("Google Group sharing", () => {
-  it("switches target modes, debounces search, and requires verified selection", async () => {
-    const calls = installFetch();
-    renderShare();
-    expect(await screen.findByRole("tab", { name: "Google Groups" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Google Groups" }));
-    const input = screen.getByPlaceholderText("Search group name or email");
-    fireEvent.change(input, { target: { value: "plat" } });
-    expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
-    await waitFor(() =>
-      expect(calls.some((call) => call.url.includes("/v1/google-groups?q=plat"))).toBe(
-        true,
-      ),
-    );
-    await waitFor(() => expect(screen.getByText("platform@example.com")).toBeVisible());
-    fireEvent.click(screen.getByText("Platform"));
-    expect(screen.getByRole("button", { name: "Share" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    await waitFor(() => {
-      const request = calls.find(
-        (call) =>
-          call.url === "/v1/documents/doc_1/grants" && call.init?.method === "POST",
-      );
-      expect(JSON.parse(String(request?.init?.body))).toEqual({
-        principal: { type: "google_group", email: "platform@example.com" },
-        role: "commenter",
-      });
-    });
-  });
-
-  it("shows dependency errors and hides group controls when disabled", async () => {
-    installFetch({ groupSearchFails: true });
-    renderShare();
-    await userEvent.click(await screen.findByRole("tab", { name: "Google Groups" }));
-    await userEvent.type(
-      screen.getByPlaceholderText("Search group name or email"),
-      "pl",
-    );
-    expect(
-      await screen.findByText(/Google Group search is temporarily unavailable/i),
-    ).toBeVisible();
-
-    cleanup();
-    vi.unstubAllGlobals();
-    installFetch({ groupsEnabled: false });
-    renderShare();
-    await waitFor(() =>
-      expect(screen.queryByRole("tab", { name: "Google Groups" })).toBeNull(),
-    );
-  });
-
-  it("shows loading, empty, and access-authorization states", async () => {
-    installFetch({ groupSearchDelayMs: 100, groupItems: [], accessFails: true });
-    renderShare();
-    await userEvent.click(await screen.findByRole("tab", { name: "Google Groups" }));
-    await userEvent.type(
-      screen.getByPlaceholderText("Search group name or email"),
-      "zz",
-    );
-    expect(await screen.findByText("Searching Google Groups…")).toBeVisible();
-    expect(
-      await screen.findByText(/No verified organization groups matched/i),
-    ).toBeVisible();
-    expect(await screen.findByText(/Could not load who has access/)).toBeVisible();
-  });
-
+describe("Sharing", () => {
   it("says that access is unknown while the list fails, and loads it on Retry", async () => {
     const user = userEvent.setup();
     const options: FetchOptions = { accessFails: true };
@@ -374,7 +281,6 @@ describe("Google Group sharing", () => {
 
   it("shows a failed share under the field, and clears it on a change", async () => {
     installFetch({
-      groupsEnabled: false,
       userItems: [{ id: "usr_ana", email: "ana@example.com", name: "Ana" }],
       grantError: "No slashdocs user exists for that email.",
     });
@@ -393,7 +299,7 @@ describe("Google Group sharing", () => {
   });
 
   it("does not offer Share for an address that has no account", async () => {
-    installFetch({ groupsEnabled: false, userItems: [] });
+    installFetch({ userItems: [] });
     renderShare();
     const user = userEvent.setup();
     const input = await screen.findByRole("combobox", { name: "Person or bot" });
@@ -442,7 +348,6 @@ describe("Google Group sharing", () => {
 
   it("floats user suggestions and hides them once one is picked", async () => {
     installFetch({
-      groupsEnabled: false,
       userItems: [{ id: "usr_ana", email: "ana@example.com", name: "Ana" }],
     });
     renderShare();
@@ -460,7 +365,6 @@ describe("Google Group sharing", () => {
 
   it("moves through the suggestions with the keyboard and skips grantees", async () => {
     installFetch({
-      groupsEnabled: false,
       userItems: [
         { id: "owner", email: "owner@example.com", name: "Owner" },
         { id: "usr_ana", email: "ana@example.com", name: "Ana" },
@@ -513,31 +417,6 @@ describe("Google Group sharing", () => {
 });
 
 describe("the words of a share", () => {
-  it("keeps the words of each target type through a change, and no group of the other", async () => {
-    installFetch();
-    renderShare();
-    const user = userEvent.setup();
-    const people = await screen.findByRole("tab", { name: "People and bots" });
-    await user.type(screen.getByRole("combobox", { name: "Person or bot" }), "ana@");
-    // The target types are one tab stop, and the arrow keys move between them.
-    people.focus();
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Google Groups" })).toHaveFocus();
-    const group = screen.getByRole("combobox", { name: "Google Group" });
-    expect(group).toHaveValue("");
-    await user.type(group, "plat");
-    await user.click(await screen.findByText("Platform"));
-    expect(screen.getByRole("button", { name: "Share" })).toBeEnabled();
-
-    await user.click(screen.getByRole("tab", { name: "People and bots" }));
-    expect(screen.getByRole("combobox", { name: "Person or bot" })).toHaveValue("ana@");
-    await user.click(screen.getByRole("tab", { name: "Google Groups" }));
-    expect(screen.getByRole("combobox", { name: "Google Group" })).toHaveValue(
-      "platform@example.com",
-    );
-    expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
-  });
-
   it("says when an inherited grant changed elsewhere before its change is confirmed", async () => {
     const options: FetchOptions = {};
     installFetch(options);
@@ -591,7 +470,7 @@ describe("the words of a share", () => {
   });
 
   it("keeps an unsent address through a close, and says that it came back", async () => {
-    installFetch({ groupsEnabled: false });
+    installFetch();
     const first = renderShare();
     const user = userEvent.setup();
     await user.type(
@@ -614,7 +493,7 @@ describe("A share that ends after the sheet closed", () => {
     ["fails", "error", "No slashdocs user exists for that email."],
   ] as const) {
     it(`says so in a toast when it ${result}`, async () => {
-      installFetch({ groupsEnabled: false });
+      installFetch();
       let answer!: { resolve: () => void; reject: (e: Error) => void };
       vi.spyOn(api, "createGrant").mockReturnValue(
         new Promise((resolve, reject) => {

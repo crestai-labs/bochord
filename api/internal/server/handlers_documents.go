@@ -175,9 +175,6 @@ func documentPage(c *gin.Context) (repo.Page, error) {
 // @Success 200 {object} documentListResponse
 // @Router /v1/documents [get]
 func (h handlers) listDocuments(c *gin.Context) {
-	if !requireResolvedGroupsForAggregate(c) {
-		return
-	}
 	q := strings.TrimSpace(c.Query("q"))
 	zone, err := time.LoadLocation(c.Query("tz"))
 	if err != nil {

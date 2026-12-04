@@ -19,7 +19,6 @@ func TestGuidelinesIndexPointsToSections(t *testing.T) {
 		"slashdocs guidelines core",
 		"slashdocs guidelines rendering theme",
 		"slashdocs guidelines interactivity kv",
-		"slashdocs guidelines interactivity github",
 		"slashdocs guidelines all",
 	} {
 		if !strings.Contains(got, want) {
@@ -28,29 +27,6 @@ func TestGuidelinesIndexPointsToSections(t *testing.T) {
 	}
 	if strings.Contains(got, "window.slashdocs.kv.get") {
 		t.Fatalf("index should not include full KV detail:\n%s", got)
-	}
-}
-
-func TestGuidelinesGitHubAliasDocumentsPrimitive(t *testing.T) {
-	got, err := Execute([]string{"guidelines", "github"})
-	if err != nil {
-		t.Fatalf("GitHub guidelines returned error: %v", err)
-	}
-	for _, want := range []string{
-		"slashdocs guidelines: interactivity github",
-		"window.slashdocs.github.getRawContent",
-		"window.slashdocs.github.connect",
-		"branch, tag, or commit SHA",
-		"Prefer a stable commit ref unless",
-		"a floating branch or tag",
-		"Every reader loads the file using their own connected GitHub account",
-		"Content added after the fetch remains commentable",
-		"Do not eval source code",
-		"Files are limited to 50 MiB",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("GitHub output missing %q:\n%s", want, got)
-		}
 	}
 }
 

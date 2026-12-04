@@ -103,7 +103,6 @@ export function DocWorkspace({
   principal,
   signIn,
   home,
-  notifications = true,
   stream = NO_STREAM,
   followedCursor,
   onUnfollowCursor,
@@ -130,7 +129,6 @@ export function DocWorkspace({
   signIn?: () => void;
   // The Esc H shortcut goes here.
   home: string;
-  notifications?: boolean;
   stream?: {
     subscribeKV: DocContextValue["subscribeDocumentKV"];
     reportViewport: DocContextValue["reportViewport"];
@@ -532,7 +530,6 @@ export function DocWorkspace({
       comments: readComments,
       commentsLoading: comments.isLoading,
       commentsError: !!comments.error,
-      notifications,
       principal,
       signIn,
       drafts,
@@ -601,7 +598,6 @@ export function DocWorkspace({
       readComments,
       comments.isLoading,
       comments.error,
-      notifications,
       principal,
       signIn,
       drafts,

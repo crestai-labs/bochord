@@ -366,7 +366,6 @@ export function DocumentPage() {
       version={current}
       principal={me.data?.principal}
       home="/app/documents"
-      notifications={!signIn}
       signIn={signIn}
       stream={stream}
       followedCursor={followedCursor}

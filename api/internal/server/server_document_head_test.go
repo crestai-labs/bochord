@@ -6,13 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/googlegroups"
 	"github.com/razorpay/slashdocs/api/internal/repo"
 	"github.com/razorpay/slashdocs/api/internal/server"
 )
@@ -94,52 +92,6 @@ func TestDocumentPageHeadUsesAnExcerpt(t *testing.T) {
 func TestDocumentPageHeadForReaderOnAnOrgDeployment(t *testing.T) {
 	e := newShellTestEnv(t, server.Config{Environment: "test", OrgName: "Acme"})
 	e.shareWithAnyone("viewer")
-	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
-}
-
-// blockingGroupDirectory answers like postgresGroupDirectory, except that
-// while it is blocked it waits until the caller gives up.
-type blockingGroupDirectory struct {
-	*postgresGroupDirectory
-	blocked atomic.Bool
-}
-
-func (d *blockingGroupDirectory) TransitiveGroupsForMember(ctx context.Context, email string) ([]googlegroups.GoogleGroup, error) {
-	if d.blocked.Load() {
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
-	return d.postgresGroupDirectory.TransitiveGroupsForMember(ctx, email)
-}
-
-// The head uses Google Group memberships that are already cached and never
-// asks the directory. A directory call that the page gave up on would count
-// as a failure and make the app's next requests fail during the retry
-// cooldown.
-func TestDocumentPageHeadUsesCachedGroupMemberships(t *testing.T) {
-	group := googlegroups.GoogleGroup{ID: "groups/platform", CustomerID: "C123", Email: "platform@example.com", Name: "Platform"}
-	directory := &blockingGroupDirectory{postgresGroupDirectory: &postgresGroupDirectory{
-		group:       group,
-		memberships: map[string][]googlegroups.GoogleGroup{fixtureStranger.Email: {group}},
-	}}
-	e := newShellTestEnv(t, server.Config{
-		Environment:         server.EnvProduction,
-		GoogleGroupsEnabled: true,
-	}, server.WithGoogleGroupDirectory(directory))
-	rr := do(t, e.h, http.MethodPost, "/v1/documents/"+e.doc.ID+"/grants",
-		`{"principal":{"type":"google_group","email":"platform@example.com"},"role":"viewer"}`,
-		map[string]string{"Content-Type": "application/json", "X-Test-Principal": principalHeader(fixtureOwner)})
-	assertStatus(t, rr, http.StatusCreated)
-
-	directory.blocked.Store(true)
-	assertGenericShell(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger))
-	// Access that does not come from a group needs no memberships.
-	for _, p := range []*auth.Principal{&fixtureOwner, &fixtureViewer} {
-		assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, p).Body.String(), "<title>fixture · slashdocs</title>")
-	}
-	directory.blocked.Store(false)
-	rr = do(t, e.h, http.MethodGet, "/v1/documents/"+e.doc.ID, "", map[string]string{"X-Test-Principal": principalHeader(fixtureStranger)})
-	assertStatus(t, rr, http.StatusOK)
 	assertContains(t, getPage(t, e.h, "/app/d/"+e.doc.ID, &fixtureStranger).Body.String(), "<title>fixture · slashdocs</title>")
 }
 

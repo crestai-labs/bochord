@@ -245,13 +245,6 @@ definitions:
           with a message to read.
         type: string
     type: object
-  repo.NotificationPreferences:
-    properties:
-      effective_enabled:
-        type: boolean
-      enabled:
-        type: boolean
-    type: object
   repo.OperationResult:
     properties:
       others:
@@ -593,8 +586,6 @@ definitions:
         type: string
       everyone_label:
         type: string
-      google_groups_enabled:
-        type: boolean
       labels_enabled:
         type: boolean
       org_name:
@@ -808,22 +799,6 @@ definitions:
           $ref: '#/definitions/repo.FolderEntry'
         type: array
     type: object
-  server.googleGroupSearchItem:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-    type: object
-  server.googleGroupSearchResponse:
-    properties:
-      items:
-        items:
-          $ref: '#/definitions/server.googleGroupSearchItem'
-        type: array
-    type: object
   server.grantGrantedBy:
     properties:
       email:
@@ -870,7 +845,6 @@ definitions:
         enum:
         - user
         - service_account
-        - google_group
         - anyone
     type: object
   server.grantResource:
@@ -1007,11 +981,6 @@ definitions:
         type: boolean
       permission_warning:
         $ref: '#/definitions/server.permissionWarning'
-    type: object
-  server.notificationPreferencesRequest:
-    properties:
-      enabled:
-        type: boolean
     type: object
   server.operationRequest:
     properties:
@@ -2289,52 +2258,6 @@ paths:
       summary: Connect to the live events of a document over a WebSocket
       tags:
       - documents
-  /v1/documents/{id}/notifications:
-    get:
-      parameters:
-      - description: Document ID
-        in: path
-        name: id
-        required: true
-        type: string
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/repo.NotificationPreferences'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      summary: Read your notification preferences for a document
-      tags:
-      - notifications
-    put:
-      consumes:
-      - application/json
-      description: Personal preference only. Global disable overrides this preference.
-      parameters:
-      - description: Document ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Notification preference
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/server.notificationPreferencesRequest'
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/repo.NotificationPreferences'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      summary: Enable or mute your document notifications
-      tags:
-      - notifications
   /v1/documents/{id}/ops:
     post:
       consumes:
@@ -2788,8 +2711,7 @@ paths:
         name: id
         required: true
         type: string
-      - description: Grant target and role; google_group principals are resolved from
-          principal.email
+      - description: Grant target and role
         in: body
         name: grant
         required: true
@@ -2810,37 +2732,6 @@ paths:
       summary: Create folder grant
       tags:
       - grants
-  /v1/google-groups:
-    get:
-      parameters:
-      - description: Email or display-name query (minimum 2 characters)
-        in: query
-        name: q
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/server.googleGroupSearchResponse'
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties: true
-            type: object
-        "503":
-          description: Service Unavailable
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      summary: Search verified organization Google Groups
-      tags:
-      - google-groups
   /v1/me:
     get:
       produces:
@@ -2882,43 +2773,6 @@ paths:
       summary: List what waits on the caller
       tags:
       - documents
-  /v1/me/notifications:
-    get:
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/repo.NotificationPreferences'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      summary: Read your notification preferences
-      tags:
-      - notifications
-    put:
-      consumes:
-      - application/json
-      description: Applies only to the authenticated principal. Document preferences
-        never change access or other users' notifications. Global disable overrides
-        document preferences.
-      parameters:
-      - description: Notification preference
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/server.notificationPreferencesRequest'
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/repo.NotificationPreferences'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      summary: Set your notification preferences
-      tags:
-      - notifications
   /v1/service-accounts:
     get:
       responses:

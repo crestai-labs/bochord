@@ -9,16 +9,11 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/oauth2"
-	"golang.org/x/sync/singleflight"
 
 	"github.com/razorpay/slashdocs/api/internal/auth"
-	"github.com/razorpay/slashdocs/api/internal/googlegroups"
 	"github.com/razorpay/slashdocs/api/internal/kvevents"
-	"github.com/razorpay/slashdocs/api/internal/notifications"
 	"github.com/razorpay/slashdocs/api/internal/repo"
 	"github.com/razorpay/slashdocs/api/internal/webhooks"
 )
@@ -47,12 +42,7 @@ type Config struct {
 	// DefaultDocPermission is the role granted to the "anyone" principal on
 	// newly created documents when the request does not override it via the
 	// default_permission form field. repo.RoleNone means private: no grant.
-	DefaultDocPermission      repo.Role
-	GitHubClientID            string
-	GitHubClientSecret        string
-	GoogleGroupsEnabled       bool
-	GoogleGroupsMembershipTTL time.Duration
-	GoogleGroupsRetryCooldown time.Duration
+	DefaultDocPermission repo.Role
 	// DisableLabels is a temporary rollout switch. It defaults to false so
 	// programmatic users of server.New retain the existing feature set unless
 	// the application entrypoint explicitly disables labels.
@@ -61,10 +51,9 @@ type Config struct {
 
 // Server wraps the gin engine.
 type Server struct {
-	engine             *gin.Engine
-	closeStreams       context.CancelFunc
-	notificationWorker *notifications.Worker
-	webhookWorker      *webhooks.Worker
+	engine        *gin.Engine
+	closeStreams  context.CancelFunc
+	webhookWorker *webhooks.Worker
 }
 
 type readinessCheck struct {
@@ -73,7 +62,6 @@ type readinessCheck struct {
 }
 
 type dependencies struct {
-	notificationSenders  map[string]notifications.Sender
 	approvalWebhook      *webhooks.Endpoint
 	authenticator        auth.Authenticator
 	repository           repo.Repository
@@ -92,20 +80,12 @@ type dependencies struct {
 	documentKVEvents     kvevents.Subscriber
 	// streams ends when the server stops, and the event streams of
 	// documents with it.
-	streams              context.Context
-	githubOAuth          *oauth2.Config
-	githubHTTPClient     *http.Client
-	githubAccessChecks   *singleflight.Group
-	anchorFollows        *followers
-	placements           *placementDocs
-	googleGroupsEnabled  bool
-	googleGroupDirectory googlegroups.GoogleGroupDirectory
-	googleGroupResolver  *googlegroups.Resolver
-	labelsEnabled        bool
-	slackSigningSecret   string
-	slackUnfurler        notifications.Unfurler
-	previousOrigins      []string
-	frontend             fs.FS
+	streams         context.Context
+	anchorFollows   *followers
+	placements      *placementDocs
+	labelsEnabled   bool
+	previousOrigins []string
+	frontend        fs.FS
 	// frontendBuild names the build of frontend. The pages of another build
 	// load again.
 	frontendBuild string
@@ -116,24 +96,6 @@ type Option func(*dependencies)
 
 func WithAuthenticator(a auth.Authenticator) Option {
 	return func(d *dependencies) { d.authenticator = a }
-}
-
-// WithNotificationSenders starts the notification worker when at least one
-// provider is configured. The map key names the provider.
-func WithNotificationSenders(senders map[string]notifications.Sender) Option {
-	return func(d *dependencies) { d.notificationSenders = senders }
-}
-
-// WithSlackLinkPreviews serves Slack link previews at POST /v1/slack/events.
-// signingSecret verifies that Slack sent each event.
-func WithSlackLinkPreviews(signingSecret string, unfurler notifications.Unfurler) Option {
-	return func(d *dependencies) { d.slackSigningSecret, d.slackUnfurler = signingSecret, unfurler }
-}
-
-func (s *Server) RunCommentNotifications(ctx context.Context) {
-	if s.notificationWorker != nil {
-		s.notificationWorker.Run(ctx)
-	}
 }
 
 // WithApprovalWebhook posts approval events to the endpoint. The repository
@@ -152,10 +114,6 @@ func WithRepository(r repo.Repository) Option { return func(d *dependencies) { d
 
 // WithFrontend serves the web app from fsys instead of the embedded build.
 func WithFrontend(fsys fs.FS) Option { return func(d *dependencies) { d.frontend = fsys } }
-
-func WithGoogleGroupDirectory(directory googlegroups.GoogleGroupDirectory) Option {
-	return func(d *dependencies) { d.googleGroupDirectory = directory }
-}
 
 // WithDocumentKVEvents supplies the process-wide persisted-event broker used
 // by document KV SSE streams.
@@ -204,21 +162,9 @@ func New(cfg Config, opts ...Option) *Server {
 		allowedOAuthDomains:  cfg.AllowedOAuthDomains,
 		orgName:              cfg.OrgName,
 		defaultDocPermission: cfg.DefaultDocPermission,
-		githubHTTPClient:     http.DefaultClient,
-		githubAccessChecks:   new(singleflight.Group),
-		googleGroupsEnabled:  cfg.GoogleGroupsEnabled,
 		labelsEnabled:        !cfg.DisableLabels,
 		previousOrigins:      cfg.PreviousOrigins,
 		frontend:             embeddedFrontend(),
-	}
-	if cfg.GitHubClientID != "" && cfg.GitHubClientSecret != "" && cfg.AppOrigin != "" {
-		deps.githubOAuth = &oauth2.Config{
-			ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret,
-			//nolint:gosec // G101 matches on the "access_token" path segment; these are GitHub's public OAuth endpoint URLs, not credentials.
-			Endpoint:    oauth2.Endpoint{AuthURL: "https://github.com/login/oauth/authorize", TokenURL: "https://github.com/login/oauth/access_token"},
-			RedirectURL: strings.TrimRight(cfg.AppOrigin, "/") + "/v1/integrations/github/callback",
-			Scopes:      []string{"repo", "read:user"},
-		}
 	}
 	for _, opt := range opts {
 		opt(&deps)
@@ -231,13 +177,6 @@ func New(cfg Config, opts ...Option) *Server {
 	if deps.documentKVEvents == nil {
 		// Do not create an unowned background broker for programmatic callers.
 		deps.documentKVEvents = unavailableDocumentKVEvents{}
-	}
-	if deps.googleGroupsEnabled && deps.googleGroupDirectory != nil {
-		deps.googleGroupResolver = googlegroups.NewResolver(googlegroups.ResolverConfig{
-			Store: deps.repository, Directory: deps.googleGroupDirectory,
-			TTL: cfg.GoogleGroupsMembershipTTL, RetryCooldown: cfg.GoogleGroupsRetryCooldown,
-			Observer: observeGoogleGroupMembership,
-		})
 	}
 	r := gin.New()
 	r.RedirectTrailingSlash = false
@@ -261,16 +200,6 @@ func New(cfg Config, opts ...Option) *Server {
 
 // addWorkers builds the outbox workers that the dependencies configure.
 func (s *Server) addWorkers(deps dependencies) {
-	if len(deps.notificationSenders) > 0 {
-		store, ok := deps.repository.(notifications.Store)
-		if !ok {
-			panic("notification sender requires an outbox store")
-		}
-		s.notificationWorker = &notifications.Worker{Store: store, Senders: deps.notificationSenders, AppOrigin: deps.appOrigin}
-		if deps.googleGroupResolver != nil {
-			s.notificationWorker.ResolvePrincipal = deps.googleGroupResolver.Resolve
-		}
-	}
 	if deps.approvalWebhook != nil {
 		store, ok := deps.repository.(webhooks.Store)
 		if !ok {
@@ -323,14 +252,9 @@ func (s *Server) routes(deps dependencies) {
 	v1.GET("/auth/oidc/callback", h.oauthCallback)
 	v1.POST("/auth/cli/exchange", h.cliExchange)
 	v1.POST("/auth/logout", h.logout)
-	// Slack link previews. Public, because Slack cannot sign in. Every request
-	// must carry a valid Slack signature instead (see verifySlackSignature).
-	if deps.slackUnfurler != nil {
-		v1.POST("/slack/events", verifySlackSignature(deps.slackSigningSecret, time.Now), h.slackEvents)
-	}
 
 	// These routes read a document.
-	readerAuth := requireAuth(deps.authenticator, deps.appOrigin, deps.googleGroupResolver)
+	readerAuth := requireAuth(deps.authenticator, deps.appOrigin)
 	reader := v1.Group("", readerAuth)
 	reader.GET("/documents/:id", h.getDocument)
 	reader.GET("/documents/:id/versions", h.listVersions)
@@ -355,7 +279,7 @@ func (s *Server) routes(deps dependencies) {
 	v1.GET("/documents/:id/live", refuseOverWebSocket, readerAuth, h.documentLive(presenceLimit, cursorLimit))
 
 	// Every route below requires authentication.
-	authed := v1.Group("", requireAuth(deps.authenticator, deps.appOrigin, deps.googleGroupResolver))
+	authed := v1.Group("", requireAuth(deps.authenticator, deps.appOrigin))
 	activityLimit := activityRateLimit(60)
 	// A decision can start the seal of the open version, which writes a
 	// blob. Decisions have their own budget, so that other activity and
@@ -377,7 +301,6 @@ func (s *Server) routes(deps dependencies) {
 	authed.GET("/me", h.me)
 	authed.GET("/me/inbox", inboxLimit, h.inbox)
 	authed.GET("/users", h.searchUsers)
-	authed.GET("/google-groups", h.searchGoogleGroups)
 	authed.GET("/auth/cli/credentials", h.listCLICredentials)
 	authed.DELETE("/auth/cli/credentials/:id", h.revokeCLICredential)
 	authed.POST("/service-accounts", h.createServiceAccount)
@@ -414,14 +337,9 @@ func (s *Server) routes(deps dependencies) {
 	authed.POST("/documents/:id/versions/:version_id/restore", h.restoreVersion)
 	authed.GET("/documents/:id/labels", h.listDocumentLabels)
 	authed.PUT("/documents/:id/labels", h.replaceDocumentLabels)
-	authed.POST("/documents/:id/github/raw", h.githubRawContent)
 	authed.POST("/documents/:id/comments", h.createComment)
-	authed.GET("/me/notifications", activityLimit, h.notificationPreferences)
-	authed.PUT("/me/notifications", activityLimit, h.setNotificationPreferences)
-	authed.GET("/documents/:id/notifications", activityLimit, h.documentNotificationPreferences)
 	authed.GET("/documents/:id/headings", activityLimit, h.documentHeadings)
 	authed.GET("/documents/:id/link", activityLimit, h.documentLink)
-	authed.PUT("/documents/:id/notifications", activityLimit, h.setDocumentNotificationPreferences)
 	authed.POST("/documents/:id/presence", presenceLimit.handle, h.postDocumentPresence)
 	authed.POST("/documents/:id/cursor", cursorLimit.handle, h.postDocumentCursor)
 	authed.PATCH("/documents/:id/kv", h.patchDocumentKV)
@@ -446,10 +364,6 @@ func (s *Server) routes(deps dependencies) {
 	authed.GET("/pins", h.listPins)
 	authed.PUT("/pins/:resource_type/:resource_id", h.putPin)
 	authed.DELETE("/pins/:resource_type/:resource_id", h.deletePin)
-	authed.GET("/integrations/github", h.githubStatus)
-	authed.GET("/integrations/github/start", h.githubOAuthStart)
-	authed.GET("/integrations/github/callback", h.githubOAuthCallback)
-	authed.DELETE("/integrations/github", h.githubDisconnect)
 }
 
 type handlers struct{ deps dependencies }
@@ -481,12 +395,7 @@ func (h handlers) needDocRole(c *gin.Context, docID string, need repo.Role) bool
 
 // denyDocRole answers a caller whose role on a document is less than need.
 func denyDocRole(c *gin.Context, need repo.Role) {
-	switch p := current(c); {
-	case groupMembershipUnavailable(p):
-		groupMembershipUnavailableResponse(c)
-	default:
-		forbidden(c, string(need)+" role required")
-	}
+	forbidden(c, string(need)+" role required")
 }
 
 // unauthorized asks the caller to sign in. A browser that opens the URL goes
@@ -504,7 +413,7 @@ func unauthorized(c *gin.Context) {
 	c.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse("unauthorized", "authentication required", nil))
 }
 
-func requireAuth(a auth.Authenticator, appOrigin string, groups *googlegroups.Resolver) gin.HandlerFunc {
+func requireAuth(a auth.Authenticator, appOrigin string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		p, err := a.Authenticate(c.Request)
 		if err != nil {
@@ -525,34 +434,10 @@ func requireAuth(a auth.Authenticator, appOrigin string, groups *googlegroups.Re
 			forbidden(c, "csrf check failed")
 			return
 		}
-		if groups != nil {
-			p = groups.Resolve(c.Request.Context(), p)
-		}
 		incAuth("request", "success")
 		c.Set(principalContextKey, p)
 		c.Next()
 	}
-}
-
-func groupMembershipUnavailable(p *auth.Principal) bool {
-	return p != nil && p.Type == auth.PrincipalUser && p.GoogleGroupMembershipState == auth.GoogleGroupMembershipUnavailable
-}
-
-func groupMembershipUnavailableResponse(c *gin.Context) {
-	incGoogleGroupAuthorizationFailure()
-	c.JSON(http.StatusServiceUnavailable, errorResponse(
-		"group_membership_unavailable",
-		"Google Group membership could not be refreshed; try again shortly",
-		nil,
-	))
-}
-
-func requireResolvedGroupsForAggregate(c *gin.Context) bool {
-	if groupMembershipUnavailable(current(c)) {
-		groupMembershipUnavailableResponse(c)
-		return false
-	}
-	return true
 }
 
 func allowCookieUnsafeRequest(c *gin.Context, appOrigin string) bool {

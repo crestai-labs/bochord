@@ -34,8 +34,7 @@ Instead of pasting giant reports into chat, give the work a shared home where yo
 - An inbox in the header for approval requests and threads that wait on you
 - `slashdocs docs wait`, which returns the review feedback to an agent when the reviewer stops writing
 - Search with `title:`, `from:`, `in:`, `label:` and date modifiers, folders with sharing, and labels
-- [Slack or Google Chat notifications, personal mute controls, and comment/heading links](docs/comment-notifications.md)
-- [Slack link previews](docs/comment-notifications.md#slack-link-previews) and a signed [webhook for approval events](docs/self-hosting.md#approval-events)
+- Comment and heading links, and a signed [webhook for approval events](docs/self-hosting.md#approval-events)
 - OpenID Connect for human users (Google, Okta, Entra ID, Keycloak, Dex, ...)
 - Native service accounts for headless/agent workflows
 - Go CLI with compact default output and JSON mode
@@ -238,7 +237,7 @@ Uploaded HTML should be treated as untrusted content. `slashdocs` renders docume
 
 ## Telemetry
 
-None. `slashdocs` collects no telemetry, analytics, or usage data, and phones home to no one. The only outbound calls the server makes are to your Postgres, your blob storage, your configured OpenID Connect provider during login, and the integrations that you turn on: Slack, Google Chat, GitHub, Google Groups, and the approval webhook.
+None. `slashdocs` collects no telemetry, analytics, or usage data, and phones home to no one. The only outbound calls the server makes are to your Postgres, your blob storage, your configured OpenID Connect provider during login, and the approval webhook, if you turn it on.
 
 ## License
 

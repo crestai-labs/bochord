@@ -1736,83 +1736,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/documents/{id}/notifications": {
-            "get": {
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "cookieAuth": []
-                    }
-                ],
-                "tags": [
-                    "notifications"
-                ],
-                "summary": "Read your notification preferences for a document",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Document ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/repo.NotificationPreferences"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "cookieAuth": []
-                    }
-                ],
-                "description": "Personal preference only. Global disable overrides this preference.",
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "notifications"
-                ],
-                "summary": "Enable or mute your document notifications",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Document ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Notification preference",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/server.notificationPreferencesRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/repo.NotificationPreferences"
-                        }
-                    }
-                }
-            }
-        },
         "/v1/documents/{id}/ops": {
             "post": {
                 "security": [
@@ -2448,7 +2371,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Grant target and role; google_group principals are resolved from principal.email",
+                        "description": "Grant target and role",
                         "name": "grant",
                         "in": "body",
                         "required": true,
@@ -2468,56 +2391,6 @@ const docTemplate = `{
                         "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/server.errorEnvelope"
-                        }
-                    }
-                }
-            }
-        },
-        "/v1/google-groups": {
-            "get": {
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "cookieAuth": []
-                    }
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "google-groups"
-                ],
-                "summary": "Search verified organization Google Groups",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Email or display-name query (minimum 2 characters)",
-                        "name": "q",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/server.googleGroupSearchResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "503": {
-                        "description": "Service Unavailable",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
                         }
                     }
                 }
@@ -2582,67 +2455,6 @@ const docTemplate = `{
                         "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/server.errorEnvelope"
-                        }
-                    }
-                }
-            }
-        },
-        "/v1/me/notifications": {
-            "get": {
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "cookieAuth": []
-                    }
-                ],
-                "tags": [
-                    "notifications"
-                ],
-                "summary": "Read your notification preferences",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/repo.NotificationPreferences"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "cookieAuth": []
-                    }
-                ],
-                "description": "Applies only to the authenticated principal. Document preferences never change access or other users' notifications. Global disable overrides document preferences.",
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "notifications"
-                ],
-                "summary": "Set your notification preferences",
-                "parameters": [
-                    {
-                        "description": "Notification preference",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/server.notificationPreferencesRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/repo.NotificationPreferences"
                         }
                     }
                 }
@@ -3303,17 +3115,6 @@ const docTemplate = `{
                 }
             }
         },
-        "repo.NotificationPreferences": {
-            "type": "object",
-            "properties": {
-                "effective_enabled": {
-                    "type": "boolean"
-                },
-                "enabled": {
-                    "type": "boolean"
-                }
-            }
-        },
         "repo.OperationResult": {
             "type": "object",
             "properties": {
@@ -3795,9 +3596,6 @@ const docTemplate = `{
                 "everyone_label": {
                     "type": "string"
                 },
-                "google_groups_enabled": {
-                    "type": "boolean"
-                },
                 "labels_enabled": {
                     "type": "boolean"
                 },
@@ -4107,31 +3905,6 @@ const docTemplate = `{
                 }
             }
         },
-        "server.googleGroupSearchItem": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
-        "server.googleGroupSearchResponse": {
-            "type": "object",
-            "properties": {
-                "items": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/server.googleGroupSearchItem"
-                    }
-                }
-            }
-        },
         "server.grantGrantedBy": {
             "type": "object",
             "properties": {
@@ -4199,7 +3972,6 @@ const docTemplate = `{
                     "enum": [
                         "user",
                         "service_account",
-                        "google_group",
                         "anyone"
                     ],
                     "allOf": [
@@ -4418,14 +4190,6 @@ const docTemplate = `{
                 },
                 "permission_warning": {
                     "$ref": "#/definitions/server.permissionWarning"
-                }
-            }
-        },
-        "server.notificationPreferencesRequest": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "type": "boolean"
                 }
             }
         },

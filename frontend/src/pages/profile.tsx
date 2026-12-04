@@ -1,11 +1,8 @@
-import { NotificationToggle } from "@/components/notification-toggle";
 import { Page, PageHeader, SettingsNav } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { useTitle } from "@/lib/use-title";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { GitBranch, LogOut, Monitor, Moon, Sun } from "lucide-react";
-import { Avatar, Center, RetryButton, Skeleton } from "@/components/ui/misc";
+import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Avatar, Center, Skeleton } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,8 +15,6 @@ import { useMe } from "@/lib/hooks";
 import { principalColor } from "@/lib/principals";
 import { useTheme } from "@/lib/theme";
 import { useSignOut } from "@/lib/auth-state";
-import { api, type GitHubStatus } from "@/api";
-import { errorMessage } from "@/lib/errors";
 
 export function ProfilePage() {
   useTitle("Profile");
@@ -27,27 +22,6 @@ export function ProfilePage() {
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
   const user = me.data?.user || me.data?.principal;
-  const qc = useQueryClient();
-  const github = useQuery({
-    queryKey: ["github-connection"],
-    queryFn: api.githubStatus,
-    retry: false,
-    // The card shows the failure, with Retry.
-    meta: { suppressGlobalError: true },
-  });
-  const disconnectGitHub = useMutation({
-    mutationFn: api.githubDisconnect,
-    onSuccess: () => {
-      // The account that went, from the status before it loads again.
-      const login = qc.getQueryData<GitHubStatus>(["github-connection"])?.login;
-      qc.invalidateQueries({ queryKey: ["github-connection"] });
-      toast.success(
-        login ? `Disconnected GitHub account ${login}.` : "GitHub disconnected.",
-      );
-    },
-    onError: (e) => toast.error(errorMessage(e, "Could not disconnect GitHub")),
-  });
-
   if (me.isLoading) {
     return (
       <Page lane="focus">
@@ -117,54 +91,6 @@ export function ProfilePage() {
                 </button>
               ))}
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5">
-            <NotificationToggle />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4" /> GitHub
-            </CardTitle>
-            <CardDescription>
-              Let documents fetch repository files through your GitHub account. Your
-              OAuth token stays on the server and is never exposed to document code.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
-            <div className="min-w-0 text-sm">
-              {github.isLoading
-                ? "Checking connection…"
-                : github.error
-                  ? `Could not check the connection. ${errorMessage(github.error)}`
-                  : github.data?.connected
-                    ? `Connected as ${github.data.login}`
-                    : github.data?.configured === false
-                      ? "Not configured for this deployment"
-                      : "Not connected"}
-            </div>
-            {github.error ? (
-              <RetryButton query={github} variant="outline" />
-            ) : github.data?.connected ? (
-              <Button
-                variant="outline"
-                onClick={() => disconnectGitHub.mutate()}
-                busy={disconnectGitHub.isPending}
-              >
-                Disconnect
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => window.location.assign(api.githubConnectURL())}
-                disabled={github.isLoading || github.data?.configured === false}
-              >
-                Connect GitHub
-              </Button>
-            )}
           </CardContent>
         </Card>
       </div>

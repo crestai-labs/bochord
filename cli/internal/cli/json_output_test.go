@@ -231,7 +231,6 @@ func TestJSONOutputIsExactlyOneValue(t *testing.T) {
 		{"config"},
 		{"version"},
 		{"guidelines"},
-		{"notifications", "status"},
 		{"docs", "list"},
 		{"docs", "show", "doc_1"},
 		{"docs", "create", html, "--title", "T"},

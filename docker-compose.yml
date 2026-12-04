@@ -89,11 +89,7 @@ services:
       BLOB_REGION: us-east-1
 
       # Optional: supplied by the local process environment to test
-      # notifications, Slack link previews, approval events and labels.
-      SLASHDOCS_SLACK_BOT_TOKEN: ${SLASHDOCS_SLACK_BOT_TOKEN:-}
-      SLASHDOCS_SLACK_LINK_PREVIEWS: ${SLASHDOCS_SLACK_LINK_PREVIEWS:-}
-      SLASHDOCS_SLACK_SIGNING_SECRET: ${SLASHDOCS_SLACK_SIGNING_SECRET:-}
-      SLASHDOCS_GOOGLE_CHAT_WEBHOOK_URL: ${SLASHDOCS_GOOGLE_CHAT_WEBHOOK_URL:-}
+      # approval events and labels.
       SLASHDOCS_APPROVAL_WEBHOOK_URL: ${SLASHDOCS_APPROVAL_WEBHOOK_URL:-}
       SLASHDOCS_APPROVAL_WEBHOOK_SECRET: ${SLASHDOCS_APPROVAL_WEBHOOK_SECRET:-}
       SLASHDOCS_LABELS_ENABLED: ${SLASHDOCS_LABELS_ENABLED:-}
@@ -112,11 +108,6 @@ services:
       SLASHDOCS_OIDC_PROVIDER_NAME: Dex
       # The login gate: the domain of the Dex dev users.
       SLASHDOCS_ORG_DOMAINS: example.com
-
-      # Optional per-user GitHub OAuth App credentials. Export these before
-      # running Compose to exercise GitHub-backed documents locally.
-      SLASHDOCS_GITHUB_CLIENT_ID: ${SLASHDOCS_GITHUB_CLIENT_ID:-}
-      SLASHDOCS_GITHUB_CLIENT_SECRET: ${SLASHDOCS_GITHUB_CLIENT_SECRET:-}
 
       # Dev-only value; generate your own for anything beyond localhost.
       SESSION_SECRET: dev-only-session-secret-0123456789abcdef
