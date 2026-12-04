@@ -7,14 +7,12 @@ import {
   LogOut,
   Monitor,
   Moon,
-  Rocket,
   RotateCw,
   Sun,
   Terminal,
   User as UserIcon,
 } from "lucide-react";
 import { Logo } from "./logo";
-import { onboardingActive, onboardingProgress, useOnboarding } from "@/lib/onboarding";
 import {
   Dropdown,
   DropdownContent,
@@ -49,27 +47,6 @@ export function TopBar({
       </Link>
       <div className="flex items-center gap-2">{children}</div>
     </header>
-  );
-}
-
-// Setup progress, while setup is open. It takes the RazorSense ring, as the
-// one thing on the bar that asks for attention.
-export function GetStarted() {
-  const { state } = useOnboarding();
-  if (!onboardingActive(state)) return null;
-  const { done, total } = onboardingProgress(state);
-  return (
-    <Link
-      to="/app/start"
-      aria-label={`Get started: ${done} of ${total} complete`}
-      className="razorsense-ring inline-flex h-8 items-center gap-2 rounded-full bg-[var(--color-surface)] px-3 text-sm font-medium"
-    >
-      <Rocket className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-      <span className="max-sm:hidden">Get started</span>
-      <span className="font-mono text-xs text-[var(--color-fg-muted)]">
-        {done}/{total}
-      </span>
-    </Link>
   );
 }
 
@@ -254,9 +231,6 @@ export function AccountItems({ user }: { user: Principal }) {
         </div>
       </div>
       <DropdownSeparator />
-      <DropdownItem onSelect={() => nav("/app/start")}>
-        <Rocket className="h-4 w-4" /> Setup guide
-      </DropdownItem>
       <DropdownItem onSelect={() => nav("/app/settings/profile")}>
         <UserIcon className="h-4 w-4" /> Profile
       </DropdownItem>

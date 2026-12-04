@@ -16,7 +16,6 @@ import { FolderPage } from "@/pages/folder";
 import { ServiceAccountsPage } from "@/pages/service-accounts";
 import { DevelopersPage } from "@/pages/developers";
 import { ProfilePage } from "@/pages/profile";
-import { StartPage } from "@/pages/start";
 import { NotFoundPage } from "@/pages/not-found";
 import { retryQuery, toastQueryError } from "@/lib/query-retry";
 import { finishLegacySignOut } from "@/lib/auth-state";
@@ -44,7 +43,6 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/app" element={<AppShell />}>
                 <Route index element={<Navigate to="documents" replace />} />
-                <Route path="start" element={<StartPage />} />
                 <Route path="documents" element={<DocumentsPage />} />
                 <Route path="d/:id" element={<DocumentPage />} />
                 <Route path="folders/:id" element={<FolderPage />} />
