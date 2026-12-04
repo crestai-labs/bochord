@@ -25,6 +25,7 @@ import (
 	"github.com/razorpay/slashdocs/api/internal/repo"
 	pgrepo "github.com/razorpay/slashdocs/api/internal/repo/postgres"
 	"github.com/razorpay/slashdocs/api/internal/server"
+	"github.com/razorpay/slashdocs/internal/render"
 )
 
 // HTTP server timeouts. WriteTimeout is deliberately absent (zero): the KV
@@ -49,6 +50,9 @@ const (
 // @name Authorization
 func main() {
 	slog.SetDefault(slog.New(newLogHandler(os.Stderr)))
+	if len(os.Args) > 1 {
+		os.Exit(runCommand(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	}
 	if err := run(); err != nil {
 		slog.Error("server exiting", slog.Any("error", err))
 		os.Exit(1)
@@ -190,9 +194,10 @@ func newKVEventListenerFactory(mode kvevents.Mode, databaseURL, configuredListen
 }
 
 type originSettings struct {
-	appOrigin     string
-	renderOrigin  string
-	sessionSecret string
+	appOrigin          string
+	renderOrigin       string
+	renderAllowedHosts []string
+	sessionSecret      string
 }
 
 func loadOriginSettings() (originSettings, error) {
@@ -207,7 +212,8 @@ func loadOriginSettings() (originSettings, error) {
 	if err != nil {
 		return originSettings{}, err
 	}
-	if err := validateOrigin("SLASHDOCS_RENDER_ORIGIN", renderOrigin); err != nil {
+	// A "*" label gives each document a hostname of its own; check one of them.
+	if err := validateOrigin("SLASHDOCS_RENDER_ORIGIN", server.ExpandRenderOrigin(renderOrigin, "d-example")); err != nil {
 		return originSettings{}, err
 	}
 	if err := server.ValidateRenderOrigin(appOrigin, renderOrigin); err != nil {
@@ -218,11 +224,19 @@ func loadOriginSettings() (originSettings, error) {
 			slog.String("app_origin", appOrigin),
 			slog.String("render_origin", renderOrigin))
 	}
+	if errors.Is(server.CheckRenderOriginIsolation(renderOrigin), server.ErrSharedRenderOrigin) {
+		slog.Warn("SLASHDOCS_RENDER_ORIGIN is one origin for all documents, so a document can read any other document that its reader can open. Set it to a wildcard such as https://*.render.example.com to give each document a hostname of its own.",
+			slog.String("render_origin", renderOrigin))
+	}
 	sessionSecret := os.Getenv("SESSION_SECRET")
 	if len(sessionSecret) < 32 {
 		return originSettings{}, errors.New("SESSION_SECRET must be at least 32 bytes")
 	}
-	return originSettings{appOrigin: appOrigin, renderOrigin: renderOrigin, sessionSecret: sessionSecret}, nil
+	renderAllowedHosts, err := render.ParseAllowedHosts(splitCSV(os.Getenv("SLASHDOCS_RENDER_ALLOWED_HOSTS")))
+	if err != nil {
+		return originSettings{}, fmt.Errorf("SLASHDOCS_RENDER_ALLOWED_HOSTS: %w", err)
+	}
+	return originSettings{appOrigin: appOrigin, renderOrigin: renderOrigin, renderAllowedHosts: renderAllowedHosts, sessionSecret: sessionSecret}, nil
 }
 
 type deploymentSettings struct {
@@ -336,7 +350,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		server.WithNotificationSenders(senders),
 		server.WithRepository(store),
 		server.WithDocumentKVEvents(kvEvents),
-		server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: origins.sessionSecret}),
+		server.WithAuthenticator(auth.DBAuthenticator{Resolver: store, SessionSecret: origins.sessionSecret, SessionCookieName: server.SessionCookieName(origins.appOrigin)}),
 		server.WithStateStore(auth.NewPostgresStateStore(store.Pool())),
 		server.WithReadinessCheck("postgres", store.Ping),
 	}
@@ -362,6 +376,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		AppOrigin:                 origins.appOrigin,
 		RenderOrigin:              origins.renderOrigin,
 		PreviousOrigins:           splitCSV(os.Getenv("SLASHDOCS_PREVIOUS_ORIGINS")),
+		RenderAllowedHosts:        origins.renderAllowedHosts,
 		OIDC:                      oidcProvider,
 		PreviousOIDCIssuers:       splitCSV(os.Getenv("SLASHDOCS_OIDC_PREVIOUS_ISSUER_URLS")),
 		OIDCProviderName:          providerName,

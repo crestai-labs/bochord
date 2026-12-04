@@ -473,7 +473,8 @@ func (h handlers) createRenderToken(c *gin.Context) {
 	renderPath := "/v/" + v.DocumentID + "/" + v.ID
 	// The content of an open version moves, so the URL names the seq.
 	path := renderPath + "?seq=" + strconv.FormatInt(v.Seq, 10)
-	if h.deps.renderOrigin == "" || sameHTTPOrigin(h.deps.appOrigin, h.deps.renderOrigin) {
+	renderOrigin := h.deps.renderOriginFor(v.DocumentID)
+	if renderOrigin == "" || sameHTTPOrigin(h.deps.appOrigin, renderOrigin) {
 		//nolint:gosec // G124: Secure is conditional so explicit local HTTP development remains usable.
 		http.SetCookie(c.Writer, &http.Cookie{
 			Name:     "slashdocs_render_token",
@@ -487,9 +488,7 @@ func (h handlers) createRenderToken(c *gin.Context) {
 	} else {
 		path += "&token=" + url.QueryEscape(token)
 	}
-	if h.deps.renderOrigin != "" {
-		path = strings.TrimRight(h.deps.renderOrigin, "/") + path
-	}
+	path = renderOrigin + path
 	incRender("token_created", "success")
 	c.JSON(http.StatusOK, renderTokenResponse{Token: token, URL: path, Seq: v.Seq})
 }
@@ -502,18 +501,17 @@ func (h handlers) createPrintToken(c *gin.Context) {
 	subject := renderAudiencePrefix + v.DocumentID + "/" + v.ID
 	token := (auth.SessionCodec{Secret: []byte(h.deps.sessionSecret)}).SignForAudience(subject, "print", 2*time.Minute)
 	path := "/print/" + v.DocumentID + "/" + v.ID + "?token=" + url.QueryEscape(token)
-	if h.deps.renderOrigin != "" {
-		path = strings.TrimRight(h.deps.renderOrigin, "/") + path
-	}
+	path = h.deps.renderOriginFor(v.DocumentID) + path
 	c.JSON(http.StatusOK, renderTokenResponse{Token: token, URL: path, Seq: v.Seq})
 }
 
 func (h handlers) renderPrintVersion(c *gin.Context) {
-	if h.deps.renderOrigin != "" && !hostMatchesOrigin(c.Request.Host, h.deps.renderOrigin) {
+	docID, vid := c.Param("id"), c.Param("version_id")
+	// Each document renders only on its own hostname.
+	if !h.deps.servesRender(c.Request.Host, docID) {
 		notFound(c)
 		return
 	}
-	docID, vid := c.Param("id"), c.Param("version_id")
 	uid, ok := (auth.SessionCodec{Secret: []byte(h.deps.sessionSecret)}).VerifyAudience(c.Query("token"), "print")
 	if !ok || uid != renderAudiencePrefix+docID+"/"+vid {
 		c.JSON(http.StatusUnauthorized, errorResponse("unauthorized", "invalid print token", nil))
@@ -528,7 +526,7 @@ func (h handlers) renderPrintVersion(c *gin.Context) {
 		internalErr(c, err)
 		return
 	}
-	c.Header("Content-Security-Policy", "default-src 'none'; img-src * data: blob:; media-src * data: blob:; font-src * data: blob:; style-src * 'unsafe-inline'; script-src 'unsafe-inline'; connect-src *; frame-ancestors 'none'; object-src 'none'")
+	c.Header("Content-Security-Policy", render.PrintCSP(h.deps.renderAllowedHosts))
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Data(http.StatusOK, "text/html; charset=utf-8", printableHTML(b))
@@ -545,11 +543,12 @@ func (h handlers) renderPrintVersion(c *gin.Context) {
 // @Success 200 {string} string
 // @Router /v/{id}/{version_id} [get]
 func (h handlers) renderVersion(c *gin.Context) {
-	if h.deps.renderOrigin != "" && !hostMatchesOrigin(c.Request.Host, h.deps.renderOrigin) {
+	docID, vid := c.Param("id"), c.Param("version_id")
+	// Each document renders only on its own hostname.
+	if !h.deps.servesRender(c.Request.Host, docID) {
 		notFound(c)
 		return
 	}
-	docID, vid := c.Param("id"), c.Param("version_id")
 	token := c.Query("token")
 	if token == "" {
 		if cookie, err := c.Request.Cookie("slashdocs_render_token"); err == nil {
@@ -581,7 +580,7 @@ func (h handlers) renderVersion(c *gin.Context) {
 	if appOrigin == "" {
 		appOrigin = "'self'"
 	}
-	c.Header("Content-Security-Policy", render.CSP(appOrigin))
+	c.Header("Content-Security-Policy", render.AllowedHostsCSP(appOrigin, h.deps.renderAllowedHosts))
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Content-Type-Options", "nosniff")
 	observeHTML("render", len(b))

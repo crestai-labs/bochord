@@ -40,6 +40,9 @@ var ErrForbidden = errors.New("forbidden")
 var ErrInvalidCommentBody = errors.New("invalid comment body")
 var ErrInvalidCommentMention = errors.New("invalid comment mention")
 
+// ErrUserDisabled reports a sign-in by a user whom an operator disabled.
+var ErrUserDisabled = errors.New("user disabled")
+
 // Ownership-transfer state errors, shared by all repository implementations so
 // handlers can map them to responses without matching on message text.
 var (
@@ -704,9 +707,14 @@ type Repository interface {
 	// message. It does not check access to the documents.
 	Inbox(ctx context.Context, principal auth.Principal, offset int) ([]InboxItem, error)
 	ResolveBearerToken(ctx context.Context, tokenHash string) (auth.Principal, error)
+	// ResolveUser resolves any user, disabled or not, for display and
+	// delivery. Authentication uses ResolveSessionUser.
 	ResolveUser(ctx context.Context, id string) (auth.Principal, error)
+	// ResolveSessionUser implements auth.SessionUserResolver.
+	ResolveSessionUser(ctx context.Context, id string, issuedAt time.Time) (auth.Principal, error)
 	// UpsertGoogleUser returns *EmailIdentityConflictError when the email
-	// belongs to a user with another identity key.
+	// belongs to a user with another identity key, and ErrUserDisabled when
+	// the user is disabled.
 	UpsertGoogleUser(ctx context.Context, id, email, name, googleSub, pictureURL string) (auth.Principal, error)
 	// RelinkUserIdentity moves the user with identity key from to key to. It
 	// returns ErrNotFound when no user has key from, or a user already has key to.

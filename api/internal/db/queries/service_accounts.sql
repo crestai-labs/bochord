@@ -31,6 +31,10 @@ SELECT id,name FROM service_account_keys WHERE service_account_id=$1 AND revoked
 -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 UPDATE service_account_keys SET revoked_at=now() WHERE service_account_id=$1 AND id=$2; -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 
+-- name: RevokeAllServiceAccountKeys :execrows
+-- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+UPDATE service_account_keys SET revoked_at=now() WHERE service_account_id=$1 AND revoked_at IS NULL; -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
+
 -- name: ServiceAccountExists :one
 -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 SELECT EXISTS(SELECT 1 FROM service_accounts WHERE id = $1)::bool; -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.

@@ -26,7 +26,7 @@ const (
 // OAuth flow. Existing service-account keys remain available for unattended
 // agents and are resolved through the normal API authenticator.
 type MCPAuthenticator struct {
-	Users         UserResolver
+	Users         SessionUserResolver
 	ServiceTokens Authenticator
 	SessionSecret string
 	Resource      string
@@ -43,14 +43,14 @@ func (a MCPAuthenticator) Authenticate(r *http.Request) (*Principal, error) {
 		if a.Users == nil || a.SessionSecret == "" || a.Resource == "" {
 			return nil, ErrUnauthorized
 		}
-		userID, ok := (SessionCodec{Secret: []byte(a.SessionSecret)}).VerifyAudience(
+		claims, ok := (SessionCodec{Secret: []byte(a.SessionSecret)}).Verify(
 			strings.TrimPrefix(token, MCPAccessTokenPrefix),
 			mcpAccessTokenAudience+a.Resource,
 		)
 		if !ok {
 			return nil, ErrUnauthorized
 		}
-		p, err := a.Users.ResolveUser(r.Context(), userID)
+		p, err := a.Users.ResolveSessionUser(r.Context(), claims.Subject, claims.IssuedAt)
 		if err != nil {
 			if errors.Is(err, ErrNotFound) {
 				return nil, ErrUnauthorized
@@ -74,6 +74,6 @@ func (a MCPAuthenticator) Authenticate(r *http.Request) (*Principal, error) {
 }
 
 func NewMCPAccessToken(userID, resource, secret string, ttl time.Duration) string {
-	signed := (SessionCodec{Secret: []byte(secret)}).SignForAudience(userID, mcpAccessTokenAudience+resource, ttl)
+	signed := (SessionCodec{Secret: []byte(secret)}).sign(userID, mcpAccessTokenAudience+resource, ttl, true)
 	return MCPAccessTokenPrefix + signed
 }

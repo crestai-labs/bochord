@@ -107,7 +107,7 @@ func registerMCPServiceAccountTransferTools(server *mcpserver.MCPServer, api mcp
 		handler                   func(*gin.Context)
 		destructive               bool
 	}{
-		{"accept_service_account_transfer", "accept", "Accept an incoming service-account ownership transfer.", api.handlers.acceptOwnershipTransfer, true},
+		{"accept_service_account_transfer", "accept", "Accept an incoming service-account ownership transfer. It revokes the service account's existing keys; create a new key afterwards.", api.handlers.acceptOwnershipTransfer, true},
 		{"decline_service_account_transfer", "decline", "Decline an incoming service-account ownership transfer.", api.handlers.declineOwnershipTransfer, true},
 	} {
 		server.AddTool(mcp.NewTool(definition.name, mutationOptions(definition.destructive, true,

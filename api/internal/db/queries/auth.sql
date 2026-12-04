@@ -1,7 +1,7 @@
 -- name: ResolveCLIToken :one
 SELECT 'user'::text AS principal_type, u.id, u.email, u.name, u.picture_url
 FROM cli_credentials c JOIN users u ON u.id=c.user_id
-WHERE c.token_hash=$1 AND c.revoked_at IS NULL;
+WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND u.disabled_at IS NULL;
 
 -- name: TouchCLIToken :exec
 UPDATE cli_credentials SET last_used_at=now() WHERE token_hash=$1;
@@ -11,7 +11,8 @@ UPDATE cli_credentials SET last_used_at=now() WHERE token_hash=$1;
 SELECT 'service_account'::text AS principal_type, sa.id, ''::text AS email, sa.name, ''::text AS picture_url -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
 FROM service_account_keys k JOIN service_accounts sa ON sa.id=k.service_account_id -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
-WHERE k.token_hash=$1 AND k.revoked_at IS NULL AND sa.disabled_at IS NULL;
+JOIN users owner ON owner.id=sa.owner_user_id
+WHERE k.token_hash=$1 AND k.revoked_at IS NULL AND sa.disabled_at IS NULL AND owner.disabled_at IS NULL;
 
 -- name: TouchServiceAccountToken :exec
 -- nosemgrep: detected-google-gcm-service-account - slashdocs-native principal type/table, not a Google credential.
@@ -96,7 +97,7 @@ ORDER BY
 LIMIT 8;
 
 -- name: GetUserByGoogleSub :one
-SELECT id,email,name,picture_url FROM users WHERE google_sub=$1;
+SELECT id,email,name,picture_url,(disabled_at IS NOT NULL)::bool AS disabled FROM users WHERE google_sub=$1;
 
 -- name: UpsertUser :exec
 INSERT INTO users(id,email,name) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET email=EXCLUDED.email, name=EXCLUDED.name;
@@ -109,6 +110,11 @@ INSERT INTO users(id,email,name) VALUES($1,$2,'');
 
 -- name: GetUserByID :one
 SELECT id, email, name, picture_url FROM users WHERE id = $1;
+
+-- name: GetSessionUser :one
+-- Authentication only. GetUserByID also resolves disabled users, whose names
+-- still show on their comments and documents.
+SELECT id, email, name, picture_url, disabled_at, sessions_valid_after FROM users WHERE id = $1;
 
 -- name: UserExists :one
 SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)::bool;
