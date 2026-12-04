@@ -8,6 +8,24 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="apple-mobile-web-app-title" content="SlashDocs" />
     <title>slashdocs</title>
+    <!-- The first paint has the colors of the theme: the styles and the app
+         load later, and a white page before them hurts in the dark. -->
+    <style>
+      html {
+        background: #ffffff;
+      }
+      html.dark {
+        background: #131415;
+        color-scheme: dark;
+      }
+    </style>
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem("slashdocs.theme") || '"system"');
+        if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
