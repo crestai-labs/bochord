@@ -35,6 +35,7 @@ async function installAppStorage(page: Page) {
       if (window.location.origin !== appOrigin) return;
       window.localStorage.setItem("bochord.onboarding", JSON.stringify(onboarding));
       window.localStorage.setItem("bochord:view-mode", JSON.stringify("list"));
+      window.localStorage.setItem("bochord:folder-view-mode", JSON.stringify("list"));
     },
     { appOrigin: APP_ORIGIN, onboarding: ONBOARDING_STATE },
   );
