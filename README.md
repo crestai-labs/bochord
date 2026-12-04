@@ -128,10 +128,10 @@ docker run --rm -p 8080:8080 --env-file .env razorpay/slashdocs:latest
 ```
 
 Each [GitHub Release](https://github.com/razorpay/slashdocs/releases) also carries
-standalone CLI archives and the packaged Helm chart. See
+standalone CLI archives. See
 [docs/releasing.md](docs/releasing.md) for how releases are cut.
 
-See [Self-hosting](docs/self-hosting.md) for production setup and all environment variables. A Kubernetes Helm chart is available in [`charts/slashdocs`](charts/slashdocs).
+See [Self-hosting](docs/self-hosting.md) for production setup and all environment variables.
 
 ## CLI quickstart
 

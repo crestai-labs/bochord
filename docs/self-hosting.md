@@ -7,7 +7,6 @@ provider (Google, Okta, Entra ID, Keycloak, Dex, ...).
 This guide covers three deployment paths:
 
 - [Docker](#docker)
-- [Kubernetes with Helm](#kubernetes-with-helm)
 - [Bare metal / systemd](#bare-metal--systemd)
 
 It also documents [every environment variable](#environment-variables)
@@ -126,7 +125,7 @@ federation), and configure it as a generic OIDC provider.
 
 5. **Copy the credentials.** After creating the client, copy the **Client ID**
    and **Client secret** into `GOOGLE_OAUTH_CLIENT_ID` and
-   `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store / Helm secret ref).
+   `GOOGLE_OAUTH_CLIENT_SECRET` (or your secret store).
 
 Optionally restrict logins to specific email domains with
 `ALLOWED_OAUTH_DOMAINS=example.com,company.com` (public deployments only).
@@ -325,11 +324,6 @@ the KV events stream. `scripts/e2e.sh down` removes the stack and its volumes.
 
 ### Use your own Postgres and object storage
 
-The Helm chart bundles no database or object storage: set `database.*` and
-`blob.*` in your values (see [Kubernetes with Helm](#kubernetes-with-helm)).
-For S3-compatible storage other than AWS, also set `blob.endpoint` and
-`blob.forcePathStyle: true`.
-
 To point the compose stack at external services, put a
 `docker-compose.external.yml` next to `docker-compose.yml`. Git ignores this
 file, so its credentials stay out of commits:
@@ -354,7 +348,7 @@ Then run
 `docker compose -f docker-compose.yml -f docker-compose.external.yml up slashdocs`.
 Compose starts only slashdocs and Dex, not the bundled Postgres and versitygw.
 Other `docker compose` commands, such as `make e2e`, do not read this file.
-For production, also replace Dex and the dev secrets, or use [Docker](#docker) or [Helm](#kubernetes-with-helm).
+For production, also replace Dex and the dev secrets, or use [Docker](#docker).
 
 ## Docker
 
@@ -388,158 +382,6 @@ reference tables below document them too.
 For production, sit slashdocs behind a TLS-terminating reverse proxy (nginx,
 Caddy, Cloudflare, ALB, etc.) and set `SLASHDOCS_APP_ORIGIN` / `SLASHDOCS_RENDER_ORIGIN` to
 the public HTTPS URLs.
-
-## Kubernetes with Helm
-
-A Helm chart lives at [`charts/slashdocs/`](../charts/slashdocs/). It deploys
-one Deployment, a Service, optional Ingress, and a PodDisruptionBudget.
-You bring your own Postgres and S3.
-
-### Quick start
-
-```bash
-helm upgrade --install slashdocs ./charts/slashdocs \
-  --namespace slashdocs \
-  --create-namespace \
-  -f my-values.yaml
-```
-
-Start by copying the bundled values file:
-
-```bash
-cp charts/slashdocs/values.yaml my-values.yaml
-```
-
-### Minimal `my-values.yaml`
-
-```yaml
-image:
-  repository: razorpay/slashdocs
-  tag: "0.1.0"
-
-# `public` (the chart default, stated here explicitly) accepts any account
-# your OIDC provider allows. To gate login to a company domain instead:
-#
-#   deployment:
-#     mode: org
-#     orgDomains: "acme.com"   # comma-separated; required when mode=org
-#     orgName: "Acme"          # share UI copy, e.g. "Anyone in Acme"
-#     defaultDocPermission: "commenter"  # optional org-wide sharing default
-deployment:
-  mode: public
-
-origins:
-  app: https://slashdocs.example.com
-  render: https://render.slashdocs.example.com
-
-googleOAuth:
-  clientID: "your-google-client-id"
-  clientSecret: "your-google-client-secret"
-
-# Or any other OIDC provider instead of googleOAuth (setting oidc.issuerURL
-# switches the chart over):
-# oidc:
-#   issuerURL: https://sso.example.com
-#   providerName: Okta
-#   clientID: slashdocs
-#   clientSecret: "..."
-
-session:
-  # At least 32 random bytes. Generate with: openssl rand -hex 32
-  secret: "replace-with-at-least-32-random-bytes"
-
-database:
-  host: postgres.slashdocs.svc
-  user: slashdocs
-  password: replace-me
-  name: slashdocs
-  sslMode: require
-
-blob:
-  bucket: "slashdocs-prod"
-  region: "us-east-1"
-  accessKeyID: "AKIA..."
-  secretAccessKey: "..."
-
-ingress:
-  enabled: true
-  className: "nginx"
-  hosts:
-    - host: slashdocs.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-    - host: render.slashdocs.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: slashdocs-tls
-      hosts:
-        - slashdocs.example.com
-        - render.slashdocs.example.com
-```
-
-### Using existing Secrets
-
-To avoid putting credentials in `values.yaml`, reference pre-created
-Kubernetes Secrets via the `existingSecret` fields:
-
-```yaml
-googleOAuth:
-  existingSecret: slashdocs-google-oauth
-  clientIDKey: client-id
-  clientSecretKey: client-secret
-
-session:
-  existingSecret: slashdocs-session
-  secretKey: secret
-
-database:
-  existingSecret: slashdocs-db
-  hostKey: DATABASE_HOST
-  userKey: DATABASE_USER
-  passwordKey: DATABASE_PASSWORD
-  nameKey: DATABASE_NAME
-
-blob:
-  bucket: slashdocs-prod
-  region: us-east-1
-  existingSecret: slashdocs-blob
-  accessKeyIDKey: access-key-id
-  secretAccessKeyKey: secret-access-key
-```
-
-Then create those Secrets in your cluster with `kubectl create secret`
-or your preferred secrets manager (External Secrets Operator, SOPS,
-Sealed Secrets, etc.).
-
-### Useful chart values
-
-| Path                                                                       | Purpose                                                                                                                         |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `replicaCount`                                                             | Number of pod replicas.                                                                                                         |
-| `image.{repository,tag,pullPolicy}`                                        | Container image.                                                                                                                |
-| `origins.{app,render}`                                                     | Public URLs. `app` is injected into the served frontend.                                                                        |
-| `database.{host,user,password,name,port,sslMode,migrate}`                  | Postgres connection pieces (composed into a DSN at runtime); `migrate: false` skips startup migrations.                         |
-| `blob.{bucket,region,endpoint,forcePathStyle,accessKeyID,secretAccessKey}` | S3 settings.                                                                                                                    |
-| `googleOAuth.{clientID,clientSecret}`                                      | Google OAuth credentials.                                                                                                       |
-| `oidc.{issuerURL,providerName,internalIssuerURL,clientID,clientSecret}`    | Generic OIDC provider; used instead of `googleOAuth` when `issuerURL` is set.                                                   |
-| `session.secret`                                                           | At least 32 random bytes.                                                                                                       |
-| `deployment.{mode,orgDomains,orgName,defaultDocPermission}`                | `public` (default) or `org`; org mode gates login to `orgDomains` and may set a sharing default for new documents.              |
-| `allowedOAuthDomains`                                                      | Comma-separated email domain allowlist (public mode); empty = no gate.                                                          |
-| `kvEvents.{mode,listenerDatabaseURL,existingSecret}`                       | Realtime KV events: `SLASHDOCS_KV_EVENTS_MODE` and the dedicated LISTEN connection URL (secret-backed). Rendered only when set. |
-| `approvalWebhook.{url,secret,existingSecret}`                              | Webhook for [approval events](#approval-events) (secret-backed). Rendered only when set.                                        |
-| `commitSha`                                                                | Optional revision surfaced at `/commit.txt`.                                                                                    |
-| `ingress`                                                                  | Standard ingress block; supports multiple hosts.                                                                                |
-| `googleChat.{webhookSecret,webhookKey}`                                    | Google Chat webhook notifications: Secret holding the webhook URL.                                                              |
-| `extraEnv` / `extraEnvFrom`                                                | Append arbitrary env vars / envFrom sources.                                                                                    |
-| `resources`                                                                | CPU/memory requests and limits.                                                                                                 |
-| `livenessProbe` / `readinessProbe`                                         | HTTP probes against `/livez` and `/readyz`.                                                                                     |
-| `podDisruptionBudget`                                                      | Optional PDB for safer upgrades.                                                                                                |
-
-See [`charts/slashdocs/values.yaml`](../charts/slashdocs/values.yaml) for the
-full schema with defaults.
 
 ## Bare metal / systemd
 
@@ -695,11 +537,6 @@ and otherwise uses `DATABASE_URL`, which is an explicit assertion by the
 operator that the connection preserves session state. `poll` never opens a
 listener. If PgBouncer transaction pooling is the only available database
 route, use `poll`.
-
-On Kubernetes, set these through the chart's `kvEvents` block
-(`kvEvents.mode` and `kvEvents.listenerDatabaseURL`, or
-`kvEvents.existingSecret` + `kvEvents.listenerDatabaseURLKey` to keep the
-URL in a pre-created Secret) instead of `extraEnv`.
 
 If `BLOB_ACCESS_KEY_ID` and `BLOB_SECRET_ACCESS_KEY` are omitted, the
 AWS SDK default credential chain is used (IRSA, instance profile,
@@ -896,7 +733,7 @@ so the previous owner cannot keep using them. The new owner creates new keys.
 ## Upgrading
 
 Postgres migrations are applied automatically at startup unless
-`SLASHDOCS_MIGRATE=false`. The chart and Docker image both honor this. To
+`SLASHDOCS_MIGRATE=false`. The Docker image honors this. To
 roll back, deploy the previous image tag and pre-apply any matching
 down-migration manually if needed; the binary does not auto-rollback.
 
@@ -947,8 +784,6 @@ after its last edit, so apply it when nobody edited for that time.
       reports the running build.
 - [ ] Monitoring scraping `/metrics` on the metrics port (`SLASHDOCS_METRICS_PORT`,
       default `9090`). Keep this port private — do not expose it publicly.
-- [ ] PodDisruptionBudget enabled (`podDisruptionBudget.enabled: true`)
-      for at least 1 minAvailable.
 
 ## CLI installation for users
 

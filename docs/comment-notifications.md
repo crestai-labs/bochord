@@ -168,20 +168,7 @@ Keep the token in your secret store and inject it as an environment variable;
 the application never reads secret-manager APIs itself. An unset or empty token
 disables delivery and enqueueing.
 
-On Kubernetes, put the token in a Secret and reference it through the chart's
-`extraEnv` setting:
-
-```yaml
-extraEnv:
-  - name: SLASHDOCS_SLACK_BOT_TOKEN
-    valueFrom:
-      secretKeyRef:
-        name: slashdocs-secrets
-        key: SLASHDOCS_SLACK_BOT_TOKEN
-```
-
-With a required `secretKeyRef`, Kubernetes prevents a pod from starting if the
-Secret or key is missing. Keep `SLASHDOCS_APP_ORIGIN` set to the public
+Keep `SLASHDOCS_APP_ORIGIN` set to the public
 application origin so notification buttons point to the right deployment.
 Rotate by updating the Secret and restarting the workload, then revoke the old
 token after rollout. To offboard, remove the environment injection, revoke the

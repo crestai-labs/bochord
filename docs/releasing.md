@@ -8,11 +8,9 @@ A release is a git tag. Pushing a tag that matches `v<major>.<minor>.<patch>`
    Docker Hub as `razorpay/slashdocs:<version>` and `razorpay/slashdocs:<major>.<minor>`.
    Stable releases also move `razorpay/slashdocs:latest`; pre-releases do not.
    The image contains the CLI binaries that the server serves.
-2. Packages the Helm chart with `version` and `appVersion` set to the tag, so the
-   chart defaults to the image that was just pushed.
-3. Builds standalone CLI archives for Linux and macOS (amd64 and arm64) with
+2. Builds standalone CLI archives for Linux and macOS (amd64 and arm64) with
    GoReleaser, and publishes a GitHub Release containing the archives, a
-   `checksums.txt`, the chart `.tgz`, and a changelog grouped from the commit
+   `checksums.txt`, and a changelog grouped from the commit
    messages since the previous tag.
 
 The GitHub Release is created only after the image push succeeds, so release
@@ -37,7 +35,7 @@ git push origin v0.1.0
 Then watch the **Release** workflow under Actions. When it finishes:
 
 - `docker pull razorpay/slashdocs:0.1.0` works on both architectures.
-- The GitHub Release lists the CLI archives, `checksums.txt`, and `slashdocs-0.1.0.tgz`.
+- The GitHub Release lists the CLI archives and `checksums.txt`.
 
 Edit the generated release notes afterwards if a highlight deserves a sentence
 the commit messages do not give it.
@@ -47,12 +45,9 @@ the commit messages do not give it.
 - Tags are [semver](https://semver.org) with a `v` prefix. The version string
   baked into the server (`/commit.txt`, `slashdocs-server --version`) and the
   CLI (`slashdocs --version`) is the tag itself, for example `v0.1.0`.
-- The image tag and chart version drop the `v`: `razorpay/slashdocs:0.1.0`,
-  `slashdocs-0.1.0.tgz`.
-- `charts/slashdocs/Chart.yaml` keeps a placeholder `version`/`appVersion` in
-  git; the release workflow overrides both from the tag at package time.
-- Breaking changes to the API, CLI flags, environment variables, or chart
-  values bump the minor version while we are pre-1.0, and the major version
+- The image tag drops the `v`: `razorpay/slashdocs:0.1.0`.
+- Breaking changes to the API, CLI flags, or environment variables
+  bump the minor version while we are pre-1.0, and the major version
   after that. Call them out under **Breaking changes** in the release notes.
 
 ## The CLI ships with the server

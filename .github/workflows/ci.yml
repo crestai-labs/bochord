@@ -51,9 +51,6 @@ jobs:
       - name: Lint Go and frontend
         run: make lint
 
-      - name: Lint Helm chart
-        run: helm lint charts/slashdocs
-
   test:
     name: Test
     runs-on: ubuntu-latest

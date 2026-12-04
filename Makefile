@@ -2,15 +2,13 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT_VERSION := v2.14.0
 GOLANGCI_LINT_CACHE := $(CURDIR)/bin/.cache/golangci-lint
 GOLANGCI_LINT_GOCACHE := $(CURDIR)/bin/.cache/go-build
-JSONNET ?= jsonnet
-JB ?= jb
 SLASHDOCS_VERSION ?= dev-local-$(shell date +%Y%m%d%H%M%S)
 SLASHDOCS_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || true)
 E2E_COMPOSE_PROJECT ?= slashdocs-e2e
 CLI_LDFLAGS := -X github.com/razorpay/slashdocs/cli/internal/cli.Version=$(SLASHDOCS_VERSION) -X github.com/razorpay/slashdocs/cli/internal/cli.Commit=$(SLASHDOCS_COMMIT)
 SERVER_LDFLAGS := -X github.com/razorpay/slashdocs/api/internal/server.BuildCommit=$(SLASHDOCS_COMMIT)
 
-.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli dashboards check-dashboards format lint bin/golangci-lint test ci e2e e2e-browser clean
+.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli format lint bin/golangci-lint test ci e2e e2e-browser clean
 
 swagger:
 	$(SWAG) init \
@@ -46,17 +44,10 @@ build-backend: backend
 
 build-cli: cli
 
-dashboards:
-	cd monitoring/grafana && $(JB) install && $(JSONNET) -J vendor slashdocs-dashboard.libsonnet | python3 -m json.tool > slashdocs-dashboard.json
-
-check-dashboards: dashboards
-	git diff --exit-code -- monitoring/grafana/slashdocs-dashboard.json
-
 format:
 	gofmt -w $$(find api cli -name '*.go' -not -path 'api/internal/server/docs/*')
 	cd frontend && npm exec prettier -- --write --ignore-unknown --no-error-on-unmatched-pattern \
 		../.github/**/*.{yml,yaml} \
-		../charts/**/*.{yaml,yml} \
 		../docs/**/*.md \
 		../frontend/bridge/**/*.ts \
 		../frontend/public/**/*.{html,css,js,json,svg} \

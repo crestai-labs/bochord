@@ -10,8 +10,7 @@ Configure the OAuth App with this callback URL:
 https://<slashdocs-app-origin>/v1/integrations/github/callback
 ```
 
-Then set `SLASHDOCS_GITHUB_CLIENT_ID` and `SLASHDOCS_GITHUB_CLIENT_SECRET` (or use
-the `githubOAuth` Helm values).
+Then set `SLASHDOCS_GITHUB_CLIENT_ID` and `SLASHDOCS_GITHUB_CLIENT_SECRET`.
 
 ## Document API
 

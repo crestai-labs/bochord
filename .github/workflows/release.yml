@@ -7,7 +7,7 @@ name: Release
 # Produces:
 #   - Docker Hub image razorpay/slashdocs:<version>, :<major>.<minor>, and
 #     :latest (latest is skipped for pre-releases), for linux/amd64 and arm64.
-#   - A GitHub Release with CLI archives, checksums, the packaged Helm chart,
+#   - A GitHub Release with CLI archives, checksums,
 #     and a changelog generated from the commits since the previous tag.
 
 on:
@@ -91,23 +91,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-
-      - name: Set up Helm
-        uses: azure/setup-helm@v5
-
-      # The chart's version and appVersion follow the git tag, so the packaged
-      # chart always points at the image this run just pushed.
-      - name: Package Helm chart
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          mkdir -p dist-chart
-          helm lint charts/slashdocs
-          helm package charts/slashdocs \
-            --version "$version" \
-            --app-version "$version" \
-            --destination dist-chart
-          ls -l dist-chart
 
       - name: Build CLI archives and publish the release
         uses: goreleaser/goreleaser-action@v7

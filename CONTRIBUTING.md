@@ -158,7 +158,7 @@ for the normal quickstart project. Browser E2E is advisory and is not part of
 make format
 ```
 
-Runs `gofmt` over the Go packages and Prettier over the frontend, charts, and docs.
+Runs `gofmt` over the Go packages and Prettier over the frontend and docs.
 
 ## Documentation
 
@@ -173,7 +173,7 @@ When adding new features or modifying existing ones, please update the documenta
 ## Releases
 
 Maintainers cut releases by pushing a `v*` tag; CI builds and publishes the
-Docker image, CLI archives, and Helm chart from that tag. Contributors do not
+Docker image and CLI archives from that tag. Contributors do not
 need to touch versions or tags; see [docs/releasing.md](docs/releasing.md).
 
 If you have questions or need help with the contribution process, please open a [GitHub issue](https://github.com/razorpay/slashdocs/issues).

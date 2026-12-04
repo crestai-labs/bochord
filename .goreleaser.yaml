@@ -70,8 +70,6 @@ release:
   draft: false
   prerelease: auto
   mode: replace
-  extra_files:
-    - glob: dist-chart/slashdocs-*.tgz
   header: |
     ## slashdocs {{ .Tag }}
 
@@ -79,12 +77,6 @@ release:
 
     ```bash
     docker pull razorpay/slashdocs:{{ .Version }}
-    ```
-
-    **Helm chart**: `slashdocs-{{ .Version }}.tgz` is attached below.
-
-    ```bash
-    helm upgrade --install slashdocs ./slashdocs-{{ .Version }}.tgz -n slashdocs --create-namespace -f my-values.yaml
     ```
 
     **CLI**: install from a running server with
