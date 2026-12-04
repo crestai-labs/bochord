@@ -21,8 +21,8 @@ import (
 )
 
 type globals struct {
-	server, token               string
-	json, quiet, verbose, local bool
+	server, token        string
+	json, quiet, verbose bool
 }
 
 // usageError marks an error as a CLI usage problem (bad flags/args) so ExitCode
@@ -55,9 +55,8 @@ func Run(out io.Writer, args []string) error {
 }
 
 func newRoot(g *globals, out io.Writer) *cobra.Command {
-	root := &cobra.Command{Use: "slashdocs", Short: "CLI for slashdocs HTML document review", Long: "CLI for slashdocs HTML document review.\n\nAgents: before authoring or publishing a slashdocs document, run `slashdocs guidelines` and follow that output.\n\nDefault output is compact, agent-friendly key=value text. Use --json for machine-readable JSON: stdout then holds exactly one JSON value, which is {\"ok\": true} when the server returns no body, and {\"error\": {\"code\", \"message\", \"details\"}} when the command fails.\n\nTo try slashdocs without a server or login, add --local to a command: `slashdocs --local docs create report.html`. It uses slashdocs local on this computer, and starts it the first time. slashdocs local keeps documents and comments in a folder on this computer. Sharing, version history, full-text search, labels, and notifications need a slashdocs server.", SilenceUsage: true, SilenceErrors: true}
-	// Each command runs the hooks of all its parents, so --local applies to
-	// commands that have their own hooks, such as `sa`.
+	root := &cobra.Command{Use: "slashdocs", Short: "CLI for slashdocs HTML document review", Long: "CLI for slashdocs HTML document review.\n\nAgents: before authoring or publishing a slashdocs document, run `slashdocs guidelines` and follow that output.\n\nDefault output is compact, agent-friendly key=value text. Use --json for machine-readable JSON: stdout then holds exactly one JSON value, which is {\"ok\": true} when the server returns no body, and {\"error\": {\"code\", \"message\", \"details\"}} when the command fails.", SilenceUsage: true, SilenceErrors: true}
+	// Each command runs the hooks of all its parents.
 	cobra.EnableTraverseRunHooks = true
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
 		// cobra checks required flags and flag groups after this hook, and
@@ -65,13 +64,10 @@ func newRoot(g *globals, out io.Writer) *cobra.Command {
 		if err := errors.Join(cmd.ValidateRequiredFlags(), cmd.ValidateFlagGroups()); err != nil {
 			return usageError{err}
 		}
-		if !g.local || strings.HasPrefix(cmd.CommandPath(), "slashdocs local") {
-			return nil
-		}
-		return useLocal(g)
+		return nil
 	}
 	root.PersistentPostRun = func(cmd *cobra.Command, args []string) {
-		if cmd.CommandPath() == "slashdocs update" || cmd.CommandPath() == "slashdocs skills update" || cmd.CommandPath() == "slashdocs version" || cmd.CommandPath() == "slashdocs guidelines" || strings.HasPrefix(cmd.CommandPath(), "slashdocs local") || g.local {
+		if cmd.CommandPath() == "slashdocs update" || cmd.CommandPath() == "slashdocs skills update" || cmd.CommandPath() == "slashdocs version" || cmd.CommandPath() == "slashdocs guidelines" {
 			return
 		}
 		c, err := client(g)
@@ -90,8 +86,7 @@ func newRoot(g *globals, out io.Writer) *cobra.Command {
 	root.PersistentFlags().BoolVar(&g.json, "json", false, "JSON output")
 	root.PersistentFlags().BoolVarP(&g.quiet, "quiet", "q", false, "quiet")
 	root.PersistentFlags().BoolVarP(&g.verbose, "verbose", "v", false, "verbose")
-	root.PersistentFlags().BoolVar(&g.local, "local", false, "use slashdocs local on this computer, and start it if it is not running")
-	root.AddCommand(notificationsCmd(g, out, false), authCmd(g, out), contextCmd(g, out), docsCmd(g, out), foldersCmd(g, out), saRoot(g, out), openCmd(g, out), guidelinesCmd(g, out), configCmd(g, out), versionCmd(g, out), updateCmd(g, out), skillsCmd(g, out), localCmd(g, out))
+	root.AddCommand(notificationsCmd(g, out, false), authCmd(g, out), contextCmd(g, out), docsCmd(g, out), foldersCmd(g, out), saRoot(g, out), openCmd(g, out), guidelinesCmd(g, out), configCmd(g, out), versionCmd(g, out), updateCmd(g, out), skillsCmd(g, out))
 	checkArgs(root)
 	return root
 }
@@ -126,8 +121,7 @@ func checkArgs(cmd *cobra.Command) {
 
 // unknownSubcommand is the Args of a command group. Without arguments, it asks
 // cobra for the help, as cobra does for a group that is not runnable. Args
-// runs before the run hooks, so the help never starts slashdocs local or
-// calls the server.
+// runs before the run hooks, so the help never calls the server.
 func unknownSubcommand(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return pflag.ErrHelp

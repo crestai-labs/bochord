@@ -90,7 +90,7 @@ export type DocContextValue = {
   comments: Comment[];
   commentsLoading: boolean;
   commentsError: boolean;
-  // The server can notify about comments. `slashdocs local` cannot.
+  // Whether the server can notify about comments.
   notifications: boolean;
   principal?: Principal;
   // Set for a signed-out reader, who must sign in to comment or edit.

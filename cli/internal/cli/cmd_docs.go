@@ -94,8 +94,7 @@ func documentListCmd(g *globals, out io.Writer) *cobra.Command {
 			"Quote the whole query when it contains spaces.\n\n" +
 			"Search reads the first 256 KiB of the text of a document (about 40,000 words).\n" +
 			"An exact phrase matches in the first 16,383 words only.\n\n" +
-			"A list shows 25 documents. Use --limit for up to 100, and --offset to see the next documents.\n\n" +
-			"With --local, the query finds each word in the title or the path of a document, and modifiers are not available.",
+			"A list shows 25 documents. Use --limit for up to 100, and --offset to see the next documents.",
 		Example: "  slashdocs docs list 'incident from:alice@example.com label:api,review in:\"Product Specs\"'\n" +
 			"  slashdocs docs list 'title:\"rollout plan\"'\n" +
 			"  slashdocs docs list --query 'rollout -draft from:me after:last week'",
@@ -592,7 +591,7 @@ func recordBase(g *globals, file string, base Base) error {
 		cx.Bases[path] = base
 	}
 	cfg.Contexts[name] = cx
-	if cfg.ActiveContext == "" && !g.local {
+	if cfg.ActiveContext == "" {
 		cfg.ActiveContext = name
 	}
 	return saveConfig(cfg)
@@ -877,6 +876,10 @@ func editArgs(olds, news []string, all bool, file string) ([]textedit.Edit, erro
 	}
 	return edits, nil
 }
+
+// A point's spot may lie outside its element, up to this many times its
+// size, as on the server.
+const maxPointFraction = 1000
 
 // commentPoint builds the point of a point comment from --target, --label,
 // --x and --y, or returns nil when none of them is set.

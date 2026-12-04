@@ -29,11 +29,10 @@ backend: swagger frontend cli-assets
 		if [ "$${#bridge_source_hash}" -ne 64 ]; then echo "invalid bridge source hash" >&2; exit 1; fi && \
 		go build -ldflags "$(SERVER_LDFLAGS) -X github.com/razorpay/slashdocs/api/internal/server.BuildBridgeSourceHash=$$bridge_source_hash" -o bin/slashdocs-server ./api/cmd/slashdocs-server
 
-# The CLI embeds the `slashdocs local` app, which the frontend build makes.
-cli: frontend
+cli:
 	go build -ldflags "$(CLI_LDFLAGS)" -o bin/slashdocs ./cli
 
-cli-assets: frontend
+cli-assets:
 	mkdir -p api/internal/server/download_dist
 	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "$(CLI_LDFLAGS)" -o api/internal/server/download_dist/slashdocs-darwin-arm64 ./cli
 	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "$(CLI_LDFLAGS)" -o api/internal/server/download_dist/slashdocs-darwin-amd64 ./cli

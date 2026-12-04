@@ -99,10 +99,6 @@ type Client struct {
 func client(g *globals) (*Client, error) {
 	srv := first(g.server, env("SLASHDOCS_SERVER"))
 	tok := first(g.token, env("SLASHDOCS_TOKEN"))
-	if g.local {
-		// slashdocs local needs no token, so no token goes to it.
-		return &Client{Base: srv, HTTP: apiHTTPClient}, nil
-	}
 	cfg, err := loadConfig()
 	if err != nil {
 		return nil, err

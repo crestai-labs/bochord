@@ -58,7 +58,7 @@ import { plainKey } from "./use-comment-pins";
 
 const THEME_LABELS = { light: "Light", dark: "Dark", system: "System" } as const;
 
-// A document without a live event stream, such as a `slashdocs local` file,
+// A document without a live event stream
 // has no KV events and no other viewers to tell.
 const NO_STREAM = {
   subscribeKV: () => () => {},
