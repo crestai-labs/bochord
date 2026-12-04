@@ -57,8 +57,14 @@ func TestRenderRunsDocumentScriptsOnlyWhenAllowed(t *testing.T) {
 		t.Errorf("wrapper has %d scripts with the nonce, want 2", got)
 	}
 	// The document is in the srcdoc attribute: it holds no nonce and no prelude.
-	if strings.Contains(body, "slashdocs-bootstrap") {
-		t.Errorf("document without scripts got the prelude script")
+	// (The bridge names the prelude too, so the whole page is not the place to
+	// look.)
+	srcdoc := regexp.MustCompile(`srcdoc="([^"]*)"`).FindStringSubmatch(body)
+	if srcdoc == nil || !strings.Contains(srcdoc[1], "text") {
+		t.Fatalf("wrapper has no srcdoc with the document")
+	}
+	if strings.Contains(srcdoc[1], "slashdocs-bootstrap") || strings.Contains(srcdoc[1], nonce[1]) {
+		t.Errorf("document without scripts got the prelude script or the nonce: %s", srcdoc[1])
 	}
 	if n := strings.Count(body, nonce[1]); n != 2 {
 		t.Errorf("the nonce appears %d times in the page, want 2 (only on wrapper scripts)", n)
@@ -75,7 +81,7 @@ func TestRenderRunsDocumentScriptsOnlyWhenAllowed(t *testing.T) {
 	if !strings.Contains(csp, "script-src 'self' https://fonts.example.net 'unsafe-inline'") || strings.Contains(csp, "nonce-") {
 		t.Errorf("Content-Security-Policy of an allowed document = %q", csp)
 	}
-	if !strings.Contains(body, "slashdocs-bootstrap") {
+	if srcdoc := regexp.MustCompile(`srcdoc="([^"]*)"`).FindStringSubmatch(body); srcdoc == nil || !strings.Contains(srcdoc[1], "slashdocs-bootstrap") {
 		t.Errorf("allowed document has no prelude script")
 	}
 }
