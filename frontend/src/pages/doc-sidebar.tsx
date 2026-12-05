@@ -1,6 +1,7 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DocTree } from "@/components/browse/doc-tree";
+import { FavoritesList } from "@/components/browse/favorites-list";
 import { docSidebarStore } from "@/lib/doc-prefs";
 
 // DocSidebar is the tree of documents at the left of an open document, so
@@ -29,10 +30,8 @@ export function DocSidebar({ docId }: { docId: string }) {
       aria-label="Documents"
       className="hidden w-[272px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] lg:flex dark:border-white/10"
     >
-      <div className="flex h-11 shrink-0 items-center justify-between pl-4 pr-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[var(--color-fg-muted)]">
-          Documents
-        </span>
+      {/* The button stands over the first heading of the list. */}
+      <div className="pointer-events-none relative z-10 flex h-9 shrink-0 items-center justify-end pr-1.5 [&>*]:pointer-events-auto">
         <Button
           variant="ghost"
           size="icon"
@@ -44,9 +43,22 @@ export function DocSidebar({ docId }: { docId: string }) {
           <PanelLeftClose className="h-4 w-4" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
+      <div className="-mt-9 min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
+        <FavoritesList
+          heading={<SectionTitle>Favorites</SectionTitle>}
+          className="mb-3"
+        />
+        <SectionTitle>Documents</SectionTitle>
         <DocTree currentId={docId} />
       </div>
     </aside>
+  );
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <div className="flex h-9 items-center px-2.5 text-xs font-medium uppercase tracking-wide text-[var(--color-fg-muted)]">
+      {children}
+    </div>
   );
 }
