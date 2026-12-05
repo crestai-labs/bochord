@@ -23,7 +23,7 @@ import {
 import { useMe } from "@/lib/hooks";
 import { principalColor } from "@/lib/principals";
 import { useTheme } from "@/lib/theme";
-import { docWidthStore } from "@/lib/doc-prefs";
+import { DOC_ZOOMS, docWidthStore, docZoomStore } from "@/lib/doc-prefs";
 import { useSignOut } from "@/lib/auth-state";
 
 export function ProfilePage() {
@@ -32,6 +32,7 @@ export function ProfilePage() {
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
   const docWidth = docWidthStore.useStore();
+  const docZoom = docZoomStore.useStore();
   const user = me.data?.user || me.data?.principal;
   if (me.isLoading) {
     return (
@@ -129,6 +130,29 @@ export function ProfilePage() {
                   className="flex h-9 items-center justify-center gap-2 rounded-[6px] text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-fg)] aria-pressed:shadow-[var(--shadow-border)]"
                 >
                   <Icon className="h-4 w-4" /> {label}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Document size</CardTitle>
+            <CardDescription>
+              How large a document shows on this device. A smaller size fits more of the
+              page on a phone.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] sm:grid-cols-6 dark:ring-transparent">
+              {DOC_ZOOMS.map((z) => (
+                <button
+                  key={z}
+                  onClick={() => docZoomStore.write(z)}
+                  aria-pressed={docZoom === z}
+                  className="flex h-9 items-center justify-center rounded-[6px] text-sm tabular-nums text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-fg)] aria-pressed:shadow-[var(--shadow-border)]"
+                >
+                  {z}%
                 </button>
               ))}
             </div>

@@ -12,7 +12,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import type { SortOrder } from "@/lib/view-mode";
 import { AccessRequestMark } from "./access-request-mark";
 import { EntryName } from "./entry-table";
-import { FavoriteMark } from "./favorite-button";
+import { FavoriteButton, FavoriteMark } from "./favorite-button";
 import { sortEntries } from "./sort-entries";
 import { EntryActions } from "./unified-table";
 
@@ -99,7 +99,13 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
         <span className="shrink-0 whitespace-nowrap px-2 text-xs text-[var(--color-fg-muted)] max-sm:hidden">
           <RelativeTime iso={entry.last_active} />
         </span>
-        {/* A phone keeps the width for the names. */}
+        {/* A phone keeps the width for the names, and only the star. */}
+        <FavoriteButton
+          resourceType={folder ? "folder" : "document"}
+          resourceId={id}
+          favorite={favorite}
+          className="shrink-0 sm:hidden"
+        />
         <EntryActions
           type={folder ? "folder" : "document"}
           id={id}
