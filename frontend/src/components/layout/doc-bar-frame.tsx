@@ -16,9 +16,12 @@ export function DocBarFrame({
   home,
   folder,
   title,
+  lead,
   children,
 }: {
   home: string;
+  // An action before Back, such as the button of the sidebar.
+  lead?: ReactNode;
   folder?: { to: string; title: string };
   title: ReactNode;
   children?: ReactNode;
@@ -26,6 +29,7 @@ export function DocBarFrame({
   const back = folder ? `Back to ${folder.title}` : "Back to documents";
   return (
     <header className="flex h-14 items-center gap-1 border-b border-[var(--color-border)] bg-[var(--color-chrome)] px-2 sm:gap-2 sm:px-3">
+      {lead}
       <Button asChild variant="chrome" size="icon-sm" className="shrink-0">
         <Link to={folder?.to ?? home} title={back} aria-label={back}>
           <ArrowLeft className="size-4" />

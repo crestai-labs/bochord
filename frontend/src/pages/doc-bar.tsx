@@ -1,3 +1,4 @@
+import { DocSidebarToggle } from "./doc-sidebar";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -230,6 +231,7 @@ export function DocBar({
   return (
     <DocBarFrame
       home="/app/documents"
+      lead={principal ? <DocSidebarToggle /> : null}
       folder={
         parentFolder && {
           to: `/app/folders/${parentFolder.id}`,

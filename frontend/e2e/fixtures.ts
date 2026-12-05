@@ -26,6 +26,8 @@ async function installAppStorage(page: Page) {
     if (window.location.origin !== appOrigin) return;
     window.localStorage.setItem("bochord:view-mode", JSON.stringify("list"));
     window.localStorage.setItem("bochord:folder-view-mode", JSON.stringify("list"));
+    // The layout tests measure a document that has the whole width.
+    window.localStorage.setItem("bochord:doc-sidebar", JSON.stringify(false));
   }, APP_ORIGIN);
 }
 

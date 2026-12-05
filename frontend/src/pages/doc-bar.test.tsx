@@ -474,6 +474,7 @@ describe("DocBar More menu and small-screen reachable dialogs", () => {
     // What comes and goes, as the follow, comes first, so that it moves no
     // action.
     expect(names()).toEqual([
+      "Documents",
       "Stop following Reviewer",
       "Following Reviewer",
       "Edit",
