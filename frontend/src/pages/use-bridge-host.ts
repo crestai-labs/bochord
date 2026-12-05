@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, APIError, type DocumentKVEvent } from "@/api";
+import { docWidthStore } from "@/lib/doc-prefs";
 import { useResolvedTheme } from "@/lib/theme";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { errorMessage } from "@/lib/errors";
@@ -43,7 +44,8 @@ export function useBridgeHost(
   const pointer = useCoarsePointer() ? "coarse" : "fine";
   // Stable handlers read the latest theme and readiness from refs. Handlers
   // that re-register can miss a bochord:ready sent during the teardown.
-  const themeMessage = { type: "bochord:theme", theme, pointer };
+  const width = docWidthStore.useStore();
+  const themeMessage = { type: "bochord:theme", theme, pointer, width };
   const themeMessageRef = useRef(themeMessage);
   themeMessageRef.current = themeMessage;
   const readyRef = useRef(ready);
@@ -86,12 +88,13 @@ export function useBridgeHost(
     }
   }, [renderURL]);
 
-  // The theme is in the frame URL, so the bridge applies it before the first
-  // paint. Later changes go by message, so a theme change never reloads.
+  // The theme and the width are in the frame URL, so the bridge applies them
+  // before the first paint. Later changes go by message, so a theme change never reloads.
   const frameSrc = useMemo(() => {
     if (!renderURL) return undefined;
     const sep = renderURL.includes("?") ? "&" : "?";
-    return `${renderURL}${sep}bochord_theme=${themeMessageRef.current.theme}`;
+    const { theme, width } = themeMessageRef.current;
+    return `${renderURL}${sep}bochord_theme=${theme}&bochord_width=${width}`;
   }, [renderURL]);
 
   useEffect(() => {
@@ -108,7 +111,7 @@ export function useBridgeHost(
 
   useEffect(() => {
     if (ready) postToFrame(themeMessageRef.current);
-  }, [theme, pointer, ready, postToFrame]);
+  }, [theme, pointer, width, ready, postToFrame]);
 
   // A frame that is not ready yet reads the current KV state when it
   // hydrates, so it misses no change.

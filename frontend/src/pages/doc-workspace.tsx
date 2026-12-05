@@ -45,6 +45,7 @@ import {
   type UnanchoredKind,
 } from "./doc-context";
 import { RenderFrame } from "./doc-render-frame";
+import { DocSidebar } from "./doc-sidebar";
 import { newLoads } from "./live-load";
 import { CommentsList } from "./doc-comments";
 import { CommentMap } from "./comment-map";
@@ -717,61 +718,65 @@ export function DocWorkspace({
             onShowShortcuts: () => setShortcutsOpen(true),
           })}
           {banner}
-          <section className="relative min-w-0 flex-1 overflow-hidden bg-[var(--color-surface-muted)]">
-            {/* A wide screen makes room for the list beside a crowded
+          <div className="flex min-h-0 flex-1">
+            {/* The tree lists what the reader can open, so it needs who they are. */}
+            {principal ? <DocSidebar docId={docId} /> : null}
+            <section className="relative min-w-0 flex-1 overflow-hidden bg-[var(--color-surface-muted)]">
+              {/* A wide screen makes room for the list beside a crowded
                 document, as Google Docs does. The room opens at once, so the
                 text reflows one time, and only the list slides in. Under the
                 sheet of a narrow one, the document is out of reach. */}
-            <div
-              inert={listOpen && isMobile}
-              className={cn(FRAME_AREA, crowded && "lg:mr-[392px]")}
-            >
-              {frame}
-            </div>
-            <AnimatePresence>
-              {listOpen && isMobile ? (
-                <motion.div
-                  key="backdrop"
-                  {...fade}
-                  aria-hidden="true"
-                  onClick={() => setListOpen(false)}
-                  className="absolute inset-0 z-30 bg-[hsl(218_30%_12%/0.24)] dark:bg-black/60"
-                />
-              ) : null}
-              {listOpen ? (
-                // The comment history, as in Google Docs: under the bar on the
-                // right, or a sheet at the bottom of a narrow screen.
-                <motion.div
-                  key="comments"
-                  ref={listRef}
-                  tabIndex={-1}
-                  {...(isMobile ? sheetUp : slideIn)}
-                  role="dialog"
-                  aria-label="Comments"
-                  onKeyDown={(e) => {
-                    if (e.key !== "Escape") return;
-                    e.stopPropagation();
-                    setListOpen(false);
-                  }}
-                  className={cn(
-                    "absolute z-30 flex flex-col overflow-hidden bg-[var(--color-surface)] shadow-xl ring-1 ring-[var(--color-border)] outline-none",
-                    isMobile
-                      ? "inset-x-0 bottom-0 max-h-[70%] rounded-t-2xl"
-                      : "right-4 top-3 max-h-[calc(100%-1.5rem)] w-[360px] rounded-xl",
-                  )}
-                >
-                  {isMobile && <SheetHandle />}
-                  <CommentsList
-                    showsLatest={showsLatest}
-                    onPick={pickComment}
-                    onPlacePin={placePin}
-                    retry={comments}
-                    onClose={() => setListOpen(false)}
+              <div
+                inert={listOpen && isMobile}
+                className={cn(FRAME_AREA, crowded && "lg:mr-[392px]")}
+              >
+                {frame}
+              </div>
+              <AnimatePresence>
+                {listOpen && isMobile ? (
+                  <motion.div
+                    key="backdrop"
+                    {...fade}
+                    aria-hidden="true"
+                    onClick={() => setListOpen(false)}
+                    className="absolute inset-0 z-30 bg-[hsl(218_30%_12%/0.24)] dark:bg-black/60"
                   />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </section>
+                ) : null}
+                {listOpen ? (
+                  // The comment history, as in Google Docs: under the bar on the
+                  // right, or a sheet at the bottom of a narrow screen.
+                  <motion.div
+                    key="comments"
+                    ref={listRef}
+                    tabIndex={-1}
+                    {...(isMobile ? sheetUp : slideIn)}
+                    role="dialog"
+                    aria-label="Comments"
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape") return;
+                      e.stopPropagation();
+                      setListOpen(false);
+                    }}
+                    className={cn(
+                      "absolute z-30 flex flex-col overflow-hidden bg-[var(--color-surface)] shadow-xl ring-1 ring-[var(--color-border)] outline-none",
+                      isMobile
+                        ? "inset-x-0 bottom-0 max-h-[70%] rounded-t-2xl"
+                        : "right-4 top-3 max-h-[calc(100%-1.5rem)] w-[360px] rounded-xl",
+                    )}
+                  >
+                    {isMobile && <SheetHandle />}
+                    <CommentsList
+                      showsLatest={showsLatest}
+                      onPick={pickComment}
+                      onPlacePin={placePin}
+                      retry={comments}
+                      onClose={() => setListOpen(false)}
+                    />
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </section>
+          </div>
         </div>
       )}
     </DocProvider>

@@ -1,7 +1,7 @@
 import { Page, PageHeader, SettingsNav } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { useTitle } from "@/lib/use-title";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { AlignCenter, LogOut, Monitor, Moon, MoveHorizontal, Sun } from "lucide-react";
 import { Avatar, Center, Skeleton } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ import {
 import { useMe } from "@/lib/hooks";
 import { principalColor } from "@/lib/principals";
 import { useTheme } from "@/lib/theme";
+import { docWidthStore } from "@/lib/doc-prefs";
 import { useSignOut } from "@/lib/auth-state";
 
 export function ProfilePage() {
@@ -21,6 +22,7 @@ export function ProfilePage() {
   const me = useMe();
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
+  const docWidth = docWidthStore.useStore();
   const user = me.data?.user || me.data?.principal;
   if (me.isLoading) {
     return (
@@ -85,6 +87,34 @@ export function ProfilePage() {
                   key={v}
                   onClick={() => setTheme(v)}
                   aria-pressed={theme === v}
+                  className="flex h-9 items-center justify-center gap-2 rounded-[6px] text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-fg)] aria-pressed:shadow-[var(--shadow-border)]"
+                >
+                  <Icon className="h-4 w-4" /> {label}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Document width</CardTitle>
+            <CardDescription>
+              Most documents keep their text in a narrow column. Full width lets it fill
+              the screen.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] dark:ring-transparent">
+              {(
+                [
+                  ["document", "As written", AlignCenter],
+                  ["full", "Full width", MoveHorizontal],
+                ] as const
+              ).map(([v, label, Icon]) => (
+                <button
+                  key={v}
+                  onClick={() => docWidthStore.write(v)}
+                  aria-pressed={docWidth === v}
                   className="flex h-9 items-center justify-center gap-2 rounded-[6px] text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-fg)] aria-pressed:shadow-[var(--shadow-border)]"
                 >
                   <Icon className="h-4 w-4" /> {label}

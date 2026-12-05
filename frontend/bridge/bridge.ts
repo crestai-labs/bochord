@@ -1693,6 +1693,94 @@ type Theme = "dark" | "light";
     } catch (e) {}
   }
 
+  // The width that the reader asked for. "full" lifts the cap that a document
+  // puts on its own column, so that the text fills a wide frame.
+  let curWidth = initialWidth();
+  function initialWidth(): string {
+    try {
+      return new URLSearchParams(location.search).get("bochord_width") || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  // The rules that lift the caps, one sheet for each document. A sheet keeps
+  // the elements of the document as they are, so that the editor and the
+  // comments read the source that the author wrote.
+  const widthSheets = new WeakMap<Document, CSSStyleSheet>();
+  // The elements that hold no column of text.
+  const NO_COLUMN = /^(img|svg|video|canvas|table|pre|figure|iframe|script|style)$/;
+
+  // The selector of one element, as its place under the body.
+  function pathOf(el: Element, body: Element): string {
+    const parts: string[] = [];
+    for (let at = el; at !== body; at = at.parentElement!) {
+      let n = 1;
+      for (let s = at.previousElementSibling; s; s = s.previousElementSibling) n++;
+      parts.unshift(`:nth-child(${n})`);
+    }
+    return ["body", ...parts].join(" > ");
+  }
+
+  // The columns of a level: blocks that cap their width, are narrower than
+  // their parent for it, and stand in its middle. A block at one side is a
+  // layout choice of the author, and stays.
+  function cappedColumns(d: Document, root: Element, depth: number, out: Element[]) {
+    const view = d.defaultView!;
+    for (const el of Array.from(root.children).slice(0, 40)) {
+      if (NO_COLUMN.test(el.localName)) continue;
+      const style = view.getComputedStyle(el);
+      if (style.display === "none" || style.position === "fixed") continue;
+      const cap = style.maxWidth.endsWith("px") ? parseFloat(style.maxWidth) : 0;
+      const left = parseFloat(style.marginLeft) || 0;
+      const right = parseFloat(style.marginRight) || 0;
+      if (cap >= 480 && left > 8 && Math.abs(left - right) < 2) out.push(el);
+      if (depth < 3) cappedColumns(d, el, depth + 1, out);
+    }
+  }
+
+  function applyWidth(w?: unknown): void {
+    if (typeof w === "string") curWidth = w;
+    const d = doc();
+    const view = d?.defaultView;
+    if (!d || !d.body || !view) return;
+    try {
+      let sheet = widthSheets.get(d);
+      if (!sheet) {
+        if (curWidth !== "full") return;
+        sheet = new (view as Window & typeof globalThis).CSSStyleSheet();
+        widthSheets.set(d, sheet);
+        d.adoptedStyleSheets = [...d.adoptedStyleSheets, sheet];
+      }
+      // The document shows at its own width for the measure, and the frame
+      // paints only the result.
+      sheet.replaceSync("");
+      if (curWidth !== "full") return;
+      const rules = new Set<string>();
+      // A column in a column shows its cap only when the outer one is wide.
+      for (let pass = 0; pass < 3; pass++) {
+        const before = rules.size;
+        const bodyStyle = view.getComputedStyle(d.body);
+        if (bodyStyle.maxWidth.endsWith("px") && parseFloat(bodyStyle.marginLeft) > 8)
+          rules.add("body{max-width:none !important}");
+        const found: Element[] = [];
+        cappedColumns(d, d.body, 0, found);
+        for (const el of found)
+          rules.add(`${pathOf(el, d.body)}{max-width:none !important}`);
+        if (rules.size === before) break;
+        sheet.replaceSync([...rules].join(""));
+      }
+    } catch (e) {}
+  }
+  // A frame that grows can show a cap that a narrow one hid.
+  let widthFrame = 0;
+  function scheduleWidth(): void {
+    if (curWidth !== "full" || widthFrame) return;
+    widthFrame = requestAnimationFrame(() => {
+      widthFrame = 0;
+      applyWidth();
+    });
+  }
+
   // Return the selection's range, merging multiple ranges (a Firefox quirk:
   // https://bugzilla.mozilla.org/show_bug.cgi?id=1773065) into their union.
   function selectedRange(s: Selection | null): Range | null {
@@ -2442,6 +2530,8 @@ type Theme = "dark" | "light";
     announcedTheme = reloadExpected ? curTheme : null;
     reloadExpected = false;
     applyTheme(curTheme);
+    applyWidth();
+    d.defaultView?.addEventListener("resize", scheduleWidth);
     // Track the selection gesture so mutation repairs never run mid-drag
     // (they would make the browser stop rendering the native selection).
     d.addEventListener("mousedown", () => {
@@ -2868,6 +2958,7 @@ type Theme = "dark" | "light";
     else if (e.data.type === "bochord:theme") {
       hostPointer = String(e.data.pointer ?? "");
       applyTheme(e.data.theme);
+      applyWidth(e.data.width);
     } else if (e.data.type === "bochord:kv-response") {
       const requestId = String(e.data.requestId || "");
       const pending = kvPending[requestId];
