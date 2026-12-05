@@ -29,7 +29,7 @@ function renderTree(entries: FolderEntry[]) {
     <QueryClientProvider client={client}>
       <TooltipProvider>
         <MemoryRouter>
-          <FolderTree entries={entries} order="name" pinnedIds={new Set()} />
+          <FolderTree entries={entries} order="name" favoriteIds={new Set()} />
         </MemoryRouter>
       </TooltipProvider>
     </QueryClientProvider>,

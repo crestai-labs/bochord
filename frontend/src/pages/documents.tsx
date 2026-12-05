@@ -27,6 +27,7 @@ import {
 } from "@/components/browse/upload-backup";
 import { DocumentSearchInput } from "@/components/browse/document-search-input";
 import { sortEntries } from "@/components/browse/sort-entries";
+import { FavoritesList } from "@/components/browse/favorites-list";
 import {
   folderSearchText,
   hasDocumentSearchOperators,
@@ -78,9 +79,9 @@ export function DocumentsPage() {
     // The page shows the error.
     meta: { suppressGlobalError: true },
   });
-  const pins = useQuery({
-    queryKey: queryKeys.pins(),
-    queryFn: api.listPins,
+  const favorites = useQuery({
+    queryKey: queryKeys.favorites(),
+    queryFn: api.listFavorites,
   });
   const structuredSearch = hasDocumentSearchOperators(debouncedQ);
   const rootFolders = useQuery({
@@ -103,9 +104,9 @@ export function DocumentsPage() {
   );
   const folders = folderEntries.map((e) => e.folder);
 
-  const pinnedIds = useMemo(
-    () => new Set((pins.data?.items || []).map((p) => p.resource_id)),
-    [pins.data],
+  const favoriteIds = useMemo(
+    () => new Set((favorites.data?.items || []).map((p) => p.resource_id)),
+    [favorites.data],
   );
 
   const entries = useMemo<FolderEntry[]>(
@@ -126,7 +127,7 @@ export function DocumentsPage() {
 
   // Search results keep the server's order: documents with the words in the
   // title first, then the latest.
-  const merged = useMemo(() => sortEntries(entries, pinnedIds), [entries, pinnedIds]);
+  const merged = useMemo(() => sortEntries(entries), [entries]);
 
   const viewMode = viewModeStore.useStore();
   const [newFolderOpen, setNewFolderOpen] = useState(false);
@@ -202,6 +203,13 @@ export function DocumentsPage() {
           <DocumentSearchInput value={q} onChange={search} />
         </div>
       </section>
+      {searching ? null : (
+        <FavoritesList
+          className="enter mb-8"
+          listClassName="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
+          heading={<h2 className="mb-2 text-base font-semibold">Favorites</h2>}
+        />
+      )}
       <div
         className="enter mb-4 flex items-center justify-between gap-2"
         style={beat(3)}
@@ -246,9 +254,9 @@ export function DocumentsPage() {
           Could not load folders. Documents show below.
         </LoadErrorLine>
       ) : null}
-      {pins.isError && entries.length ? (
-        <LoadErrorLine boxed query={pins}>
-          Could not load your pins. Pinned items show in their usual place.
+      {favorites.isError && entries.length ? (
+        <LoadErrorLine boxed query={favorites}>
+          Could not load your favorites. The stars do not show.
         </LoadErrorLine>
       ) : null}
 
@@ -290,10 +298,10 @@ export function DocumentsPage() {
           <UnifiedTable
             entries={entries}
             principal={me.data?.principal}
-            pinnedIds={pinnedIds}
+            favoriteIds={favoriteIds}
           />
         ) : (
-          <UnifiedGrid entries={entries} pinnedIds={pinnedIds} />
+          <UnifiedGrid entries={entries} favoriteIds={favoriteIds} />
         )
       ) : (
         <DndContext
@@ -305,10 +313,10 @@ export function DocumentsPage() {
             <UnifiedTable
               entries={merged}
               principal={me.data?.principal}
-              pinnedIds={pinnedIds}
+              favoriteIds={favoriteIds}
             />
           ) : (
-            <UnifiedGrid entries={merged} pinnedIds={pinnedIds} />
+            <UnifiedGrid entries={merged} favoriteIds={favoriteIds} />
           )}
           <BrowseDragOverlay activeDrag={activeDrag} viewMode={viewMode} />
         </DndContext>

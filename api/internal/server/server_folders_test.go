@@ -433,12 +433,12 @@ func TestMissingResourcesAreNotFound(t *testing.T) {
 		{http.MethodDelete, "/v1/documents/" + docID, ""},
 		{http.MethodPost, "/v1/documents/" + docID + "/grants", `{"address":"` + fixtureViewer.Email + `","role":"viewer"}`},
 		{http.MethodPost, "/v1/folders/" + folderID + "/documents", `{"document_id":"` + docID + `"}`},
-		{http.MethodPut, "/v1/pins/document/" + docID, ""},
+		{http.MethodPut, "/v1/favorites/document/" + docID, ""},
 		{http.MethodGet, "/v1/folders/fld_missing", ""},
 		{http.MethodPatch, "/v1/folders/fld_missing", `{"title":"x"}`},
 		{http.MethodDelete, "/v1/folders/fld_missing", ""},
 		{http.MethodPost, "/v1/folders/fld_missing/grants", `{"address":"` + fixtureViewer.Email + `","role":"viewer"}`},
-		{http.MethodPut, "/v1/pins/folder/fld_missing", ""},
+		{http.MethodPut, "/v1/favorites/folder/fld_missing", ""},
 	}
 	for _, r := range requests {
 		rr := do(t, e.h, r.method, r.path, r.body, map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})

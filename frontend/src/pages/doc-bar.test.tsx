@@ -202,6 +202,29 @@ describe("DocBar More menu and small-screen reachable dialogs", () => {
     mockDocContext.shownSeq = undefined;
   });
 
+  it("adds the document to the favorites from the More menu", async () => {
+    const user = userEvent.setup();
+    const list = vi.spyOn(api, "listFavorites").mockResolvedValue({ items: [] });
+    const put = vi.spyOn(api, "putFavorite").mockResolvedValue(undefined as never);
+    renderDocBar();
+
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const add = await screen.findByRole("menuitem", { name: "Add to favorites" });
+    await waitFor(() => expect(add).not.toHaveAttribute("aria-disabled"));
+    await user.click(add);
+    expect(put).toHaveBeenCalledWith("document", "doc_1");
+
+    list.mockResolvedValue({
+      items: [{ resource_type: "document", resource_id: "doc_1" }],
+    });
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Remove from favorites" }),
+    ).toBeInTheDocument();
+    list.mockRestore();
+    put.mockRestore();
+  });
+
   it("opens the history from the More menu", async () => {
     const user = userEvent.setup();
     const { onSelectVersion } = renderDocBar();

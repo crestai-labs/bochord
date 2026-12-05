@@ -10,7 +10,7 @@ import { principalColor, principalLabel, samePrincipal } from "@/lib/principals"
 import { DRAG_TYPE } from "./drag";
 import { ENTRY_ROW, EntryName, EntryTable, WIDE_ONLY } from "./entry-table";
 import { AccessRequestMark } from "./access-request-mark";
-import { PinButton, PinnedMark } from "./pin-button";
+import { FavoriteButton, FavoriteMark } from "./favorite-button";
 import { SearchSnippet } from "./search-snippet";
 import {
   FOLDER_DELETE_DESCRIPTION,
@@ -21,11 +21,11 @@ import {
 export function UnifiedTable({
   entries,
   principal,
-  pinnedIds,
+  favoriteIds,
 }: {
   entries: FolderEntry[];
   principal?: Principal;
-  pinnedIds?: Set<string>;
+  favoriteIds?: Set<string>;
 }) {
   return (
     <EntryTable
@@ -44,7 +44,7 @@ export function UnifiedTable({
               owner={e.folder.owner}
               updated={e.last_active}
               canDelete={samePrincipal(principal, e.folder.owner)}
-              pinned={pinnedIds?.has(e.folder.id)}
+              favorite={favoriteIds?.has(e.folder.id)}
             />
           );
         }
@@ -58,7 +58,7 @@ export function UnifiedTable({
               owner={e.document.owner}
               updated={e.last_active}
               canDelete={samePrincipal(principal, e.document.owner)}
-              pinned={pinnedIds?.has(docID(e.document))}
+              favorite={favoriteIds?.has(docID(e.document))}
               snippet={e.document.snippet}
             />
           );
@@ -76,7 +76,7 @@ function DraggableEntryRow({
   owner,
   updated,
   canDelete,
-  pinned,
+  favorite,
   snippet,
 }: {
   type: ResourceType;
@@ -85,7 +85,7 @@ function DraggableEntryRow({
   owner?: Principal;
   updated?: string;
   canDelete: boolean;
-  pinned?: boolean;
+  favorite?: boolean;
   snippet?: string;
 }) {
   const isFolder = type === "folder";
@@ -119,7 +119,7 @@ function DraggableEntryRow({
           folder={isFolder}
           title={title}
         >
-          {pinned && <PinnedMark />}
+          {favorite && <FavoriteMark />}
           {isFolder ? null : <AccessRequestMark documentId={id} />}
         </EntryName>
         {/* Narrow screens hide the owner and time columns and show them here. */}
@@ -153,28 +153,28 @@ function DraggableEntryRow({
           id={id}
           title={title}
           canDelete={canDelete}
-          pinned={pinned}
+          favorite={favorite}
         />
       </td>
     </tr>
   );
 }
 
-// The actions of a row: pin, and delete for the owner. They show on hover or
+// The actions of a row: favorite, and delete for the owner. They show on hover or
 // focus, and a press on them does not start a drag.
 export function EntryActions({
   type,
   id,
   title,
   canDelete,
-  pinned,
+  favorite,
   className,
 }: {
   type: ResourceType;
   id: string;
   title: string;
   canDelete: boolean;
-  pinned?: boolean;
+  favorite?: boolean;
   className?: string;
 }) {
   const isFolder = type === "folder";
@@ -185,10 +185,10 @@ export function EntryActions({
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <PinButton
+      <FavoriteButton
         resourceType={type}
         resourceId={id}
-        pinned={pinned}
+        favorite={favorite}
         className="cursor-pointer"
       />
       {canDelete && (

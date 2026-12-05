@@ -120,28 +120,30 @@ test("the inbox marks requests for access that did not load, and loads them on R
   await expect(page.getByRole("menuitem", { name: /Ana asks for Plan/ })).toBeVisible();
 });
 
-test("the workspace and the pins say that they did not load, with Retry", async ({
+test("the workspace and the favorites say that they did not load, with Retry", async ({
   page,
   bochord,
 }) => {
-  // The pins error shows above a list that has items.
-  await bochord.createDocument(uniqueName("Pins error"), documentHTML());
+  // The favorites error shows above a list that has items.
+  await bochord.createDocument(uniqueName("Favorites error"), documentHTML());
   await page.route("**/v1/me", (r) => r.fulfill(unavailable));
   await page.goto("/app/documents");
   await expect(page.getByText("Could not load your workspace")).toBeVisible();
   await page.unroute("**/v1/me");
 
-  const pins = await answer(page, "**/v1/pins", unavailable);
+  const favorites = await answer(page, "**/v1/favorites", unavailable);
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
-  await expect(page.getByText("Could not load your pins.")).toBeVisible(afterRetries);
-  pins.response = { json: { items: [] } };
+  await expect(page.getByText("Could not load your favorites.")).toBeVisible(
+    afterRetries,
+  );
+  favorites.response = { json: { items: [] } };
   await page
     .getByRole("alert")
-    .filter({ hasText: "Could not load your pins." })
+    .filter({ hasText: "Could not load your favorites." })
     .getByRole("button", { name: "Retry" })
     .click();
-  await expect(page.getByText("Could not load your pins.")).toBeHidden();
+  await expect(page.getByText("Could not load your favorites.")).toBeHidden();
 });
 
 test("an editor whose access did not load is told so, not that they may only view", async ({
@@ -495,17 +497,19 @@ for (const [name, failure] of FAILURES) {
 }
 
 for (const [name, failure] of FAILURES) {
-  test(`pins and access requests that fail with ${name} each say so on Documents`, async ({
+  test(`favorites and access requests that fail with ${name} each say so on Documents`, async ({
     page,
     bochord,
   }) => {
-    // The pins error shows above a list that has items.
-    await bochord.createDocument(uniqueName("Pins error"), documentHTML());
-    for (const path of ["**/v1/pins", "**/v1/access-requests"])
+    // The favorites error shows above a list that has items.
+    await bochord.createDocument(uniqueName("Favorites error"), documentHTML());
+    for (const path of ["**/v1/favorites", "**/v1/access-requests"])
       await page.route(path, failure);
     await page.goto("/app/documents");
 
-    await expect(page.getByText("Could not load your pins.")).toBeVisible(afterRetries);
+    await expect(page.getByText("Could not load your favorites.")).toBeVisible(
+      afterRetries,
+    );
     await expect(page.getByRole("button", { name: "Inbox did not load" })).toBeVisible(
       afterRetries,
     );
@@ -513,10 +517,10 @@ for (const [name, failure] of FAILURES) {
     await page.unrouteAll();
     await page
       .getByRole("alert")
-      .filter({ hasText: "Could not load your pins." })
+      .filter({ hasText: "Could not load your favorites." })
       .getByRole("button", { name: "Retry" })
       .click();
-    await expect(page.getByText("Could not load your pins.")).toBeHidden();
+    await expect(page.getByText("Could not load your favorites.")).toBeHidden();
   });
 }
 

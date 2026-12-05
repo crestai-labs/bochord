@@ -19,7 +19,7 @@ describe("sortEntries", () => {
   ];
 
   it("puts folders first, then the latest activity", () => {
-    expect(titles(sortEntries(entries, new Set()))).toEqual([
+    expect(titles(sortEntries(entries))).toEqual([
       "Labs",
       "10 · Agents",
       "1 · Basics",
@@ -27,14 +27,8 @@ describe("sortEntries", () => {
     ]);
   });
 
-  it("orders numbered names as people read them, after pinned entries", () => {
-    expect(titles(sortEntries(entries, new Set(["d10"]), "name"))).toEqual([
-      "10 · Agents",
-      "Labs",
-      "1 · Basics",
-      "2 · Prompts",
-    ]);
-    expect(titles(sortEntries(entries, new Set(), "name"))).toEqual([
+  it("orders numbered names as people read them", () => {
+    expect(titles(sortEntries(entries, "name"))).toEqual([
       "Labs",
       "1 · Basics",
       "2 · Prompts",

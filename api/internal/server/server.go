@@ -367,9 +367,9 @@ func (s *Server) routes(deps dependencies) {
 	authed.GET("/folders/:id/documents", h.listFolderDocs)
 	authed.POST("/folders/:id/documents", accessLimit, h.moveDocToFolder)
 	authed.DELETE("/folders/:id/documents/:doc_id", accessLimit, h.moveDocToRoot)
-	authed.GET("/pins", h.listPins)
-	authed.PUT("/pins/:resource_type/:resource_id", h.putPin)
-	authed.DELETE("/pins/:resource_type/:resource_id", h.deletePin)
+	authed.GET("/favorites", h.listFavorites)
+	authed.PUT("/favorites/:resource_type/:resource_id", h.putFavorite)
+	authed.DELETE("/favorites/:resource_type/:resource_id", h.deleteFavorite)
 }
 
 type handlers struct{ deps dependencies }

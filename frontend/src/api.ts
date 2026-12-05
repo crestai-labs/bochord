@@ -260,7 +260,7 @@ export type FolderEntry = {
   document?: Document;
   last_active?: string;
 };
-export type Pin = {
+export type Favorite = {
   resource_type: "document" | "folder";
   resource_id: string;
 };
@@ -854,12 +854,12 @@ export const api = {
       `/v1/documents/${doc}/access-requests/${requester.type}/${encodeURIComponent(requester.id)}`,
       { method: "DELETE" },
     ),
-  // Pins
-  listPins: () => request<{ items: Pin[] }>("/v1/pins"),
-  putPin: (resourceType: string, resourceId: string) =>
-    request<void>(`/v1/pins/${resourceType}/${resourceId}`, { method: "PUT" }),
-  deletePin: (resourceType: string, resourceId: string) =>
-    request<void>(`/v1/pins/${resourceType}/${resourceId}`, {
+  // Favorites
+  listFavorites: () => request<{ items: Favorite[] }>("/v1/favorites"),
+  putFavorite: (resourceType: string, resourceId: string) =>
+    request<void>(`/v1/favorites/${resourceType}/${resourceId}`, { method: "PUT" }),
+  deleteFavorite: (resourceType: string, resourceId: string) =>
+    request<void>(`/v1/favorites/${resourceType}/${resourceId}`, {
       method: "DELETE",
     }),
 };
