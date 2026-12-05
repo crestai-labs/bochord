@@ -8,7 +8,7 @@ const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base"
 // documents. Then the latest activity and the name, or the name only. Entries
 // with no activity time come after those with one. Favorites keep their
 // place.
-export function sortEntries(entries: FolderEntry[], order: SortOrder = "recent") {
+export function sortEntries(entries: FolderEntry[], order: SortOrder = "name") {
   const name = (e: FolderEntry) => e.folder?.title || e.document?.title || "";
   const recent = (a: FolderEntry, b: FolderEntry) =>
     Number(!!b.last_active) - Number(!!a.last_active) ||

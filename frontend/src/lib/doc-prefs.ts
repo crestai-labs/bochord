@@ -1,13 +1,14 @@
 import { createPersistentStore } from "@/lib/persistent-store";
 
-// How wide a document shows: as its own styles lay it out, or across the
-// whole frame. Most documents cap their column and center it, which leaves
-// wide margins on a wide screen.
-export type DocWidth = "document" | "full";
+// How wide a document shows: as its own styles lay it out, with the cap of
+// its column raised to a wider one, or across the whole frame. Most documents
+// cap their column and center it, which leaves wide margins on a wide screen.
+export const DOC_WIDTHS = ["document", "medium", "wide", "full"] as const;
+export type DocWidth = (typeof DOC_WIDTHS)[number];
 export const docWidthStore = createPersistentStore<DocWidth>(
   "bochord:doc-width",
   "document",
-  (parsed) => (parsed === "full" ? "full" : "document"),
+  (parsed) => DOC_WIDTHS.find((w) => w === parsed) || "document",
 );
 
 // Whether the tree shows beside a document.

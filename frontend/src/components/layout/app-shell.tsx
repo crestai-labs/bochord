@@ -63,15 +63,13 @@ export function AppShell() {
         />
       </main>
     );
-  const fullscreenDocument =
-    documentPage && new URLSearchParams(loc.search).get("fullscreen") === "1";
   return (
     // A page keeps room for its scroll bar, so that it does not move when the
     // bar comes and goes. The document page does not scroll.
     <main
       className={cn(
         "relative h-full",
-        fullscreenDocument ? "overflow-hidden" : "overflow-auto",
+        documentPage ? "overflow-hidden" : "overflow-auto",
         !documentPage && "[scrollbar-gutter:stable]",
       )}
     >

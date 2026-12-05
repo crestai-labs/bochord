@@ -84,7 +84,7 @@ it("tells a missing folder and a denied one apart", async () => {
   expect(await screen.findByText("You don't have access to this folder")).toBeVisible();
 });
 
-it("reads numbered documents in order when sorted by name", async () => {
+it("reads numbered documents in order, and by the latest when asked", async () => {
   const user = userEvent.setup();
   vi.mocked(api.listFolders).mockResolvedValue({
     items: [
@@ -106,9 +106,10 @@ it("reads numbered documents in order when sorted by name", async () => {
     (await screen.findAllByRole("link", { name: /Agents|Prompts/ })).map(
       (l) => l.textContent,
     );
-  expect((await order())[0]).toMatch(/Agents/);
-  await user.click(screen.getByRole("button", { name: "Sort by name" }));
+  // An entry keeps its place by name, until the reader asks for the latest.
   expect((await order())[0]).toMatch(/Prompts/);
-  // The folder keeps the choice, so set it back for the next test.
   await user.click(screen.getByRole("button", { name: "Sort by recent activity" }));
+  expect((await order())[0]).toMatch(/Agents/);
+  // The folder keeps the choice, so set it back for the next test.
+  await user.click(screen.getByRole("button", { name: "Sort by name" }));
 });

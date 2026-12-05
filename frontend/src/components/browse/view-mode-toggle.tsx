@@ -47,7 +47,7 @@ export function SortOrderToggle({ folderId }: { folderId: string }) {
   const orders = folderSortStore.useStore();
   return (
     <Segmented<SortOrder>
-      value={orders[folderId] || "recent"}
+      value={orders[folderId] || "name"}
       onChange={(order) => folderSortStore.write({ ...orders, [folderId]: order })}
       options={[
         { value: "recent", label: "Sort by recent activity", icon: Clock },
