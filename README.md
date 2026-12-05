@@ -7,7 +7,6 @@
 <p align="center"><strong>A safe home for the HTML documents that agents and people write</strong></p>
 
 <p align="center">
-  <a href="https://github.com/crestai-labs/bochord/actions/workflows/ci.yml"><img src="https://github.com/crestai-labs/bochord/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT" /></a>
 </p>
 
