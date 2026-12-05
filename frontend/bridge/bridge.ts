@@ -1822,15 +1822,24 @@ type Theme = "dark" | "light";
       const box = el.getBoundingClientRect();
       if (!box.width || box.right <= width + 1) continue;
       if (fixed.some((f) => f.contains(el)) || inScroller(d, el)) continue;
-      let block: Element | null = el;
-      while (block && block !== d.body) {
+      // A block in a line, as an equation on its own line in a span, makes
+      // the span that holds it the block that scrolls.
+      const holder = el.parentElement!;
+      const inLine =
+        holder !== d.body &&
+        !/^inline/.test(view.getComputedStyle(el).display) &&
+        view.getComputedStyle(holder).display === "inline";
+      let block: Element | null = inLine ? holder : el;
+      while (!inLine && block && block !== d.body) {
         const display = view.getComputedStyle(block).display;
         if (!/^(inline|contents)/.test(display) && fits(block)) break;
         block = block.parentElement;
       }
       if (!block || block === d.body) continue;
       fixed.push(block);
-      rules.add(`${pathOf(block, d.body)}{overflow-x:auto !important}`);
+      rules.add(
+        `${pathOf(block, d.body)}{${inLine ? "display:block !important;" : ""}max-width:100% !important;overflow-x:auto !important}`,
+      );
     }
     sheet.replaceSync([...rules].join(""));
   }
