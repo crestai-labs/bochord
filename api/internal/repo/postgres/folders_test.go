@@ -12,7 +12,7 @@ import (
 )
 
 // TestPostgresFolderInvariants exercises the folder rules (inheritance,
-// hierarchy limits, pins) directly against the repository.
+// hierarchy limits, favorites) directly against the repository.
 func TestPostgresFolderInvariants(t *testing.T) {
 	ctx := context.Background()
 	owner := auth.Principal{Type: auth.PrincipalUser, ID: "u_owner", Email: "folder-owner@example.com", Name: "Owner"}
@@ -20,7 +20,7 @@ func TestPostgresFolderInvariants(t *testing.T) {
 	third := auth.Principal{Type: auth.PrincipalUser, ID: "u_third", Email: "folder-third@example.com", Name: "Third"}
 
 	// newFolderStore hands each subtest an isolated database with the three
-	// principals present, so grants and pins resolve against real user rows.
+	// principals present, so grants and favorites resolve against real user rows.
 	newFolderStore := func(t *testing.T) *pgrepo.Store {
 		t.Helper()
 		store := newStore(t)
@@ -185,7 +185,7 @@ func TestPostgresFolderInvariants(t *testing.T) {
 			t.Fatalf("err=%v", err)
 		}
 	})
-	t.Run("pin access validation", func(t *testing.T) {
+	t.Run("favorite access validation", func(t *testing.T) {
 		r := newFolderStore(t)
 		root, _ := r.CreateFolder(ctx, owner, "Root", "")
 		doc, _, _ := r.CreateDocument(ctx, owner, "Doc", "", []byte("x"))
@@ -201,23 +201,23 @@ func TestPostgresFolderInvariants(t *testing.T) {
 		if role, _ := r.RoleForDocument(ctx, third, doc.ID); role != repo.RoleViewer {
 			t.Fatalf("inherited role %q", role)
 		}
-		if err := r.PutPin(ctx, third, "document", doc.ID); err != nil {
+		if err := r.PutFavorite(ctx, third, "document", doc.ID); err != nil {
 			t.Fatal(err)
 		}
 	})
-	t.Run("per principal pin isolation", func(t *testing.T) {
+	t.Run("per principal favorite isolation", func(t *testing.T) {
 		r := newFolderStore(t)
 		f1, _ := r.CreateFolder(ctx, owner, "F1", "")
 		f2, _ := r.CreateFolder(ctx, other, "F2", "")
-		if err := r.PutPin(ctx, owner, "folder", f1.ID); err != nil {
+		if err := r.PutFavorite(ctx, owner, "folder", f1.ID); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.PutPin(ctx, other, "folder", f2.ID); err != nil {
+		if err := r.PutFavorite(ctx, other, "folder", f2.ID); err != nil {
 			t.Fatal(err)
 		}
-		pins, _ := r.ListPins(ctx, owner)
-		if len(pins) != 1 || pins[0].ResourceID != f1.ID {
-			t.Fatalf("pins=%#v", pins)
+		favorites, _ := r.ListFavorites(ctx, owner)
+		if len(favorites) != 1 || favorites[0].ResourceID != f1.ID {
+			t.Fatalf("favorites=%#v", favorites)
 		}
 	})
 	t.Run("delete keeps folders that others own", func(t *testing.T) {

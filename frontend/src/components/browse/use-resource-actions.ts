@@ -11,36 +11,50 @@ export type ResourceType = "document" | "folder";
 export const FOLDER_DELETE_DESCRIPTION =
   "This deletes the folder and its subfolders. Documents inside them will move to root.";
 
-// Pin state + toggle mutation shared by every card/row action cluster. When
-// `pinned` is provided by the parent (already-fetched pin set) it wins;
-// otherwise we fall back to the pins query.
-export function useTogglePin(
+// Favorite state + toggle mutation shared by every card/row action cluster.
+// When `favorite` is provided by the parent (already-fetched favorites) it
+// wins; otherwise we fall back to the favorites query.
+export function useToggleFavorite(
   resourceType: ResourceType,
   resourceId: string,
-  pinned?: boolean,
+  favorite?: boolean,
 ) {
   const qc = useQueryClient();
-  const pins = useQuery({ queryKey: queryKeys.pins(), queryFn: api.listPins });
-  const isPinned =
-    pinned ??
-    (pins.data?.items || []).some(
+  const favorites = useQuery({
+    queryKey: queryKeys.favorites(),
+    queryFn: api.listFavorites,
+  });
+  const isFavorite =
+    favorite ??
+    (favorites.data?.items || []).some(
       (p) => p.resource_type === resourceType && p.resource_id === resourceId,
     );
   // The mutation sends the state that the reader asked for, and stays busy
-  // until the pins load again, so that the mark never shows the old state
+  // until the favorites load again, so that the mark never shows the old state
   // as the result and a second press waits.
-  const togglePin = useMutation({
-    mutationFn: (pin: boolean) =>
-      pin
-        ? api.putPin(resourceType, resourceId)
-        : api.deletePin(resourceType, resourceId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.pins() }),
-    onError: (e, pin) =>
-      toast.error(errorMessage(e, pin ? "Could not pin it" : "Could not unpin it")),
+  const toggleFavorite = useMutation({
+    mutationFn: (add: boolean) =>
+      add
+        ? api.putFavorite(resourceType, resourceId)
+        : api.deleteFavorite(resourceType, resourceId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.favorites() }),
+    onError: (e, add) =>
+      toast.error(
+        errorMessage(
+          e,
+          add ? "Could not add it to favorites" : "Could not remove it from favorites",
+        ),
+      ),
   });
-  // When the pins failed to load, the state is unknown, so that a failed
-  // list never reads as "not pinned".
-  return { unknown: pins.isError && !pins.data, isPinned, togglePin };
+  // When the favorites failed to load, the state is unknown, so that a failed
+  // list never reads as "not a favorite". It is not known yet either while
+  // they load and the parent gave no state.
+  return {
+    unknown: favorites.isError && !favorites.data,
+    loading: favorite === undefined && favorites.isPending,
+    isFavorite,
+    toggleFavorite,
+  };
 }
 
 // Delete mutation shared by every card/row action cluster. The toast names
@@ -60,7 +74,7 @@ export function useDeleteResource(
       toast.success(`Deleted “${title}”.`);
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
-      qc.invalidateQueries({ queryKey: queryKeys.pins() });
+      qc.invalidateQueries({ queryKey: queryKeys.favorites() });
     },
     onError: (e) => toast.error(errorMessage(e, "Delete failed")),
   });
@@ -97,7 +111,7 @@ export function useMoveResource() {
     onSuccess: (warning, { type, id, from, to, toTitle }) => {
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
-      qc.invalidateQueries({ queryKey: queryKeys.pins() });
+      qc.invalidateQueries({ queryKey: queryKeys.favorites() });
       qc.invalidateQueries({
         queryKey: type === "folder" ? queryKeys.folder(id) : queryKeys.document(id),
       });

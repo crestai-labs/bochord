@@ -34,7 +34,7 @@ beforeEach(() => {
       removeEventListener() {},
     }) as unknown as MediaQueryList;
   vi.spyOn(api, "me").mockResolvedValue({} as Awaited<ReturnType<typeof api.me>>);
-  vi.spyOn(api, "listPins").mockResolvedValue({ items: [] });
+  vi.spyOn(api, "listFavorites").mockResolvedValue({ items: [] });
   vi.spyOn(api, "getFolder").mockResolvedValue(reports);
   vi.spyOn(api, "listFolders").mockResolvedValue({
     items: [{ type: "document", document: plan }],

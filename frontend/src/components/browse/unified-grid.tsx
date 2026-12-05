@@ -12,7 +12,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { principalLabel, samePrincipal } from "@/lib/principals";
 import { DRAG_TYPE } from "./drag";
 import { AccessRequestMark } from "./access-request-mark";
-import { PinButton, PinnedMark } from "./pin-button";
+import { FavoriteButton, FavoriteMark } from "./favorite-button";
 import { SearchSnippet } from "./search-snippet";
 import {
   FOLDER_DELETE_DESCRIPTION,
@@ -22,10 +22,10 @@ import {
 
 export function UnifiedGrid({
   entries,
-  pinnedIds,
+  favoriteIds,
 }: {
   entries: FolderEntry[];
-  pinnedIds?: Set<string>;
+  favoriteIds?: Set<string>;
 }) {
   const me = useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
   return (
@@ -41,7 +41,7 @@ export function UnifiedGrid({
               owner={e.folder.owner}
               updated={e.last_active}
               canDelete={samePrincipal(me.data?.principal, e.folder.owner)}
-              pinned={pinnedIds?.has(e.folder.id)}
+              favorite={favoriteIds?.has(e.folder.id)}
             />
           );
         }
@@ -55,7 +55,7 @@ export function UnifiedGrid({
               owner={e.document.owner}
               updated={e.last_active}
               canDelete={samePrincipal(me.data?.principal, e.document.owner)}
-              pinned={pinnedIds?.has(docID(e.document))}
+              favorite={favoriteIds?.has(docID(e.document))}
               snippet={e.document.snippet}
             />
           );
@@ -73,7 +73,7 @@ function DraggableEntryCard({
   owner,
   updated,
   canDelete,
-  pinned,
+  favorite,
   snippet,
 }: {
   type: ResourceType;
@@ -82,7 +82,7 @@ function DraggableEntryCard({
   owner?: Principal;
   updated?: string;
   canDelete: boolean;
-  pinned?: boolean;
+  favorite?: boolean;
   snippet?: string;
 }) {
   const isFolder = type === "folder";
@@ -124,7 +124,7 @@ function DraggableEntryCard({
               <FileText className="h-[18px] w-[18px]" />
             )}
           </span>
-          {pinned && <PinnedMark />}
+          {favorite && <FavoriteMark />}
           {isFolder ? null : <AccessRequestMark documentId={id} />}
         </span>
         <div className="mt-auto min-w-0 pt-3">
@@ -149,7 +149,7 @@ function DraggableEntryCard({
         resourceId={id}
         canDelete={canDelete}
         title={title}
-        pinned={pinned}
+        favorite={favorite}
       />
     </div>
   );
@@ -163,13 +163,13 @@ function GridCardActions({
   resourceId,
   canDelete,
   title,
-  pinned,
+  favorite,
 }: {
   resourceType: ResourceType;
   resourceId: string;
   canDelete: boolean;
   title: string;
-  pinned?: boolean;
+  favorite?: boolean;
 }) {
   const del = useDeleteResource(resourceType, resourceId, title);
   return (
@@ -181,10 +181,10 @@ function GridCardActions({
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <PinButton
+      <FavoriteButton
         resourceType={resourceType}
         resourceId={resourceId}
-        pinned={pinned}
+        favorite={favorite}
         className={CARD_ACTION}
       />
       {canDelete && (

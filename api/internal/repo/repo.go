@@ -304,7 +304,7 @@ type DocumentSearch struct {
 	IncludeLabels bool
 }
 
-type Pin struct {
+type Favorite struct {
 	ResourceType string `json:"resource_type"`
 	ResourceID   string `json:"resource_id"`
 }
@@ -841,9 +841,9 @@ type Repository interface {
 	MoveDocumentToRoot(ctx context.Context, folderID, documentID string) error
 	ListFolderDocuments(ctx context.Context, principal auth.Principal, folderID string) ([]Document, error)
 	ListEffectiveAccess(ctx context.Context, resourceType, resourceID string) ([]EffectiveAccessItem, error)
-	ListPins(ctx context.Context, principal auth.Principal) ([]Pin, error)
-	PutPin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
-	DeletePin(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
+	ListFavorites(ctx context.Context, principal auth.Principal) ([]Favorite, error)
+	PutFavorite(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
+	DeleteFavorite(ctx context.Context, principal auth.Principal, resourceType, resourceID string) error
 	// CreateApprovalRequest assigns an approver. It returns ErrConflict when
 	// the approver is already assigned. It seals no version.
 	// DeleteApprovalRequest removes the assignment and revokes all of that

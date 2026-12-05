@@ -12,7 +12,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import type { SortOrder } from "@/lib/view-mode";
 import { AccessRequestMark } from "./access-request-mark";
 import { EntryName } from "./entry-table";
-import { PinnedMark } from "./pin-button";
+import { FavoriteMark } from "./favorite-button";
 import { sortEntries } from "./sort-entries";
 import { EntryActions } from "./unified-table";
 
@@ -20,7 +20,7 @@ import { EntryActions } from "./unified-table";
 type TreeContext = {
   order?: SortOrder;
   principal?: Principal;
-  pinnedIds: Set<string>;
+  favoriteIds: Set<string>;
 };
 
 // The tree view of a folder page: everything under the folder, open to the
@@ -65,7 +65,7 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
   if (!folder && !doc) return null;
   const id = folder ? folder.id : docID(doc!);
   const title = folder ? folder.title : docTitle(doc!);
-  const pinned = context.pinnedIds.has(id);
+  const favorite = context.favoriteIds.has(id);
 
   return (
     <li>
@@ -92,7 +92,7 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
             folder={!!folder}
             title={title}
           >
-            {pinned && <PinnedMark />}
+            {favorite && <FavoriteMark />}
             {folder ? null : <AccessRequestMark documentId={id} />}
           </EntryName>
         </div>
@@ -105,7 +105,7 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
           id={id}
           title={title}
           canDelete={samePrincipal(context.principal, (folder || doc)?.owner)}
-          pinned={pinned}
+          favorite={favorite}
           className="max-sm:hidden"
         />
       </div>
@@ -115,11 +115,7 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
           {contents.data ? (
             contents.data.items.length ? (
               <TreeLevel
-                entries={sortEntries(
-                  contents.data.items,
-                  context.pinnedIds,
-                  context.order,
-                )}
+                entries={sortEntries(contents.data.items, context.order)}
                 {...context}
               />
             ) : (
