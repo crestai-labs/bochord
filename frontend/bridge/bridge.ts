@@ -1693,8 +1693,14 @@ type Theme = "dark" | "light";
     } catch (e) {}
   }
 
-  // The width that the reader asked for. "full" lifts the cap that a document
-  // puts on its own column, so that the text fills a wide frame.
+  // The width that the reader asked for: the cap, in pixels, that the column
+  // of a document takes in place of its own narrower one. "full" takes the
+  // cap away.
+  const WIDTH_CAPS: Record<string, number> = {
+    medium: 960,
+    wide: 1280,
+    full: Infinity,
+  };
   let curWidth = initialWidth();
   function initialWidth(): string {
     try {
@@ -1703,12 +1709,18 @@ type Theme = "dark" | "light";
       return "";
     }
   }
-  // The rules that lift the caps, one sheet for each document. A sheet keeps
-  // the elements of the document as they are, so that the editor and the
-  // comments read the source that the author wrote.
-  const widthSheets = new WeakMap<Document, CSSStyleSheet>();
+  // The rules that change the layout, one sheet for each document. A sheet
+  // keeps the elements of the document as they are, so that the editor and
+  // the comments read the source that the author wrote.
+  const layoutSheets = new WeakMap<Document, CSSStyleSheet>();
   // The elements that hold no column of text.
   const NO_COLUMN = /^(img|svg|video|canvas|table|pre|figure|iframe|script|style)$/;
+  // A frame under this width is a phone: the document fits its width there.
+  const NARROW = 700;
+  // A figure shrinks to the frame down to this share of the width that its
+  // author asked for. A smaller one keeps its sideways scroll, as its words
+  // would be too small to read.
+  const FIGURE_FLOOR = 0.35;
 
   // The selector of one element, as its place under the body.
   function pathOf(el: Element, body: Element): string {
@@ -1721,63 +1733,144 @@ type Theme = "dark" | "light";
     return ["body", ...parts].join(" > ");
   }
 
-  // The columns of a level: blocks that cap their width, are narrower than
-  // their parent for it, and stand in its middle. A block at one side is a
-  // layout choice of the author, and stays.
-  function cappedColumns(d: Document, root: Element, depth: number, out: Element[]) {
+  // The columns of a level: blocks that cap their width under `cap`, are
+  // narrower than their parent for it, and stand in its middle. A block at
+  // one side is a layout choice of the author, and stays.
+  function cappedColumns(
+    d: Document,
+    root: Element,
+    cap: number,
+    depth: number,
+    out: Element[],
+  ) {
     const view = d.defaultView!;
     for (const el of Array.from(root.children).slice(0, 40)) {
       if (NO_COLUMN.test(el.localName)) continue;
       const style = view.getComputedStyle(el);
       if (style.display === "none" || style.position === "fixed") continue;
-      const cap = style.maxWidth.endsWith("px") ? parseFloat(style.maxWidth) : 0;
+      const own = style.maxWidth.endsWith("px") ? parseFloat(style.maxWidth) : 0;
       const left = parseFloat(style.marginLeft) || 0;
       const right = parseFloat(style.marginRight) || 0;
-      if (cap >= 480 && left > 8 && Math.abs(left - right) < 2) out.push(el);
-      if (depth < 3) cappedColumns(d, el, depth + 1, out);
+      if (own >= 480 && own < cap && left > 8 && Math.abs(left - right) < 2)
+        out.push(el);
+      if (depth < 3) cappedColumns(d, el, cap, depth + 1, out);
     }
   }
 
-  function applyWidth(w?: unknown): void {
+  // widen adds the rules that raise the caps of the columns.
+  function widen(d: Document, sheet: CSSStyleSheet, rules: Set<string>): void {
+    const cap = WIDTH_CAPS[curWidth];
+    if (!cap) return;
+    const view = d.defaultView!;
+    const to = `{max-width:${cap === Infinity ? "none" : `${cap}px`} !important}`;
+    // A column in a column shows its cap only when the outer one is wide.
+    for (let pass = 0; pass < 3; pass++) {
+      const before = rules.size;
+      const bodyStyle = view.getComputedStyle(d.body);
+      if (
+        bodyStyle.maxWidth.endsWith("px") &&
+        parseFloat(bodyStyle.maxWidth) < cap &&
+        parseFloat(bodyStyle.marginLeft) > 8
+      )
+        rules.add(`body${to}`);
+      const found: Element[] = [];
+      cappedColumns(d, d.body, cap, 0, found);
+      for (const el of found) rules.add(`${pathOf(el, d.body)}${to}`);
+      if (rules.size === before) break;
+      sheet.replaceSync([...rules].join(""));
+    }
+  }
+
+  // Whether an ancestor of the element scrolls or cuts what goes out of it.
+  function inScroller(d: Document, el: Element): boolean {
+    const view = d.defaultView!;
+    for (let p = el.parentElement; p && p !== d.body; p = p.parentElement)
+      if (view.getComputedStyle(p).overflowX !== "visible") return true;
+    return false;
+  }
+
+  // fit adds the rules that keep a document in a narrow frame, so that the
+  // page does not move sideways under the finger. Figures shrink to the
+  // frame, long words break, and what is still too wide scrolls in its own
+  // block.
+  function fit(d: Document, sheet: CSSStyleSheet, rules: Set<string>): void {
+    const view = d.defaultView!;
+    const root = d.documentElement;
+    const width = root.clientWidth;
+    if (!width || width >= NARROW) return;
+    // A long address or name breaks, but only where its line has no room.
+    rules.add("html{overflow-wrap:break-word}");
+    for (const el of Array.from(d.querySelectorAll("svg,img,canvas,video"))) {
+      if ((el as SVGElement).ownerSVGElement || !el.parentElement) continue;
+      const style = view.getComputedStyle(el);
+      const asked = Math.max(
+        parseFloat(style.minWidth) || 0,
+        el.getBoundingClientRect().width,
+      );
+      if (asked <= el.parentElement.clientWidth + 1) continue;
+      const floor = `max(100%,${Math.round(asked * FIGURE_FLOOR)}px)`;
+      rules.add(
+        `${pathOf(el, d.body)}{min-width:${floor} !important;max-width:${floor} !important;height:auto !important}`,
+      );
+    }
+    sheet.replaceSync([...rules].join(""));
+    if (root.scrollWidth <= width + 1) return;
+    // What still goes out of the page scrolls in the nearest block that fits.
+    const fixed: Element[] = [];
+    const fits = (el: Element) => el.getBoundingClientRect().right <= width + 1;
+    for (const el of Array.from(d.body.querySelectorAll("*")).slice(0, 20000)) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || box.right <= width + 1) continue;
+      if (fixed.some((f) => f.contains(el)) || inScroller(d, el)) continue;
+      // A block in a line, as an equation on its own line in a span, makes
+      // the span that holds it the block that scrolls.
+      const holder = el.parentElement!;
+      const inLine =
+        holder !== d.body &&
+        !/^inline/.test(view.getComputedStyle(el).display) &&
+        view.getComputedStyle(holder).display === "inline";
+      let block: Element | null = inLine ? holder : el;
+      while (!inLine && block && block !== d.body) {
+        const display = view.getComputedStyle(block).display;
+        if (!/^(inline|contents)/.test(display) && fits(block)) break;
+        block = block.parentElement;
+      }
+      if (!block || block === d.body) continue;
+      fixed.push(block);
+      rules.add(
+        `${pathOf(block, d.body)}{${inLine ? "display:block !important;" : ""}max-width:100% !important;overflow-x:auto !important}`,
+      );
+    }
+    sheet.replaceSync([...rules].join(""));
+  }
+
+  function applyLayout(w?: unknown): void {
     if (typeof w === "string") curWidth = w;
     const d = doc();
     const view = d?.defaultView;
     if (!d || !d.body || !view) return;
     try {
-      let sheet = widthSheets.get(d);
+      let sheet = layoutSheets.get(d);
       if (!sheet) {
-        if (curWidth !== "full") return;
         sheet = new (view as Window & typeof globalThis).CSSStyleSheet();
-        widthSheets.set(d, sheet);
+        layoutSheets.set(d, sheet);
         d.adoptedStyleSheets = [...d.adoptedStyleSheets, sheet];
       }
-      // The document shows at its own width for the measure, and the frame
-      // paints only the result.
+      // The document shows as its author laid it out for the measure, and
+      // the frame paints only the result.
       sheet.replaceSync("");
-      if (curWidth !== "full") return;
       const rules = new Set<string>();
-      // A column in a column shows its cap only when the outer one is wide.
-      for (let pass = 0; pass < 3; pass++) {
-        const before = rules.size;
-        const bodyStyle = view.getComputedStyle(d.body);
-        if (bodyStyle.maxWidth.endsWith("px") && parseFloat(bodyStyle.marginLeft) > 8)
-          rules.add("body{max-width:none !important}");
-        const found: Element[] = [];
-        cappedColumns(d, d.body, 0, found);
-        for (const el of found)
-          rules.add(`${pathOf(el, d.body)}{max-width:none !important}`);
-        if (rules.size === before) break;
-        sheet.replaceSync([...rules].join(""));
-      }
+      widen(d, sheet, rules);
+      fit(d, sheet, rules);
     } catch (e) {}
   }
-  // A frame that grows can show a cap that a narrow one hid.
-  let widthFrame = 0;
-  function scheduleWidth(): void {
-    if (curWidth !== "full" || widthFrame) return;
-    widthFrame = requestAnimationFrame(() => {
-      widthFrame = 0;
-      applyWidth();
+  // A frame of another width can show a cap, or lose its room.
+  let layoutFrame = 0;
+  function scheduleLayout(): void {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      applyLayout();
     });
   }
 
@@ -2530,8 +2623,10 @@ type Theme = "dark" | "light";
     announcedTheme = reloadExpected ? curTheme : null;
     reloadExpected = false;
     applyTheme(curTheme);
-    applyWidth();
-    d.defaultView?.addEventListener("resize", scheduleWidth);
+    applyLayout();
+    d.defaultView?.addEventListener("resize", scheduleLayout);
+    // Images and fonts that come late change what goes out of the page.
+    d.defaultView?.addEventListener("load", scheduleLayout);
     // Track the selection gesture so mutation repairs never run mid-drag
     // (they would make the browser stop rendering the native selection).
     d.addEventListener("mousedown", () => {
@@ -2958,7 +3053,7 @@ type Theme = "dark" | "light";
     else if (e.data.type === "bochord:theme") {
       hostPointer = String(e.data.pointer ?? "");
       applyTheme(e.data.theme);
-      applyWidth(e.data.width);
+      applyLayout(e.data.width);
     } else if (e.data.type === "bochord:kv-response") {
       const requestId = String(e.data.requestId || "");
       const pending = kvPending[requestId];

@@ -14,8 +14,9 @@ export const folderViewModeStore = createPersistentStore<FolderViewMode>(
   "tree",
 );
 
-// The order of each folder that the reader sorts by name, so that numbered
-// documents read in order. Other folders show the latest activity first.
+// The order of each folder that the reader sorts by the latest activity.
+// Other folders, and the top level, show their entries by name, so that an
+// entry keeps its place and numbered documents read in order.
 export type SortOrder = "recent" | "name";
 export const folderSortStore = createPersistentStore<Record<string, SortOrder>>(
   "bochord:folder-sort",

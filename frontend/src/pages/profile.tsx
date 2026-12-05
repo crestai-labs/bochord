@@ -1,7 +1,16 @@
 import { Page, PageHeader, SettingsNav } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { useTitle } from "@/lib/use-title";
-import { AlignCenter, LogOut, Monitor, Moon, MoveHorizontal, Sun } from "lucide-react";
+import {
+  AlignCenter,
+  ChevronsLeftRight,
+  LogOut,
+  Maximize2,
+  Monitor,
+  Moon,
+  MoveHorizontal,
+  Sun,
+} from "lucide-react";
 import { Avatar, Center, Skeleton } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,16 +108,18 @@ export function ProfilePage() {
           <CardHeader>
             <CardTitle>Document width</CardTitle>
             <CardDescription>
-              Most documents keep their text in a narrow column. Full width lets it fill
-              the screen.
+              Most documents keep their text in a narrow column, with margins at both
+              sides. A wider setting takes the room from the margins.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] dark:ring-transparent">
+            <div className="grid grid-cols-2 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] sm:grid-cols-4 dark:ring-transparent">
               {(
                 [
                   ["document", "As written", AlignCenter],
-                  ["full", "Full width", MoveHorizontal],
+                  ["medium", "Medium", ChevronsLeftRight],
+                  ["wide", "Wide", MoveHorizontal],
+                  ["full", "Full", Maximize2],
                 ] as const
               ).map(([v, label, Icon]) => (
                 <button
