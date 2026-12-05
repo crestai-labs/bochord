@@ -25,3 +25,14 @@ export const closedFoldersStore = createPersistentStore<string[]>(
   [],
   (parsed) => (Array.isArray(parsed) ? parsed.map(String) : []),
 );
+
+// The size that a document shows at, in percent. A phone shows the text of
+// most documents larger than a reader needs, and a smaller size shows more of
+// the page.
+export const DOC_ZOOMS = [70, 80, 90, 100, 110, 125] as const;
+export type DocZoom = (typeof DOC_ZOOMS)[number];
+export const docZoomStore = createPersistentStore<DocZoom>(
+  "bochord:doc-zoom",
+  100,
+  (parsed) => DOC_ZOOMS.find((z) => z === parsed) || 100,
+);

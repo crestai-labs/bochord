@@ -18,6 +18,25 @@
         background: #131415;
         color-scheme: dark;
       }
+      /* iOS 26 blurs the top of a Home Screen app unless a fixed, opaque bar
+         of the full width is there. This strip is one for WebKit, which reads
+         its background color, and paints nothing: the clip leaves the color
+         to text, and it has none. */
+      #top-fill {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12px;
+        z-index: 2147483647;
+        pointer-events: none;
+        background-color: var(--top-fill, #ffffff);
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+      html.dark #top-fill {
+        background-color: var(--top-fill, #131415);
+      }
     </style>
     <script>
       try {
@@ -31,6 +50,7 @@
     </script>
   </head>
   <body>
+    <div id="top-fill" aria-hidden="true"></div>
     <div id="root"></div>
     <script>
       window.__BOCHORD_PUBLIC_URL__ = "__BOCHORD_PUBLIC_URL_VALUE__";

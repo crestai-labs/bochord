@@ -1,3 +1,4 @@
+import { docZoomStore } from "@/lib/doc-prefs";
 import {
   parseTextLink,
   textLinkAnchor,
@@ -468,10 +469,13 @@ export function RenderFrame({
   // Zoom is anchored to the cursor position (magnifying-glass feel).
   // Zoom-in only: shrinking below 100% leaves dead space around the document
   // and reads as a broken layout, so 1 is the floor.
-  const MIN_SCALE = 1;
+  // The size that the reader set in the profile is where the zoom starts, and
+  // its floor when that is under 100%.
+  const base = docZoomStore.useStore() / 100;
+  const MIN_SCALE = Math.min(1, base);
   const MAX_SCALE = 4;
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(base);
   // What a screen reader hears of a control in the document that confirms
   // in place.
   const [said, setSaid] = useState("");
@@ -482,7 +486,11 @@ export function RenderFrame({
     const timer = setTimeout(() => setSaid(""), COPIED_MS);
     return () => clearTimeout(timer);
   }, [said]);
-  const scaleRef = useRef(1);
+  const scaleRef = useRef(base);
+  useEffect(() => {
+    scaleRef.current = base;
+    setScale(base);
+  }, [base]);
   const cursorRef = useRef({ x: 0, y: 0 });
 
   // The page scrolls the document to a place, in pixels of the page.
@@ -531,7 +539,7 @@ export function RenderFrame({
         postToFrame({ type: "bochord:request-comment-positions" });
       });
     },
-    [postToFrame],
+    [postToFrame, MIN_SCALE],
   );
 
   useEffect(() => {
@@ -893,7 +901,7 @@ export function RenderFrame({
       </Center>
     );
 
-  const showZoomBadge = Math.round(scale * 100) !== 100;
+  const showZoomBadge = Math.round(scale * 100) !== Math.round(base * 100);
 
   return (
     <div ref={wrapperRef} className="relative h-full w-full overflow-auto">
@@ -960,8 +968,8 @@ export function RenderFrame({
         <button
           type="button"
           onClick={() => {
-            scaleRef.current = 1;
-            setScale(1);
+            scaleRef.current = base;
+            setScale(base);
             const wrapper = wrapperRef.current;
             if (wrapper) {
               wrapper.scrollLeft = 0;

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { CloudOff, LogOut } from "lucide-react";
 import { InboxMenu, AccountMenu, TopBar } from "./topbar";
@@ -34,6 +35,14 @@ export function AppShell() {
   const signInPath = useSignInPath();
   const signOut = useSignOut();
   const documentPage = loc.pathname.startsWith("/app/d/");
+  // The strip that gives iOS the color of the status bar takes the color of
+  // the bar under it: the bar of a document, or the page.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (documentPage) root.style.setProperty("--top-fill", "var(--color-chrome)");
+    else root.style.setProperty("--top-fill", "var(--color-bg)");
+    return () => void root.style.removeProperty("--top-fill");
+  }, [documentPage]);
   // A signed-out reader can open a document. The document page sends them
   // to sign in when the server does not let them read it.
   if (me.unauth && !documentPage) return <Navigate to={signInPath} replace />;
