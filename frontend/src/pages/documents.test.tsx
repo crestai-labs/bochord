@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -59,7 +59,7 @@ describe("DocumentsPage search", () => {
         removeEventListener() {},
       }) as unknown as MediaQueryList;
     vi.spyOn(api, "me").mockResolvedValue({} as Awaited<ReturnType<typeof api.me>>);
-    vi.spyOn(api, "listPins").mockResolvedValue({ items: [] });
+    vi.spyOn(api, "listFavorites").mockResolvedValue({ items: [] });
     vi.spyOn(api, "listFolders").mockResolvedValue({ items: [], has_more: false });
     vi.spyOn(api, "listDocuments").mockImplementation(async (q) => ({
       items: q ? [{ ...plan, snippet: "the \u0002plan\u0003" }] : [plan],
@@ -149,15 +149,38 @@ describe("DocumentsPage search", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("says when the pins do not load, and loads them on Retry", async () => {
+  it("lists the favorites above the documents, and not above search results", async () => {
+    vi.mocked(api.listFavorites).mockResolvedValue({
+      items: [{ resource_type: "folder", resource_id: "fld_1" }],
+    });
+    vi.spyOn(api, "getFolder").mockResolvedValue({ id: "fld_1", title: "Reports" });
+    renderDocuments("/app/documents");
+    const favorites = await screen.findByRole("navigation", { name: "Favorites" });
+    expect(within(favorites).getByRole("link", { name: "Reports" })).toHaveAttribute(
+      "href",
+      "/app/folders/fld_1",
+    );
+    expect(
+      favorites.compareDocumentPosition(
+        screen.getByRole("heading", { name: "Documents" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    cleanup();
+
+    renderDocuments("/app/documents?q=plan");
+    expect(await screen.findByRole("heading", { name: "Results" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Favorites" })).toBeNull();
+  });
+
+  it("says when the favorites do not load, and loads them on Retry", async () => {
     const user = userEvent.setup();
-    vi.mocked(api.listPins).mockRejectedValue(new Error("503"));
+    vi.mocked(api.listFavorites).mockRejectedValue(new Error("503"));
     renderDocuments("/app/documents");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load your pins",
+      "Could not load your favorites",
     );
 
-    vi.mocked(api.listPins).mockResolvedValue({ items: [] });
+    vi.mocked(api.listFavorites).mockResolvedValue({ items: [] });
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });

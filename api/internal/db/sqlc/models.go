@@ -241,6 +241,14 @@ type DocumentWorkspaceEntry struct {
 	AddedAt       pgtype.Timestamptz
 }
 
+type Favorite struct {
+	PrincipalType string
+	PrincipalID   string
+	ResourceType  string
+	ResourceID    string
+	FavoritedAt   pgtype.Timestamptz
+}
+
 type Folder struct {
 	ID             string
 	Title          string
@@ -329,14 +337,6 @@ type OwnershipTransfer struct {
 	InitiatedAt      pgtype.Timestamptz
 	AcceptedAt       pgtype.Timestamptz
 	Status           string
-}
-
-type Pin struct {
-	PrincipalType string
-	PrincipalID   string
-	ResourceType  string
-	ResourceID    string
-	PinnedAt      pgtype.Timestamptz
 }
 
 type ResourceGrant struct {

@@ -1,3 +1,4 @@
+import { DocSidebarToggle } from "./doc-sidebar";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +22,7 @@ import {
   MousePointer2Off,
   Pencil,
   Share2,
+  Star,
   Tag,
   Trash2,
   X,
@@ -60,6 +62,7 @@ import { LoadErrorLine } from "@/components/error-state";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { MoveDialog } from "@/components/browse/move-dialog";
+import { useToggleFavorite } from "@/components/browse/use-resource-actions";
 import {
   api,
   type ApprovalStatus,
@@ -228,6 +231,7 @@ export function DocBar({
   return (
     <DocBarFrame
       home="/app/documents"
+      lead={principal ? <DocSidebarToggle /> : null}
       folder={
         parentFolder && {
           to: `/app/folders/${parentFolder.id}`,
@@ -393,6 +397,7 @@ export function DocBar({
               <DropdownSeparator />
             </DropdownGroup>
           ) : null}
+          {signIn ? null : <FavoriteItem docId={docId} />}
           <DropdownItem onSelect={() => setHistoryOpen(true)}>
             <History className="size-4" /> History
           </DropdownItem>
@@ -909,6 +914,23 @@ function StopFollowing({
         <X className="size-3.5" />
       </Button>
     </motion.div>
+  );
+}
+
+// FavoriteItem adds the document to the reader's favorites, or removes it.
+function FavoriteItem({ docId }: { docId: string }) {
+  const { unknown, loading, isFavorite, toggleFavorite } = useToggleFavorite(
+    "document",
+    docId,
+  );
+  return (
+    <DropdownItem
+      disabled={unknown || loading || toggleFavorite.isPending}
+      onSelect={() => toggleFavorite.mutate(!isFavorite)}
+    >
+      <Star className={cn("size-4", isFavorite && "fill-current")} />
+      {isFavorite ? "Remove from favorites" : "Add to favorites"}
+    </DropdownItem>
   );
 }
 

@@ -1855,20 +1855,20 @@ func (s *Store) ListEffectiveAccess(ctx context.Context, rt, rid string) ([]repo
 	}
 	return out, nil
 }
-func (s *Store) ListPins(ctx context.Context, p auth.Principal) ([]repo.Pin, error) {
-	rows, err := s.q.ListPins(ctx, dbsqlc.ListPinsParams{PrincipalType: string(p.Type), PrincipalID: p.ID})
+func (s *Store) ListFavorites(ctx context.Context, p auth.Principal) ([]repo.Favorite, error) {
+	rows, err := s.q.ListFavorites(ctx, dbsqlc.ListFavoritesParams{PrincipalType: string(p.Type), PrincipalID: p.ID})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]repo.Pin, 0, len(rows))
+	out := make([]repo.Favorite, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, repo.Pin{ResourceType: r.ResourceType, ResourceID: r.ResourceID})
+		out = append(out, repo.Favorite{ResourceType: r.ResourceType, ResourceID: r.ResourceID})
 	}
 	return out, nil
 }
-func (s *Store) PutPin(ctx context.Context, p auth.Principal, rt, rid string) error {
-	return s.q.PutPin(ctx, dbsqlc.PutPinParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
+func (s *Store) PutFavorite(ctx context.Context, p auth.Principal, rt, rid string) error {
+	return s.q.PutFavorite(ctx, dbsqlc.PutFavoriteParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
 }
-func (s *Store) DeletePin(ctx context.Context, p auth.Principal, rt, rid string) error {
-	return s.q.DeletePin(ctx, dbsqlc.DeletePinParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
+func (s *Store) DeleteFavorite(ctx context.Context, p auth.Principal, rt, rid string) error {
+	return s.q.DeleteFavorite(ctx, dbsqlc.DeleteFavoriteParams{PrincipalType: string(p.Type), PrincipalID: p.ID, ResourceType: rt, ResourceID: rid})
 }

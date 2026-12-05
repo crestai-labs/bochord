@@ -99,9 +99,9 @@ function FolderView({ id }: { id: string }) {
     enabled: !!id,
     meta: { suppressGlobalError: true },
   });
-  const pins = useQuery({
-    queryKey: queryKeys.pins(),
-    queryFn: api.listPins,
+  const favorites = useQuery({
+    queryKey: queryKeys.favorites(),
+    queryFn: api.listFavorites,
   });
   const me = useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
   const isOwner = samePrincipal(me.data?.principal, folder.data?.owner);
@@ -118,9 +118,9 @@ function FolderView({ id }: { id: string }) {
   const viewMode = folderViewModeStore.useStore();
   useTitle(folder.data?.title || "Folder");
 
-  const pinnedIds = useMemo(
-    () => new Set((pins.data?.items || []).map((p) => p.resource_id)),
-    [pins.data],
+  const favoriteIds = useMemo(
+    () => new Set((favorites.data?.items || []).map((p) => p.resource_id)),
+    [favorites.data],
   );
 
   const [newFolderOpen, setNewFolderOpen] = useState(false);
@@ -136,7 +136,7 @@ function FolderView({ id }: { id: string }) {
       toast.success(`Deleted folder “${folder.data?.title}”.`);
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
-      qc.invalidateQueries({ queryKey: queryKeys.pins() });
+      qc.invalidateQueries({ queryKey: queryKeys.favorites() });
       qc.removeQueries({ queryKey: queryKeys.folder(id) });
     },
     onError: (e) => toast.error(errorMessage(e, "Delete failed")),
@@ -350,9 +350,9 @@ function FolderView({ id }: { id: string }) {
             Could not refresh what is in this folder. It may be out of date.
           </LoadErrorLine>
         ) : null}
-        {pins.isError && visibleItems.length ? (
-          <LoadErrorLine boxed query={pins}>
-            Could not load your pins. Pinned items show in their usual place.
+        {favorites.isError && visibleItems.length ? (
+          <LoadErrorLine boxed query={favorites}>
+            Could not load your favorites. The stars do not show.
           </LoadErrorLine>
         ) : null}
         {contents.error && !contents.data ? (
@@ -382,7 +382,11 @@ function FolderView({ id }: { id: string }) {
             }
           />
         ) : (
-          <FolderContents folderId={id} items={visibleItems} pinnedIds={pinnedIds} />
+          <FolderContents
+            folderId={id}
+            items={visibleItems}
+            favoriteIds={favoriteIds}
+          />
         )}
         {readme ? <FolderReadme document={readme} /> : null}
 
@@ -498,33 +502,33 @@ function FolderReadme({
 function FolderContents({
   folderId,
   items,
-  pinnedIds,
+  favoriteIds,
 }: {
   folderId: string;
   items: FolderEntry[];
-  pinnedIds: Set<string>;
+  favoriteIds: Set<string>;
 }) {
   const me = useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
   const viewMode = folderViewModeStore.useStore();
   const order = folderSortStore.useStore()[folderId];
 
-  const entries = sortEntries(items, pinnedIds, order);
+  const entries = sortEntries(items, order);
 
   return viewMode === "tree" ? (
     <FolderTree
       entries={entries}
       order={order}
       principal={me.data?.principal}
-      pinnedIds={pinnedIds}
+      favoriteIds={favoriteIds}
     />
   ) : viewMode === "list" ? (
     <UnifiedTable
       entries={entries}
       principal={me.data?.principal}
-      pinnedIds={pinnedIds}
+      favoriteIds={favoriteIds}
     />
   ) : (
-    <UnifiedGrid entries={entries} pinnedIds={pinnedIds} />
+    <UnifiedGrid entries={entries} favoriteIds={favoriteIds} />
   );
 }
 
