@@ -30,7 +30,7 @@ for (const [width, people, account] of [
     const viewers = page.getByRole("group", { name: "People viewing this document" });
     if (people) await expect(viewers.getByRole("button")).toHaveCount(1);
     const names = (await barOrder(page)).filter(
-      (name) => !/^(Rename|bochord home|Back to)/.test(name),
+      (name) => !/^(Rename|bochord home|Back to|Documents$)/.test(name),
     );
     expect(names).toEqual([
       ...(people ? [expect.stringMatching(/reviewer/i)] : []),

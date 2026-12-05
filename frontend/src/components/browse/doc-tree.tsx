@@ -39,6 +39,14 @@ function TreeLevel({
     // The tree shows the error in the folder's place.
     meta: { suppressGlobalError: true },
   });
+  // The top level lists its folders only, so its documents come from the
+  // list of all documents: those of its first page that are in no folder.
+  const loose = useQuery({
+    queryKey: [...queryKeys.documents(), "tree"],
+    queryFn: () => api.listDocuments(),
+    enabled: !folderId,
+    meta: { suppressGlobalError: true },
+  });
   const order = folderSortStore.useStore()[folderId || ""];
   const pad = { paddingLeft: 8 + depth * 14 + 20 };
   if (!contents.data)
@@ -53,7 +61,17 @@ function TreeLevel({
         <Skeleton className="my-2 h-4 w-32" />
       </div>
     );
-  if (!contents.data.items.length)
+  const items: FolderEntry[] = [
+    ...contents.data.items,
+    ...(folderId ? [] : loose.data?.items || [])
+      .filter((d) => !d.parent_folder_id)
+      .map((d) => ({
+        type: "document" as const,
+        document: d,
+        last_active: d.updated_at,
+      })),
+  ];
+  if (!items.length)
     return depth ? (
       <p className="py-1.5 text-xs text-[var(--color-fg-muted)]" style={pad}>
         Empty
@@ -61,7 +79,7 @@ function TreeLevel({
     ) : null;
   return (
     <ul>
-      {sortEntries(contents.data.items, order).map((entry) => (
+      {sortEntries(items, order).map((entry) => (
         <TreeNode
           key={entry.folder?.id || entry.document?.id}
           entry={entry}

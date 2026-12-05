@@ -17,7 +17,7 @@ const doc = (id: string, title: string): FolderEntry => ({
 });
 
 const levels: Record<string, FolderEntry[]> = {
-  "": [folder("fld_mm", "mm"), doc("doc_top", "Overview")],
+  "": [folder("fld_mm", "mm")],
   fld_mm: [folder("fld_report", "report"), doc("doc_notes", "Notes")],
   fld_report: [doc("doc_ch2", "Chapter 2")],
 };
@@ -35,6 +35,14 @@ function renderTree(currentId?: string) {
 
 beforeEach(() => {
   closedFoldersStore.write([]);
+  // The top level takes its documents from the list of all documents.
+  vi.spyOn(api, "listDocuments").mockResolvedValue({
+    items: [
+      { id: "doc_top", title: "Overview" },
+      { id: "doc_notes", title: "Notes", parent_folder_id: "fld_mm" },
+    ],
+    has_more: false,
+  });
   vi.spyOn(api, "listFolders").mockImplementation(async (id) => ({
     items: levels[id || ""] || [],
     has_more: false,
@@ -48,6 +56,8 @@ it("shows every level from the top, and marks the open document", async () => {
   const current = await screen.findByRole("link", { name: "Chapter 2" });
   expect(current).toHaveAttribute("href", "/app/d/doc_ch2");
   expect(current).toHaveAttribute("aria-current", "page");
+  // A document in a folder shows in its folder only.
+  expect(screen.getAllByRole("link", { name: "Notes" })).toHaveLength(1);
   expect(screen.getByRole("link", { name: "Notes" })).not.toHaveAttribute(
     "aria-current",
   );

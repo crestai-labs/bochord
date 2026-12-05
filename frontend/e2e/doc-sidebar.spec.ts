@@ -4,7 +4,7 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><title>Column</ti
 <style>main{max-width:600px;margin:0 auto}</style></head>
 <body><main><h1>Column</h1><p>The text of a narrow column.</p></main></body></html>`;
 
-test("the sidebar of a document lists the documents, and marks the open one", async ({
+test("the sidebar of a document lists the documents beside it", async ({
   page,
   bochord,
 }) => {
@@ -35,7 +35,7 @@ test("Full width lifts the cap of the column of a document", async ({
   await expect(main).toBeVisible();
   expect((await main.boundingBox())!.width).toBe(600);
 
-  await page.goto("/app/profile");
+  await page.goto("/app/settings/profile");
   await page.getByRole("button", { name: "Full width" }).click();
   await page.goto(`/app/d/${document.id}`);
   await expect.poll(async () => (await main.boundingBox())!.width).toBeGreaterThan(900);
