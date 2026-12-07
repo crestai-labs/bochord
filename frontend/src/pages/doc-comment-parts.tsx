@@ -68,6 +68,7 @@ import { useSelf } from "@/lib/hooks";
 import { useDoc } from "./doc-context";
 import { CommentBody, MentionTextarea } from "./doc-comment-text";
 import { ReactionBar } from "./doc-comment-reactions";
+import { t, useT } from "@/i18n";
 
 // The parts of a comment thread, which the comments panel uses. The structure
 // follows Figma, in bochord' own look. Each message has its avatar, name and
@@ -100,8 +101,8 @@ function copyLink(commentId: string) {
   const url = new URL(window.location.pathname, window.location.origin);
   url.searchParams.set("comment", commentId);
   void navigator.clipboard.writeText(url.toString()).then(
-    () => toast.success("Comment link copied."),
-    () => toast.error("Could not copy the comment link."),
+    () => toast.success(t("comments.linkCopied")),
+    () => toast.error(t("comments.linkCopyFailed")),
   );
 }
 
@@ -117,6 +118,7 @@ export function MoreMenu({
   thread: boolean;
   className?: string;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const { principal, canEdit, setPlacingPin } = useDoc();
   const [confirming, setConfirming] = useState(false);
@@ -128,10 +130,10 @@ export function MoreMenu({
     mutationFn: () => api.deleteComment(docId, c.id),
     onSuccess: () => {
       forgetWords(docId, c);
-      toast.success("Deleted.");
+      toast.success(t("comments.deleted"));
       q.invalidateQueries({ queryKey: queryKeys.comments(docId) });
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not delete comment")),
+    onError: (e) => toast.error(errorMessage(e, t("comments.deleteFailed"))),
   });
   const mine = samePrincipal(principal, c.author);
   return (
@@ -141,7 +143,9 @@ export function MoreMenu({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={thread ? "More actions" : "Message actions"}
+            aria-label={
+              thread ? t("comments.moreActions") : t("comments.messageActions")
+            }
             className={cn("h-8 w-8 shrink-0", muted, className)}
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -158,13 +162,13 @@ export function MoreMenu({
           }}
         >
           <DropdownItem onSelect={() => copyLink(c.id)}>
-            <Link2 className="h-4 w-4" /> Copy link
+            <Link2 className="h-4 w-4" /> {t("comments.copyLink")}
           </DropdownItem>
           {thread && canMovePin(c, canEdit, principal) ? (
             <DropdownItem
               onSelect={() => (afterClose.current = () => setPlacingPin(c.id))}
             >
-              <MapPin className="h-4 w-4" /> Move pin
+              <MapPin className="h-4 w-4" /> {t("comments.movePin")}
             </DropdownItem>
           ) : null}
           {mine ? (
@@ -180,7 +184,7 @@ export function MoreMenu({
                   }))
               }
             >
-              <Pencil className="h-4 w-4" /> Edit
+              <Pencil className="h-4 w-4" /> {t("comments.edit")}
             </DropdownItem>
           ) : null}
           {mine ? (
@@ -188,7 +192,8 @@ export function MoreMenu({
               onSelect={() => setConfirming(true)}
               className="text-rose-600 dark:text-rose-400"
             >
-              <Trash2 className="h-4 w-4" /> {thread ? "Delete thread" : "Delete reply"}
+              <Trash2 className="h-4 w-4" />{" "}
+              {thread ? t("comments.deleteThread") : t("comments.deleteReply")}
             </DropdownItem>
           ) : null}
         </DropdownContent>
@@ -196,17 +201,15 @@ export function MoreMenu({
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogTitle>
-            {thread ? "Delete thread?" : "Delete reply?"}
+            {thread ? t("comments.deleteThreadAsk") : t("comments.deleteReplyAsk")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {thread
-              ? "This removes the comment and all its replies permanently."
-              : "This removes the reply permanently."}
+            {thread ? t("comments.deleteThreadText") : t("comments.deleteReplyText")}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="danger" onClick={() => del.mutate()}>
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -228,6 +231,7 @@ export function Message({
   // last one is the thread's Close.
   actions?: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div data-comment-id={c.id} className="group/msg linked-tint">
       <div className="flex min-h-6 items-center gap-2">
@@ -243,7 +247,7 @@ export function Message({
         <AgentRequestBadge c={c} />
         {thread && c.status === COMMENT_STATUS.resolved ? (
           <span className="shrink-0 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-            Resolved
+            {t("comments.resolved")}
           </span>
         ) : null}
         {/* The end of the line: the first reaction, then the thread's own
@@ -278,11 +282,14 @@ export function Message({
 // AgentRequestBadge marks a comment that asks an agent to change words, and
 // names the bot that saw it.
 export function AgentRequestBadge({ c }: { c: Comment }) {
+  const t = useT();
   if (!isAgentRequest(c.body)) return null;
   const agent = agentThatSaw(c);
   return (
     <Badge variant="accent" className="shrink-0">
-      Agent request{agent ? ` · Seen by ${principalLabel(agent)}` : ""}
+      {agent
+        ? t("comments.agentRequestSeen", { name: principalLabel(agent) })
+        : t("comments.agentRequest")}
     </Badge>
   );
 }
@@ -295,12 +302,15 @@ const textOf = (c: Comment): MentionDraft => ({
 // EditableBody is a message's text, or, while its author edits it, a field
 // with the text to change.
 function EditableBody({ c, docId }: { c: Comment; docId: string }) {
+  const t = useT();
   const edit = useEdit(docId, c.id);
   if (edit) return <EditForm c={c} docId={docId} edit={edit} />;
   return (
     <>
       <CommentBody text={c.body} mentions={c.mentions} />
-      {c.edited ? <div className={cn("text-[11px]", muted)}>edited</div> : null}
+      {c.edited ? (
+        <div className={cn("text-[11px]", muted)}>{t("comments.edited")}</div>
+      ) : null}
     </>
   );
 }
@@ -314,8 +324,9 @@ function EditableBody({ c, docId }: { c: Comment; docId: string }) {
 // The server refuses a save from a text that the reader did not see, and
 // then the new text shows here as well.
 function EditForm({ c, docId, edit }: { c: Comment; docId: string; edit: Edit }) {
+  const t = useT();
   const q = useQueryClient();
-  const noun = c.parent_comment_id ? "reply" : "comment";
+  const reply = !!c.parent_comment_id;
   const { base } = edit;
   // A write after Cancel or Save finds no edit, and adds none.
   const put = (next: Partial<Edit>) => {
@@ -337,7 +348,7 @@ function EditForm({ c, docId, edit }: { c: Comment; docId: string; edit: Edit })
       // A change or a delete by someone else shows here once the thread loads.
       if (e instanceof APIError && [404, 409].includes(e.status))
         return q.invalidateQueries({ queryKey: queryKeys.comments(docId) });
-      toast.error(errorMessage(e, "Could not update comment"));
+      toast.error(errorMessage(e, t("comments.updateFailed")));
     },
   });
   const takeLive = () => {
@@ -363,7 +374,7 @@ function EditForm({ c, docId, edit }: { c: Comment; docId: string; edit: Edit })
     >
       <MentionTextarea
         autoFocus
-        label={`Edit ${noun}`}
+        label={reply ? t("comments.editReply") : t("comments.editComment")}
         draft={draft}
         onChange={type}
         onKeyDown={(event) => {
@@ -380,15 +391,19 @@ function EditForm({ c, docId, edit }: { c: Comment; docId: string; edit: Edit })
       />
       {changedElsewhere && !untouched ? (
         <Notice
-          say={`This ${noun} changed while you edited. It now says:`}
+          say={
+            reply
+              ? t("comments.replyChangedWhileEditing")
+              : t("comments.commentChangedWhileEditing")
+          }
           quotes={[quote(textOf(c))]}
         >
-          <NoticeAction onClick={takeLive}>Use the new text</NoticeAction>
+          <NoticeAction onClick={takeLive}>{t("common.useNewText")}</NoticeAction>
         </Notice>
       ) : (
         <DraftNotice
           conflict={conflict}
-          back={back && "You did not save this edit yet."}
+          back={back && t("comments.editNotSaved")}
           onDiscard={cancel}
         />
       )}
@@ -397,20 +412,20 @@ function EditForm({ c, docId, edit }: { c: Comment; docId: string; edit: Edit })
           type="button"
           variant="ghost"
           size="sm"
-          title="Cancel the edit"
+          title={t("comments.cancelEdit")}
           disabled={save.isPending}
           onClick={cancel}
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           type="submit"
           size="sm"
-          title="Save (Enter)"
+          title={t("comments.saveEnter")}
           aria-keyshortcuts="Enter"
           disabled={!ready}
         >
-          Save
+          {t("comments.save")}
         </Button>
       </div>
     </form>
@@ -436,20 +451,18 @@ function DraftNotice({
   back?: string | false;
   onDiscard?: () => void;
 }) {
+  const t = useT();
   if (conflict)
     return (
-      <Notice
-        say="This draft changed in another tab. It now says:"
-        quotes={[quote(conflict.theirs)]}
-      >
-        <NoticeAction onClick={conflict.take}>Use the new text</NoticeAction>
-        <NoticeAction onClick={conflict.keep}>Keep mine</NoticeAction>
+      <Notice say={t("common.draftChanged")} quotes={[quote(conflict.theirs)]}>
+        <NoticeAction onClick={conflict.take}>{t("common.useNewText")}</NoticeAction>
+        <NoticeAction onClick={conflict.keep}>{t("common.keepMine")}</NoticeAction>
       </Notice>
     );
   if (!back || !onDiscard) return null;
   return (
     <Notice say={back}>
-      <NoticeAction onClick={onDiscard}>Discard</NoticeAction>
+      <NoticeAction onClick={onDiscard}>{t("common.discard")}</NoticeAction>
     </Notice>
   );
 }
@@ -470,8 +483,9 @@ export function LostWords({
   texts: MentionDraft[];
   onDiscard: () => void;
 }) {
+  const t = useT();
   return (
-    <Notice say={`${what} Your words were not sent:`} quotes={texts.map(quote)}>
+    <Notice say={t("comments.lostWords", { what })} quotes={texts.map(quote)}>
       <Button
         type="button"
         variant="outline"
@@ -479,15 +493,16 @@ export function LostWords({
         className="mt-1 h-7 px-2 text-xs"
         onClick={() => copyWords(texts)}
       >
-        Copy my text
+        {t("common.copyMyText")}
       </Button>
-      <NoticeAction onClick={onDiscard}>Discard</NoticeAction>
+      <NoticeAction onClick={onDiscard}>{t("common.discard")}</NoticeAction>
     </Notice>
   );
 }
 
 // SendingMessage is a message on its way to the server, faint until it posts.
 export function SendingMessage({ text, who }: { text: MentionDraft; who?: Principal }) {
+  const t = useT();
   return (
     <div aria-busy="true" className="animate-[rise_200ms_ease-out] opacity-60">
       <div className="flex min-h-6 items-center gap-2">
@@ -499,7 +514,9 @@ export function SendingMessage({ text, who }: { text: MentionDraft; who?: Princi
             </span>
           </>
         ) : null}
-        <span className={cn("shrink-0 text-[11px]", muted)}>Sending…</span>
+        <span className={cn("shrink-0 text-[11px]", muted)}>
+          {t("comments.sending")}
+        </span>
       </div>
       <div className={cn(who && "mt-0.5 pl-7")}>
         <CommentBody text={text.body} mentions={text.mentions} />
@@ -537,6 +554,7 @@ export function ComposeField({
   restored?: boolean;
   onDiscard?: () => void;
 }) {
+  const t = useT();
   // A conflict tells of the words already.
   const back = useCameBack(value, !!restored && !conflict);
   const ready = !!value.body.trim() && !pending;
@@ -567,7 +585,7 @@ export function ComposeField({
             size="icon"
             type="submit"
             aria-label={sendLabel}
-            title={`${sendLabel} (Enter)`}
+            title={t("comments.sendEnter", { label: sendLabel })}
             aria-keyshortcuts="Enter"
             disabled={!ready}
             className="shrink-0"
@@ -578,7 +596,7 @@ export function ComposeField({
       />
       <DraftNotice
         conflict={conflict}
-        back={back && "You did not send these words yet."}
+        back={back && t("comments.notSentYet")}
         onDiscard={onDiscard}
       />
     </form>
@@ -602,6 +620,7 @@ export function ReplyRow({
   className?: string;
   autoFocus?: boolean;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const { principal, signIn } = useDoc();
   const self = useSelf(principal);
@@ -618,9 +637,9 @@ export function ReplyRow({
     // The words go back in the field, and the toast sends them again.
     onError: (e, d) => {
       edit((now) => sentBack(d, now));
-      toast.error(errorMessage(e, "Could not add reply"), {
+      toast.error(errorMessage(e, t("comments.replyFailed")), {
         id: c.id,
-        action: { label: "Retry", onClick: () => send(d) },
+        action: { label: t("common.retry"), onClick: () => send(d) },
       });
     },
   });
@@ -648,8 +667,8 @@ export function ReplyRow({
         value={draft}
         onChange={edit}
         pending={reply.isPending}
-        placeholder="Reply…"
-        sendLabel="Post reply"
+        placeholder={t("comments.replyPlaceholder")}
+        sendLabel={t("comments.postReply")}
         autoFocus={autoFocus}
         onSubmit={send}
         conflict={conflict}
@@ -670,6 +689,7 @@ export function ResolveButton({
   docId: string;
   className?: string;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const { signIn, resolveThread } = useDoc();
   const resolved = c.status === COMMENT_STATUS.resolved;
@@ -678,7 +698,7 @@ export function ResolveButton({
   const reopen = useMutation({
     mutationFn: () => api.patchComment(docId, c.id, { status: COMMENT_STATUS.open }),
     onSuccess: () => q.invalidateQueries({ queryKey: queryKeys.comments(docId) }),
-    onError: (e) => toast.error(errorMessage(e, "Could not update comment")),
+    onError: (e) => toast.error(errorMessage(e, t("comments.updateFailed"))),
   });
   const toggle = (event: MouseEvent) => {
     event.stopPropagation();
@@ -691,7 +711,7 @@ export function ResolveButton({
     <Button
       variant="ghost"
       size="icon"
-      aria-label={resolved ? "Reopen comment" : "Resolve comment"}
+      aria-label={resolved ? t("comments.reopenComment") : t("comments.resolveComment")}
       disabled={reopen.isPending || resolving}
       onClick={toggle}
       className={cn(
@@ -718,6 +738,7 @@ export function ResolveButton({
 // are on their way, which the count holds already, so nothing moves when they
 // post.
 export function Replies({ c, docId }: { c: Comment; docId: string }) {
+  const t = useT();
   const { principal } = useDoc();
   const self = useSelf(principal);
   const replies = c.replies || [];
@@ -738,7 +759,7 @@ export function Replies({ c, docId }: { c: Comment; docId: string }) {
     <div className="ml-7 mt-3">
       {count ? (
         <div className={cn("flex items-center gap-2 text-[11px] font-medium", muted)}>
-          {count} {count === 1 ? "reply" : "replies"}
+          {t("comments.replyCount", { count })}
           <span aria-hidden className="h-px flex-1 bg-[var(--color-border)]" />
         </div>
       ) : null}
@@ -750,7 +771,7 @@ export function Replies({ c, docId }: { c: Comment; docId: string }) {
       {lost.map(([id, edit]) => (
         <LostWords
           key={id}
-          what="This reply was deleted."
+          what={t("comments.replyDeleted")}
           texts={textsOf(edit)}
           onDiscard={() => setEdit(docId, id)}
         />

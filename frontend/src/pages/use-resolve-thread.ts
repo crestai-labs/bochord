@@ -5,6 +5,7 @@ import { api, type Comment } from "@/api";
 import { COMMENT_STATUS } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
+import { t } from "@/i18n";
 
 // The check of the Resolve button draws for this long, then the thread
 // leaves: its popover, pin, highlight and list row go out for this long.
@@ -45,18 +46,18 @@ export function useResolveThread(
           (e: unknown) => e,
         );
       const failed = (e: unknown) => {
-        toast.error(errorMessage(e, "Could not update comment"), { id: toastId });
+        toast.error(errorMessage(e, t("comments.updateFailed")), { id: toastId });
         return q.invalidateQueries({ queryKey: key });
       };
       const saved = save(COMMENT_STATUS.resolved);
       await sleep(CHECK_MS);
       setLeaving(id);
       setActiveComment((active) => (active === id ? undefined : active));
-      toast("Resolved", {
+      toast(t("comments.resolved"), {
         id: toastId,
         duration: UNDO_MS,
         action: {
-          label: "Undo",
+          label: t("comments.undo"),
           onClick: async () => {
             undone = true;
             setStatus(COMMENT_STATUS.open);

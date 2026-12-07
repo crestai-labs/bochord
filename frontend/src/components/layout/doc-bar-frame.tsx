@@ -5,6 +5,7 @@ import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 // The open threads of a document, and whether the reader did not read one.
 export type ThreadCount = { open: number; unread: boolean };
@@ -26,7 +27,10 @@ export function DocBarFrame({
   title: ReactNode;
   children?: ReactNode;
 }) {
-  const back = folder ? `Back to ${folder.title}` : "Back to documents";
+  const t = useT();
+  const back = folder
+    ? t("doc.backTo", { title: folder.title })
+    : t("doc.backToDocuments");
   return (
     <header className="flex h-14 items-center gap-1 border-b border-[var(--color-border)] bg-[var(--color-chrome)] px-2 sm:gap-2 sm:px-3">
       {lead}
@@ -35,11 +39,11 @@ export function DocBarFrame({
           <ArrowLeft className="size-4" />
         </Link>
       </Button>
-      <Tooltip label="All documents">
+      <Tooltip label={t("doc.allDocuments")}>
         <Link
           to={home}
-          aria-label="bochord home"
-          title="All documents"
+          aria-label={t("common.home")}
+          title={t("doc.allDocuments")}
           className="hidden h-10 shrink-0 items-center rounded-[6px] px-2 hover:bg-[var(--color-highlight)] sm:flex"
         >
           <Logo className="h-4 w-auto" />
@@ -67,20 +71,25 @@ export function CommentsToggle({
   onToggle: () => void;
   threads: ThreadCount;
 }) {
+  const t = useT();
   return (
     <Button
       variant="chrome"
       size="icon-sm"
       onClick={onToggle}
-      aria-label="Comments"
+      aria-label={t("doc.comments")}
+      // The popover of a comment gives the focus back here, in any language.
+      data-comments-toggle
       aria-description={
         threads.open
-          ? `${threads.open} open${threads.unread ? ", some unread" : ""}`
+          ? threads.unread
+            ? t("doc.openThreadsUnread", { count: threads.open })
+            : t("doc.openThreads", { count: threads.open })
           : undefined
       }
       // One tooltip in both states keeps the same button, which the list
       // gives the focus back to.
-      tooltip="Comments (Esc C)"
+      tooltip={t("doc.commentsTooltip")}
       aria-expanded={open}
       className="relative shrink-0"
     >

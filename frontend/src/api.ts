@@ -1,4 +1,5 @@
 import type { Replacement } from "@/lib/source-edits";
+import { t } from "@/i18n";
 
 export type Principal = {
   type: "user" | "service_account" | "google_group" | "anyone";
@@ -995,6 +996,6 @@ export const api = {
 };
 
 export const docID = (d: Partial<Document>) => d.id || "";
-export const docTitle = (d: Partial<Document>) => d.title || "Untitled";
+export const docTitle = (d: Partial<Document>) => d.title || t("doc.untitled");
 export const currentVersionID = (d: Partial<Document>) => d.current_version_id || "";
 export const versionID = (v: Partial<Version>) => v.id || "";

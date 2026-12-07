@@ -46,6 +46,7 @@ import type {
   Region,
   ScriptChange,
 } from "../../bridge/source-pieces";
+import { t as tNow, type MessageKey, useT } from "@/i18n";
 
 const FORWARDED_KEYS = new Set<string>([
   "Escape",
@@ -81,6 +82,7 @@ export function RenderFrame({
   cover?: number;
   onCrowded?: () => void;
 }) {
+  const t = useT();
   const {
     docId,
     version,
@@ -233,7 +235,7 @@ export function RenderFrame({
     if (location.hash.startsWith(TEXT_LINK_PREFIX)) {
       const anchor = parseTextLink(location.hash);
       if (anchor) postToFrame({ type: "bochord:navigate-text", anchor });
-      else toast.error("This text link is invalid.");
+      else toast.error(tNow("doc.textLinkInvalid"));
       return;
     }
     let heading = location.hash.slice(1);
@@ -269,13 +271,13 @@ export function RenderFrame({
         const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         const timer = window.setTimeout(() => {
           requests.current.delete(requestId);
-          reject(new Error("The document did not answer."));
+          reject(new Error(tNow("doc.noAnswer")));
         }, timeout);
         requests.current.set(requestId, (result) => {
           window.clearTimeout(timer);
           requests.current.delete(requestId);
           if (result) resolve(result as T);
-          else reject(new Error("The document gave an answer that cannot be read."));
+          else reject(new Error(tNow("doc.badAnswer")));
         });
         postToFrame({ ...message, requestId });
       }),
@@ -573,9 +575,7 @@ export function RenderFrame({
       if (e.data?.type === "bochord:copy-text") {
         const fragment = textLinkFragment(e.data.anchor);
         if (!fragment) {
-          toast.error(
-            "Select a shorter passage to copy a text link (up to 4,096 characters).",
-          );
+          toast.error(tNow("doc.passageTooLong"));
           return;
         }
         const url = new URL(window.location.href);
@@ -584,14 +584,12 @@ export function RenderFrame({
         if (versionRef.current) url.searchParams.set("version", versionRef.current);
         url.hash = fragment;
         void navigator.clipboard.writeText(url.toString()).then(
-          () => toast.success("Link to text copied."),
-          () => toast.error("Could not copy the text link."),
+          () => toast.success(tNow("doc.textLinkCopied")),
+          () => toast.error(tNow("doc.textLinkCopyFailed")),
         );
       }
       if (e.data?.type === "bochord:text-unavailable") {
-        toast.info(
-          "Linked text isn't visible yet. It may be inside a tab or section you need to open.",
-        );
+        toast.info(tNow("doc.linkedTextHidden"));
       }
       if (e.data?.type === "bochord:selection") {
         const anchor = e.data.anchor as Partial<Anchor> | undefined;
@@ -622,7 +620,7 @@ export function RenderFrame({
         void navigator.clipboard.writeText(url.toString()).then(
           () => {
             postToFrame({ type: "bochord:heading-copied", id });
-            setSaid("Heading link copied.");
+            setSaid(tNow("doc.headingLinkCopied"));
           },
           () => {
             setHeadingLink(url.toString());
@@ -712,7 +710,8 @@ export function RenderFrame({
       if (e.data?.type === "bochord:text-focus" && e.data.on === true)
         void textFocused();
       if (e.data?.type === "bochord:text-refused") {
-        toast.info(REFUSALS.get(e.data.reason) ?? "This change does not work here.", {
+        const refusal = REFUSALS.get(e.data.reason);
+        toast.info(tNow(refusal ?? "doc.changeDoesNotWork"), {
           id: "text-refused",
         });
       }
@@ -889,12 +888,12 @@ export function RenderFrame({
 
   // The parent (DocPage) only mounts RenderFrame when a current version
   // exists, so version is always set here.
-  if (token.isPending) return <Center>Preparing secure render…</Center>;
+  if (token.isPending) return <Center>{t("doc.preparingRender")}</Center>;
   if (token.error || failed)
     return (
       <Center>
         <LoadError
-          title="Could not open the document"
+          title={t("doc.openFailed")}
           error={token.error}
           query={token.error ? token : retry}
         />
@@ -915,7 +914,7 @@ export function RenderFrame({
       >
         <iframe
           ref={ref}
-          title="Rendered document"
+          title={t("doc.renderedDocument")}
           style={{
             position: "absolute",
             top: 0,
@@ -954,10 +953,8 @@ export function RenderFrame({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Copy the heading link</DialogTitle>
-            <DialogDescription>
-              The browser did not let the app copy it. Select the link and copy it.
-            </DialogDescription>
+            <DialogTitle>{t("doc.copyHeadingLink")}</DialogTitle>
+            <DialogDescription>{t("doc.copyHeadingLinkHelp")}</DialogDescription>
           </DialogHeader>
           <CodeBlock copy="always" wrap onCopied={() => setHeadingLink(undefined)}>
             {headingLink ?? ""}
@@ -980,7 +977,7 @@ export function RenderFrame({
             });
           }}
           className="sticky bottom-3 left-[calc(100%-3.5rem)] z-10 rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-fg-muted)] shadow-md ring-1 ring-[var(--color-border)] transition-opacity hover:text-[var(--color-fg)]"
-          title="Reset zoom"
+          title={t("doc.resetZoom")}
         >
           {Math.round(scale * 100)}%
         </button>
@@ -997,18 +994,15 @@ function reloadURL(url: string, reloads: number): string {
 }
 
 // Messages for the reasons the frame gives when it refuses an edit.
-const REFUSALS = new Map([
+const REFUSALS = new Map<unknown, MessageKey & `doc.refused${string}`>([
   // The hint at script text says the same.
-  ["script", "A script on the page writes this text."],
-  ["fixed", "You cannot change this part of the page here."],
-  [
-    "crosses-script",
-    "The selection includes content that you cannot change here. Select less text.",
-  ],
-  ["drop", "Dragging content into the document does not work. Copy and paste it."],
-  ["format", "Only bold, italic, links and lists can change here."],
-  ["list", "Only paragraphs can become a list."],
-  ["plain-text", "Text from a script takes plain words only."],
+  ["script", "doc.refusedScript"],
+  ["fixed", "doc.refusedFixed"],
+  ["crosses-script", "doc.refusedCrossesScript"],
+  ["drop", "doc.refusedDrop"],
+  ["format", "doc.refusedFormat"],
+  ["list", "doc.refusedList"],
+  ["plain-text", "doc.refusedPlainText"],
 ]);
 
 // parseTextEditResult reads a text-changes message. The frame hosts untrusted

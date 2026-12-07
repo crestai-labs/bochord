@@ -5,8 +5,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CHORD_KEYS } from "@/lib/esc-chord";
+import { CHORD_HINTS, CHORD_KEYS } from "@/lib/esc-chord";
 import { useDoc } from "./doc-context";
+import { type MessageKey, useT } from "@/i18n";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const MAC_KEYS: Record<string, string> = { Mod: "⌘", Ctrl: "⌃", Alt: "⌥", Shift: "⇧" };
@@ -18,23 +19,23 @@ const chord = (...keys: string[]) =>
     ? keys.map((key) => MAC_KEYS[key] ?? key).join("")
     : keys.map((key) => (key === "Mod" ? "Ctrl" : key)).join("+");
 
-type Section = { title: string; rows: [keys: string[], label: string][] };
+type Section = { title: MessageKey; rows: [keys: string[], label: MessageKey][] };
 
 // The keys of Edit mode. They show only to editors.
 const EDITING: Section = {
-  title: "Editing",
+  title: "doc.editing",
   rows: [
-    [["E"], "Edit the text"],
-    [["C"], "Stop editing, and comment"],
-    [["Esc"], "Stop editing"],
-    [[chord("Mod", "B")], "Bold"],
-    [[chord("Mod", "I")], "Italic"],
-    [[chord("Mod", "K")], "Link"],
-    [[chord("Mod", "Shift", "8")], "Bulleted list"],
-    [[chord("Mod", "Shift", "7")], "Numbered list"],
-    [[chord("Mod", "Z")], "Undo"],
-    [[chord("Mod", "Shift", "Z")], "Redo"],
-    [[chord("Shift", "Enter")], "Line break"],
+    [["E"], "doc.editText"],
+    [["C"], "doc.stopEditingComment"],
+    [["Esc"], "doc.stopEditing"],
+    [[chord("Mod", "B")], "doc.bold"],
+    [[chord("Mod", "I")], "doc.italic"],
+    [[chord("Mod", "K")], "doc.link"],
+    [[chord("Mod", "Shift", "8")], "doc.bulletedList"],
+    [[chord("Mod", "Shift", "7")], "doc.numberedList"],
+    [[chord("Mod", "Z")], "doc.undo"],
+    [[chord("Mod", "Shift", "Z")], "doc.redo"],
+    [[chord("Shift", "Enter")], "doc.lineBreak"],
   ],
 };
 
@@ -43,39 +44,39 @@ const EDITING: Section = {
 // CHORD_KEYS, so a new chord shows here without an edit.
 const SECTIONS: Section[] = [
   {
-    title: "Esc, then a letter",
-    rows: CHORD_KEYS.map(({ key, hint }) => [
-      ["Esc", key.toUpperCase()],
-      hint[0].toUpperCase() + hint.slice(1),
-    ]),
+    title: "doc.escThenLetter",
+    rows: CHORD_KEYS.map(({ key }) => [["Esc", key.toUpperCase()], CHORD_HINTS[key]]),
   },
   {
-    title: "Reading",
+    title: "doc.reading",
     rows: [
-      [["J"], "Scroll down"],
-      [["K"], "Scroll up"],
-      [[chord("Ctrl", "D")], "Half a page down"],
-      [[chord("Ctrl", "U")], "Half a page up"],
-      [["G", "G"], "Top"],
-      [[chord("Shift", "G")], "Bottom"],
+      [["J"], "doc.scrollDown"],
+      [["K"], "doc.scrollUp"],
+      [[chord("Ctrl", "D")], "doc.halfPageDown"],
+      [[chord("Ctrl", "U")], "doc.halfPageUp"],
+      [["G", "G"], "doc.top"],
+      [[chord("Shift", "G")], "doc.bottom"],
     ],
   },
   {
-    title: "Comments",
+    title: "doc.comments",
     rows: [
-      [["C"], "Comment on the selected text, or on a spot you click"],
-      [["N"], "Next open thread"],
-      [[chord("Shift", "N")], "Previous open thread"],
-      [["Esc"], "Stop placing a comment"],
-      [[chord("Mod", "Alt", "M")], "Comment on the text you edit"],
-      [[chord("Mod", "Enter")], "Post a comment"],
+      [["C"], "doc.commentOnSelection"],
+      [["N"], "doc.nextThread"],
+      [[chord("Shift", "N")], "doc.prevThread"],
+      [["Esc"], "doc.stopPlacing"],
+      [[chord("Mod", "Alt", "M")], "doc.commentOnEdit"],
+      [[chord("Mod", "Enter")], "doc.postComment"],
     ],
   },
   {
-    title: "Cursors",
-    rows: [[["/"], "Chat at your cursor"]],
+    title: "doc.cursors",
+    rows: [[["/"], "doc.chatAtCursor"]],
   },
 ];
+
+// The hints of the Esc chords are lower case, for the keycast.
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export function ShortcutsDialog({
   open,
@@ -84,26 +85,26 @@ export function ShortcutsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  // Every key of a section takes no names in braces.
+  const t = useT() as (key: MessageKey) => string;
   const { canEdit } = useDoc();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>
-            In Edit mode, the keys type. Press Esc to stop editing, then use these keys.
-          </DialogDescription>
+          <DialogTitle>{t("doc.keyboardShortcuts")}</DialogTitle>
+          <DialogDescription>{t("doc.shortcutsDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           {(canEdit ? [EDITING, ...SECTIONS] : SECTIONS).map((section) => (
             <section key={section.title}>
               <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--color-fg-muted)]">
-                {section.title}
+                {t(section.title)}
               </h3>
               <dl className="space-y-1.5 text-sm">
                 {section.rows.map(([keys, label]) => (
                   <div key={label} className="flex items-center justify-between gap-4">
-                    <dt>{label}</dt>
+                    <dt>{capitalize(t(label))}</dt>
                     <dd className="flex gap-1">
                       {keys.map((key, index) => (
                         <kbd
