@@ -37,6 +37,32 @@ func (h handlers) needFolderChain(c *gin.Context, id string, need repo.Role) ([]
 	return chain, true
 }
 
+// needProjectAdmin makes sure the caller is an admin of the project that
+// holds the folder: the folder at the top of its chain. The owner of the
+// project is an admin. It returns the folder's access chain.
+func (h handlers) needProjectAdmin(c *gin.Context, id string) ([]repo.FolderAccess, bool) {
+	chain, ok := h.needFolderChain(c, id, repo.RoleViewer)
+	if !ok {
+		return nil, false
+	}
+	if !atLeast(chain[0].Role, repo.RoleAdmin) {
+		forbidden(c, "admin role on the project required")
+		return nil, false
+	}
+	return chain, true
+}
+
+// ownerOrProjectAdmin reports whether the caller owns the folder at the end of
+// chain or is an admin of its project: an admin manages what is in the
+// project as its owner would.
+func ownerOrProjectAdmin(chain []repo.FolderAccess) bool {
+	return atLeast(chain[len(chain)-1].Role, repo.RoleOwner) || atLeast(chain[0].Role, repo.RoleAdmin)
+}
+
+// isProject reports whether the folder at the end of chain is a project: a
+// folder at the top, with no parent.
+func isProject(chain []repo.FolderAccess) bool { return len(chain) == 1 }
+
 // needDocMove makes sure the caller can move a document to folder to ("" is
 // the root). The caller needs editor on the document. Like Google Drive's
 // canRemoveChildren, the caller also needs editor on the folder that the
@@ -175,7 +201,7 @@ func (h handlers) createFolder(c *gin.Context) {
 // @Param folder_id query string false "Folder ID to list"
 // @Param path query string false "Folder path to list, such as /A/B"
 // @Param q query string false "Words of a folder title"
-// @Param min_role query string false "Least role of the caller on each folder of a search" Enums(viewer, commenter, editor, owner)
+// @Param min_role query string false "Least role of the caller on each folder of a search" Enums(viewer, commenter, editor, admin, owner)
 // @Success 200 {object} folderListResponse
 // @Failure 404 {object} errorEnvelope
 // @Failure 409 {object} ambiguousPathResponse "ambiguous_path: more than one folder has a name of the path"
@@ -221,7 +247,7 @@ func (h handlers) listFolders(c *gin.Context) {
 	c.JSON(http.StatusOK, folderListResponse{Folder: folder, Items: items, HasMore: has})
 }
 func (h handlers) searchFolders(c *gin.Context, q string, minRole repo.Role) {
-	if _, known := roleRank[minRole]; minRole != "" && !known {
+	if minRole != "" && !minRole.Known() {
 		badRequest(c, "invalid min_role")
 		return
 	}
@@ -259,8 +285,23 @@ func (h handlers) getFolder(c *gin.Context) {
 	f.Ancestors = repo.VisibleAncestors(chain)
 	c.JSON(http.StatusOK, f)
 }
+
+// patchFolder godoc
+// @Summary Rename or move a folder
+// @Description An admin of a project renames it. The owner of a folder below a project, or an admin of the project, renames or moves it; a move needs the editor role on the destination, and a move to another project also needs the admin role on the project that the folder leaves. A project does not move into a folder, and a folder does not move to the top.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Param body body object{title=string,parent_folder_id=string} true "The new title, the new parent, or both"
+// @Success 200 {object} updateFolderResponse
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id} [patch]
 func (h handlers) patchFolder(c *gin.Context) {
-	if !h.needFolderRole(c, c.Param("id"), repo.RoleOwner) {
+	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
+	if !ok {
 		return
 	}
 	// Use json.RawMessage to distinguish absent field from explicit null.
@@ -280,10 +321,12 @@ func (h handlers) patchFolder(c *gin.Context) {
 		badRequest(c, "invalid parent_folder_id")
 		return
 	}
-	if parentPtr != nil && *parentPtr != "" {
-		if !h.needFolderRole(c, *parentPtr, repo.RoleEditor) {
-			return
-		}
+	project := isProject(chain)
+	if project && parentPtr != nil && *parentPtr == "" {
+		parentPtr = nil // a project stays at the top
+	}
+	if !h.canChangeFolder(c, chain, parentPtr) {
+		return
 	}
 	f, err := h.deps.repository.UpdateFolder(c.Request.Context(), c.Param("id"), raw.Title, parentPtr)
 	if err != nil {
@@ -301,6 +344,43 @@ func (h handlers) patchFolder(c *gin.Context) {
 		}
 	}
 	c.JSON(http.StatusOK, out)
+}
+
+// canChangeFolder makes sure the caller may rename the folder at the end of
+// chain and, when parent is not nil, move it there: see patchFolder.
+func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, parent *string) bool {
+	if parent == nil && isProject(chain) {
+		if !atLeast(chain[0].Role, repo.RoleAdmin) {
+			forbidden(c, "admin role on the project required")
+			return false
+		}
+		return true
+	}
+	if !ownerOrProjectAdmin(chain) {
+		forbidden(c, "owner role required")
+		return false
+	}
+	switch {
+	case parent == nil:
+		return true
+	case isProject(chain):
+		badRequest(c, "A project can't be moved into a folder.")
+		return false
+	case *parent == "":
+		badRequest(c, "A folder can't be moved to the top. Create a project instead.")
+		return false
+	}
+	dest, ok := h.needFolderChain(c, *parent, repo.RoleEditor)
+	if !ok {
+		return false
+	}
+	// A folder that leaves its project takes the access of that project away
+	// from what it holds, so the admins of the project decide.
+	if dest[0].ID != chain[0].ID && !atLeast(chain[0].Role, repo.RoleAdmin) {
+		forbidden(c, "admin role on the project that the folder leaves is required")
+		return false
+	}
+	return true
 }
 
 func folderParentUpdate(raw json.RawMessage) (*string, error) {
@@ -329,11 +409,38 @@ func respondFolderUpdateError(c *gin.Context, err error) {
 	}
 }
 
+// deleteFolder godoc
+// @Summary Delete a folder
+// @Description An admin deletes a project. The owner of a folder below a project, or an admin of the project, deletes the folder.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Success 204
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id} [delete]
 func (h handlers) deleteFolder(c *gin.Context) {
-	if !h.needFolderRole(c, c.Param("id"), repo.RoleOwner) {
+	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
+	if !ok {
 		return
 	}
-	if err := h.deps.repository.DeleteFolder(c.Request.Context(), c.Param("id"), *current(c)); err != nil {
+	if !ownerOrProjectAdmin(chain) {
+		if isProject(chain) {
+			forbidden(c, "admin role on the project required")
+		} else {
+			forbidden(c, "owner role required")
+		}
+		return
+	}
+	// An admin deletes the folder as its owner would.
+	f, err := h.deps.repository.GetFolder(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		respondFolderUpdateError(c, err)
+		return
+	}
+	by := f.Owner
+	if err := h.deps.repository.DeleteFolder(c.Request.Context(), c.Param("id"), by); err != nil {
 		switch {
 		case errors.Is(err, repo.ErrForbidden):
 			forbidden(c, "owner role required")
@@ -475,23 +582,31 @@ func (h handlers) moveDocToRoot(c *gin.Context) {
 
 // CreateFolderGrant godoc
 // @Summary Create folder grant
+// @Description Adds a member to a project. The caller needs the admin role on the project. A folder below a project takes no grants: share the project. Admin is for a person or a bot, not for everyone.
 // @Tags grants
 // @Security bearerAuth
 // @Security cookieAuth
 // @Param id path string true "Folder ID"
-// @Param grant body grantInput true "Grant target and role"
+// @Param grant body projectGrantInput true "Grant target and role"
 // @Success 201 {object} repo.Grant
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
 // @Failure 429 {object} errorEnvelope
 // @Router /v1/folders/{id}/grants [post]
 func (h handlers) createFolderGrant(c *gin.Context) {
-	if !h.needFolderRole(c, c.Param("id"), repo.RoleEditor) {
+	chain, ok := h.needProjectAdmin(c, c.Param("id"))
+	if !ok {
 		return
 	}
-	var in grantInput
+	if !isProject(chain) {
+		badRequest(c, "A folder in a project takes no grants of its own. Share the project instead.")
+		return
+	}
+	var in projectGrantInput
 	if !requireJSON(c) {
 		return
 	}
-	if err := c.ShouldBindJSON(&in); err != nil || !validGrantRole(in.Role) {
+	if err := c.ShouldBindJSON(&in); err != nil || !validProjectGrantRole(in.Role) {
 		badRequest(c, "invalid grant")
 		return
 	}
@@ -499,6 +614,10 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 	resolved, err := resolveGrantPrincipal(c, h.deps.repository, in.Address, principal)
 	if err != nil {
 		respondGrantPrincipalError(c, err)
+		return
+	}
+	if !validGrantRoleFor(in.Role, resolved) {
+		badRequest(c, "Admin is for a person or a bot, not for everyone.")
 		return
 	}
 	g, err := h.deps.repository.CreateGrant(c.Request.Context(), "folder", c.Param("id"), resolved, in.Role, *current(c))
@@ -509,8 +628,24 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 	g.ResourceType, g.ResourceID = "folder", c.Param("id")
 	c.JSON(http.StatusCreated, g)
 }
+
+// PatchFolderGrant godoc
+// @Summary Update folder grant
+// @Description Changes the role of a member of a project. The caller needs the admin role on the project. Only a grant on a project gives admin.
+// @Tags grants
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Param grant_id path string true "Grant ID"
+// @Param body body object{role=string} true "The new role: viewer, commenter, editor or admin"
+// @Success 200 {object} repo.Grant
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id}/grants/{grant_id} [patch]
 func (h handlers) patchFolderGrant(c *gin.Context) {
-	if !h.needFolderRole(c, c.Param("id"), repo.RoleEditor) {
+	chain, ok := h.needProjectAdmin(c, c.Param("id"))
+	if !ok {
 		return
 	}
 	var in struct {
@@ -519,9 +654,26 @@ func (h handlers) patchFolderGrant(c *gin.Context) {
 	if !requireJSON(c) {
 		return
 	}
-	if err := c.ShouldBindJSON(&in); err != nil || !validGrantRole(in.Role) {
+	valid := validGrantRole
+	if isProject(chain) {
+		valid = validProjectGrantRole
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || !valid(in.Role) {
 		badRequest(c, "invalid grant")
 		return
+	}
+	if in.Role == repo.RoleAdmin {
+		grants, err := h.deps.repository.ListGrants(c.Request.Context(), c.Param("id"))
+		if err != nil {
+			internalErr(c, err)
+			return
+		}
+		for _, g := range grants {
+			if g.ID == c.Param("grant_id") && !validGrantRoleFor(in.Role, g.Principal) {
+				badRequest(c, "Admin is for a person or a bot, not for everyone.")
+				return
+			}
+		}
 	}
 	g, err := h.deps.repository.UpdateGrant(c.Request.Context(), c.Param("id"), c.Param("grant_id"), in.Role, *current(c))
 	if err != nil {
@@ -535,8 +687,21 @@ func (h handlers) patchFolderGrant(c *gin.Context) {
 	h.folderAccessChanged(c)
 	c.JSON(http.StatusOK, g)
 }
+
+// DeleteFolderGrant godoc
+// @Summary Delete folder grant
+// @Description Removes a member of a project, or a grant that a folder below a project kept from before. The caller needs the admin role on the project.
+// @Tags grants
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Param grant_id path string true "Grant ID"
+// @Success 204
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id}/grants/{grant_id} [delete]
 func (h handlers) deleteFolderGrant(c *gin.Context) {
-	if !h.needFolderRole(c, c.Param("id"), repo.RoleEditor) {
+	if _, ok := h.needProjectAdmin(c, c.Param("id")); !ok {
 		return
 	}
 	if err := h.deps.repository.DeleteGrant(c.Request.Context(), c.Param("id"), c.Param("grant_id"), *current(c)); err != nil {

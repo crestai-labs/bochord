@@ -301,6 +301,7 @@ func (h handlers) getDocument(c *gin.Context) {
 
 // PatchDocument godoc
 // @Summary Update document
+// @Description The owner of the document, or an admin of its project, renames it.
 // @Tags documents
 // @Security bearerAuth
 // @Security cookieAuth
@@ -308,7 +309,7 @@ func (h handlers) getDocument(c *gin.Context) {
 // @Success 200 {object} repo.Document
 // @Router /v1/documents/{id} [patch]
 func (h handlers) patchDocument(c *gin.Context) {
-	if !h.needDocRole(c, c.Param("id"), repo.RoleOwner) {
+	if !h.needDocOwnerOrProjectAdmin(c, c.Param("id")) {
 		return
 	}
 	var in struct{ Title string }
@@ -334,6 +335,7 @@ func (h handlers) patchDocument(c *gin.Context) {
 
 // DeleteDocument godoc
 // @Summary Delete document
+// @Description The owner of the document, or an admin of its project, deletes it.
 // @Tags documents
 // @Security bearerAuth
 // @Security cookieAuth
@@ -341,7 +343,7 @@ func (h handlers) patchDocument(c *gin.Context) {
 // @Success 204
 // @Router /v1/documents/{id} [delete]
 func (h handlers) deleteDocument(c *gin.Context) {
-	if !h.needDocRole(c, c.Param("id"), repo.RoleOwner) {
+	if !h.needDocOwnerOrProjectAdmin(c, c.Param("id")) {
 		return
 	}
 	if err := h.deps.repository.DeleteDocument(c.Request.Context(), c.Param("id")); err != nil {

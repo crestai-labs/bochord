@@ -18,18 +18,67 @@ const (
 	RoleViewer    Role = "viewer"
 	RoleCommenter Role = "commenter"
 	RoleEditor    Role = "editor"
+	RoleAdmin     Role = "admin"
 	RoleOwner     Role = "owner"
 )
 
-var roleRank = map[Role]int{RoleViewer: 1, RoleCommenter: 2, RoleEditor: 3, RoleOwner: 4}
+// RoleOrder lists the roles from the least access to the most. It is the one
+// order of roles: Go compares roles with Rank, and the queries that rank
+// roles take it as a parameter (array_position gives the same rank).
+var RoleOrder = []Role{RoleViewer, RoleCommenter, RoleEditor, RoleAdmin, RoleOwner}
+
+// RoleOrderText is RoleOrder as text, for a query parameter.
+func RoleOrderText() []string {
+	out := make([]string, len(RoleOrder))
+	for i, r := range RoleOrder {
+		out[i] = string(r)
+	}
+	return out
+}
+
+// Rank is the place of r in RoleOrder, from 1. RoleNone and an unknown role
+// rank 0, below every role.
+func (r Role) Rank() int {
+	for i, o := range RoleOrder {
+		if o == r {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// RoleOfRank is the role of a rank of Rank, RoleNone for any other number.
+func RoleOfRank(rank int) Role {
+	if rank < 1 || rank > len(RoleOrder) {
+		return RoleNone
+	}
+	return RoleOrder[rank-1]
+}
+
+// Known reports whether r is a role of RoleOrder.
+func (r Role) Known() bool { return r.Rank() > 0 }
+
+// AtLeast reports whether r gives at least the access of need.
+func (r Role) AtLeast(need Role) bool { return r.Rank() >= need.Rank() }
 
 // MaxRole returns whichever role grants more access. RoleNone ("") ranks below
 // every real role, so MaxRole(RoleNone, x) == x.
 func MaxRole(a, b Role) Role {
-	if roleRank[b] > roleRank[a] {
+	if b.Rank() > a.Rank() {
 		return b
 	}
 	return a
+}
+
+// InheritedRole is the role that a role on a folder gives on what is below
+// it: at most editor. Ownership and admin are for the resource itself, so the
+// admin of a project edits its contents but manages the members of the
+// project only.
+func InheritedRole(r Role) Role {
+	if r.Rank() > RoleEditor.Rank() {
+		return RoleEditor
+	}
+	return r
 }
 
 // ErrNotFound wraps auth.ErrNotFound so that packages which cannot import repo

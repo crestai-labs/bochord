@@ -116,7 +116,7 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 
 	var address, principal, role string
 	var everyone bool
-	add := &cobra.Command{Use: "add <folder_id>", Short: "Share a folder", Long: "Share a folder with a person, bot, or everyone.\n\nExamples:\n  bochord folders grants add fld_… --to user@org.example --role editor\n  bochord folders grants add fld_… --everyone --role viewer", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	add := &cobra.Command{Use: "add <folder_id>", Short: "Share a project", Long: "Share a project (a folder at the top) with a person, bot, or everyone. Admins manage the members and settings of the project; admin is for a person or a bot. A folder inside a project takes no grants: share the project.\n\nExamples:\n  bochord folders grants add fld_… --to user@org.example --role editor\n  bochord folders grants add fld_… --to lead@org.example --role admin\n  bochord folders grants add fld_… --everyone --role viewer", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		body := map[string]any{"role": role}
 		var target string
 		selected := 0
@@ -150,7 +150,7 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 	add.Flags().StringVar(&address, "to", "", "email or bot address")
 	add.Flags().BoolVar(&everyone, "everyone", false, "share with everyone")
 	add.Flags().StringVar(&principal, "principal", "", "legacy: sa:<id> or user:<email>")
-	add.Flags().StringVar(&role, "role", "viewer", "viewer, commenter, or editor")
+	add.Flags().StringVar(&role, "role", "viewer", "viewer, commenter, editor, or admin")
 
 	var updRole string
 	upd := &cobra.Command{Use: "update <folder_id> <grant_id>", Short: "Update a folder grant role", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
@@ -160,7 +160,7 @@ func folderGrantsCmd(g *globals, out io.Writer) *cobra.Command {
 			return "Changed grant " + args[1] + " on folder " + args[0] + " to " + updRole + "."
 		})
 	}}
-	upd.Flags().StringVar(&updRole, "role", "", "new grant role: viewer, commenter, or editor")
+	upd.Flags().StringVar(&updRole, "role", "", "new grant role: viewer, commenter, editor, or admin")
 	_ = upd.MarkFlagRequired("role")
 
 	revoke := mutate(g, out, "revoke <folder_id> <grant_id>", "Revoke a folder grant", "DELETE", "/v1/folders/%s/grants/%s", 2, func(a []string) string { return "Revoked grant " + a[1] + " on folder " + a[0] + "." })

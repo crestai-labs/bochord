@@ -83,12 +83,12 @@ func documentGrantAccessSnapshot(ctx context.Context, tx pgx.Tx, resourceType, r
 			    OR (g.principal_type='google_group' AND EXISTS (
 			      SELECT 1 FROM google_group_memberships gm
 			      WHERE gm.user_id=recipient.id AND gm.group_id=g.principal_id)))
-			ORDER BY CASE g.role WHEN 'owner' THEN 4 WHEN 'editor' THEN 3 WHEN 'commenter' THEN 2 WHEN 'viewer' THEN 1 ELSE 0 END DESC
+			ORDER BY COALESCE(array_position($3::text[], g.role), 0) DESC
 			LIMIT 1
 		), '') END AS role
 	FROM unnest($2::text[]) AS recipient(id)
 	CROSS JOIN documents d
-	WHERE d.id=$1`, resourceID, recipientIDs)
+	WHERE d.id=$1`, resourceID, recipientIDs, repo.RoleOrderText())
 	if err != nil {
 		return nil, err
 	}
@@ -99,6 +99,9 @@ func documentGrantAccessSnapshot(ctx context.Context, tx pgx.Tx, resourceType, r
 		var role repo.Role
 		if err := rows.Scan(&id, &role); err != nil {
 			return nil, err
+		}
+		if role != repo.RoleOwner {
+			role = repo.InheritedRole(role)
 		}
 		result[id] = role
 	}

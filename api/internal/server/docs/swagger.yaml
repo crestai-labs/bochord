@@ -285,6 +285,7 @@ definitions:
     - viewer
     - commenter
     - editor
+    - admin
     - owner
     type: string
     x-enum-varnames:
@@ -292,6 +293,7 @@ definitions:
     - RoleViewer
     - RoleCommenter
     - RoleEditor
+    - RoleAdmin
     - RoleOwner
   repo.ServiceAccount:
     properties:
@@ -1051,6 +1053,21 @@ definitions:
       type:
         $ref: '#/definitions/auth.PrincipalType'
     type: object
+  server.projectGrantInput:
+    properties:
+      address:
+        type: string
+      principal:
+        $ref: '#/definitions/server.grantPrincipalInput'
+      role:
+        allOf:
+        - $ref: '#/definitions/repo.Role'
+        enum:
+        - viewer
+        - commenter
+        - editor
+        - admin
+    type: object
   server.renderTokenResponse:
     properties:
       seq:
@@ -1085,6 +1102,19 @@ definitions:
       email:
         type: string
       id:
+        type: string
+    type: object
+  server.updateFolderResponse:
+    properties:
+      id:
+        type: string
+      owner:
+        $ref: '#/definitions/auth.Principal'
+      parent_folder_id:
+        type: string
+      permission_warning:
+        $ref: '#/definitions/server.permissionWarning'
+      title:
         type: string
     type: object
   server.userResponse:
@@ -1440,6 +1470,8 @@ paths:
       - documents
   /v1/documents/{id}:
     delete:
+      description: The owner of the document, or an admin of its project, deletes
+        it.
       parameters:
       - description: Document ID
         in: path
@@ -1474,6 +1506,8 @@ paths:
       tags:
       - documents
     patch:
+      description: The owner of the document, or an admin of its project, renames
+        it.
       parameters:
       - description: Document ID
         in: path
@@ -2083,12 +2117,20 @@ paths:
       - versions
   /v1/documents/{id}/grants:
     post:
+      description: Shares one document. The caller needs the editor role on it; an
+        admin of its project has that role. A grant on a document gives at most editor.
       parameters:
       - description: Document ID
         in: path
         name: id
         required: true
         type: string
+      - description: Grant target and role
+        in: body
+        name: grant
+        required: true
+        schema:
+          $ref: '#/definitions/server.grantInput'
       responses:
         "201":
           description: Created
@@ -2460,10 +2502,10 @@ paths:
   /v1/documents/{id}/versions/{version_id}/html:
     get:
       description: 'Gives the content of the version. For the open version that is
-        the live document, and no read seals a version. The header X-Bochord-Seq
-        has the seq of the HTML: send it as base_seq with a push that was made from
-        this HTML. With seq, gives the source at that seq. The response is 409 stale
-        for a seq that the version can no longer give.'
+        the live document, and no read seals a version. The header X-Bochord-Seq has
+        the seq of the HTML: send it as base_seq with a push that was made from this
+        HTML. With seq, gives the source at that seq. The response is 409 stale for
+        a seq that the version can no longer give.'
       parameters:
       - description: Document ID
         in: path
@@ -2608,6 +2650,7 @@ paths:
         - viewer
         - commenter
         - editor
+        - admin
         - owner
         in: query
         name: min_role
@@ -2629,6 +2672,79 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: List or search folders
+      tags:
+      - folders
+  /v1/folders/{id}:
+    delete:
+      description: An admin deletes a project. The owner of a folder below a project,
+        or an admin of the project, deletes the folder.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Delete a folder
+      tags:
+      - folders
+    patch:
+      description: An admin of a project renames it. The owner of a folder below a
+        project, or an admin of the project, renames or moves it; a move needs the
+        editor role on the destination, and a move to another project also needs the
+        admin role on the project that the folder leaves. A project does not move
+        into a folder, and a folder does not move to the top.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The new title, the new parent, or both
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            parent_folder_id:
+              type: string
+            title:
+              type: string
+          type: object
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.updateFolderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Rename or move a folder
       tags:
       - folders
   /v1/folders/{id}/documents:
@@ -2705,6 +2821,9 @@ paths:
       - folders
   /v1/folders/{id}/grants:
     post:
+      description: 'Adds a member to a project. The caller needs the admin role on
+        the project. A folder below a project takes no grants: share the project.
+        Admin is for a person or a bot, not for everyone.'
       parameters:
       - description: Folder ID
         in: path
@@ -2716,12 +2835,20 @@ paths:
         name: grant
         required: true
         schema:
-          $ref: '#/definitions/server.grantInput'
+          $ref: '#/definitions/server.projectGrantInput'
       responses:
         "201":
           description: Created
           schema:
             $ref: '#/definitions/repo.Grant'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
         "429":
           description: Too Many Requests
           schema:
@@ -2730,6 +2857,84 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: Create folder grant
+      tags:
+      - grants
+  /v1/folders/{id}/grants/{grant_id}:
+    delete:
+      description: Removes a member of a project, or a grant that a folder below a
+        project kept from before. The caller needs the admin role on the project.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Grant ID
+        in: path
+        name: grant_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Delete folder grant
+      tags:
+      - grants
+    patch:
+      description: Changes the role of a member of a project. The caller needs the
+        admin role on the project. Only a grant on a project gives admin.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Grant ID
+        in: path
+        name: grant_id
+        required: true
+        type: string
+      - description: 'The new role: viewer, commenter, editor or admin'
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            role:
+              type: string
+          type: object
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.Grant'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Update folder grant
       tags:
       - grants
   /v1/me:

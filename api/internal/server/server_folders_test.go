@@ -1,12 +1,14 @@
 package server_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/crestai-labs/bochord/api/internal/auth"
+	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
 func TestFolderAccessControl(t *testing.T) {
@@ -71,7 +73,7 @@ func TestFolderAccessControl(t *testing.T) {
 		assertStatus(t, rr, http.StatusOK)
 	})
 
-	t.Run("editor can manage folder grants", func(t *testing.T) {
+	t.Run("admin manages project grants and editor cannot", func(t *testing.T) {
 		e := newTestEnv(t)
 		folderID := createFolder(t, e, `{"title":"Shared"}`, owner)
 
@@ -79,6 +81,17 @@ func TestFolderAccessControl(t *testing.T) {
 			`{"address":"`+otherEmail+`","role":"editor"}`,
 			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
 		assertStatus(t, rr, http.StatusCreated)
+		otherGrant := jsonField(t, rr.Body.Bytes(), "id")
+
+		rr = do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/grants",
+			`{"address":"`+thirdEmail+`","role":"viewer"}`,
+			map[string]string{"X-Test-Principal": other, "Content-Type": "application/json"})
+		assertStatus(t, rr, http.StatusForbidden)
+
+		rr = do(t, e.h, http.MethodPatch, "/v1/folders/"+folderID+"/grants/"+otherGrant,
+			`{"role":"admin"}`,
+			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
+		assertStatus(t, rr, http.StatusOK)
 
 		rr = do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/grants",
 			`{"address":"`+thirdEmail+`","role":"viewer"}`,
@@ -169,8 +182,10 @@ func TestFolderAccessControl(t *testing.T) {
 			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
 		assertStatus(t, rr, http.StatusCreated)
 
-		// Other creates their own folder and tries to move it into Dest.
-		srcID := createFolder(t, e, `{"title":"Source"}`, other)
+		// Other creates a folder in their own project and tries to move it
+		// into Dest.
+		projectID := createFolder(t, e, `{"title":"Mine"}`, other)
+		srcID := createFolder(t, e, `{"title":"Source","parent_folder_id":"`+projectID+`"}`, other)
 		rr = do(t, e.h, http.MethodPatch, "/v1/folders/"+srcID,
 			`{"parent_folder_id":"`+destID+`"}`,
 			map[string]string{"X-Test-Principal": other, "Content-Type": "application/json"})
@@ -270,14 +285,16 @@ func TestRevokedNestedFolderWorkspaceEntryDoesNotLeakMetadata(t *testing.T) {
 	rootID := createFolder(t, e, `{"title":"Private root"}`, owner)
 	childID := createFolder(t, e, `{"title":"Private child","parent_folder_id":"`+rootID+`"}`, owner)
 
-	rr := do(t, e.h, http.MethodPost, "/v1/folders/"+childID+"/grants",
-		`{"address":"`+fixtureStranger.Email+`","role":"viewer"}`,
-		map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
-	assertStatus(t, rr, http.StatusCreated)
-	grantID := jsonField(t, rr.Body.Bytes(), "id")
+	// A grant on a folder below a project is one from before projects: the
+	// API gives none now.
+	g, err := e.store.CreateGrant(context.Background(), "folder", childID, fixtureStranger, repo.RoleViewer, fixtureOwner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grantID := g.ID
 
 	// Opening a shared nested folder records it in the viewer's workspace.
-	rr = do(t, e.h, http.MethodGet, "/v1/folders/"+childID, "", map[string]string{"X-Test-Principal": viewer})
+	rr := do(t, e.h, http.MethodGet, "/v1/folders/"+childID, "", map[string]string{"X-Test-Principal": viewer})
 	assertStatus(t, rr, http.StatusOK)
 	rr = do(t, e.h, http.MethodGet, "/v1/folders", "", map[string]string{"X-Test-Principal": viewer})
 	assertStatus(t, rr, http.StatusOK)
@@ -387,10 +404,10 @@ func TestFolderOwnerIsEditorOfContentsOthersOwn(t *testing.T) {
 			t.Fatalf("GET %s: access report does not list the folder owner: %s", path, rr.Body.String())
 		}
 	}
+	// The owner of the project is its admin, and renames what others own in
+	// it as their owner would.
 	rr = do(t, e.h, http.MethodPatch, "/v1/documents/"+docID, `{"title":"Edited"}`, owner)
-	assertStatus(t, rr, http.StatusForbidden)
-	rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+subID, "", owner)
-	assertStatus(t, rr, http.StatusForbidden)
+	assertStatus(t, rr, http.StatusOK)
 	rr = do(t, e.h, http.MethodGet, "/v1/documents?q=note", "", owner)
 	assertStatus(t, rr, http.StatusOK)
 	if !strings.Contains(rr.Body.String(), docID) {
@@ -541,11 +558,11 @@ func TestFolderAccessChangesHaveABudgetForEachPrincipal(t *testing.T) {
 func TestFolderSearchMinRoleAndHiddenAncestors(t *testing.T) {
 	e := newTestEnv(t)
 	owner, other := principalHeader(fixtureOwner), principalHeader(fixtureStranger)
+	// The grant on a folder below a project is one from before projects.
 	grant := func(folderID, role string) {
-		rr := do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/grants",
-			`{"address":"`+fixtureStranger.Email+`","role":"`+role+`"}`,
-			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
-		assertStatus(t, rr, http.StatusCreated)
+		if _, err := e.store.CreateGrant(context.Background(), "folder", folderID, fixtureStranger, repo.Role(role), fixtureOwner); err != nil {
+			t.Fatal(err)
+		}
 	}
 	private := createFolder(t, e, `{"title":"Private"}`, owner)
 	shared := createFolder(t, e, `{"title":"Team shared","parent_folder_id":"`+private+`"}`, owner)
@@ -592,8 +609,13 @@ func TestFolderSearchMinRoleAndHiddenAncestors(t *testing.T) {
 	if got := search(owner, "min_role=owner"); got["Team sub"] != nil || len(got) != 3 {
 		t.Errorf("owner search = %v, want the three folders of the owner", got)
 	}
-	rr := do(t, e.h, http.MethodGet, "/v1/folders?min_role=admin", "", map[string]string{"X-Test-Principal": owner})
+	rr := do(t, e.h, http.MethodGet, "/v1/folders?min_role=boss", "", map[string]string{"X-Test-Principal": owner})
 	assertStatus(t, rr, http.StatusBadRequest)
+	// An editor grant gives no admin, and a role on a folder gives at most
+	// editor below it: only the folder that other owns ranks above editor.
+	if got := search(other, "min_role=admin"); len(got) != 1 || got["Team sub"] == nil {
+		t.Errorf("admin search = %v, want Team sub only", got)
+	}
 
 	// A grant to anyone counts for the role, as it does for access, and a
 	// folder that only anyone in the org can open is listed.
