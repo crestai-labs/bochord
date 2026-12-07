@@ -22,6 +22,10 @@ import (
 // queries/folders.sql).
 const folderTreeLockID int64 = 0x6169646f63735f66 // "bochord_f"
 
+// inheritedRank is the rank of the most that a role on a folder gives below
+// it (repo.InheritedRole).
+var inheritedRank = int32(repo.RoleEditor.Rank())
+
 // folderMaxDepth is the deepest folder nesting the product allows.
 const folderMaxDepth = 15
 
@@ -37,7 +41,7 @@ func (s *Store) FolderAccessChain(ctx context.Context, p auth.Principal, folderI
 		PrincipalID:    p.ID,
 		GoogleGroupIds: p.GoogleGroupIDs,
 		RoleOrder:      repo.RoleOrderText(),
-		InheritedRank:  int32(repo.RoleEditor.Rank()),
+		InheritedRank:  inheritedRank,
 	})
 	if err != nil {
 		return nil, err
@@ -395,7 +399,7 @@ func (s *Store) SearchFoldersByTitle(ctx context.Context, p auth.Principal, quer
 		MinRole:        string(minRole),
 		RowLimit:       limit,
 		RoleOrder:      repo.RoleOrderText(),
-		InheritedRank:  int32(repo.RoleEditor.Rank()),
+		InheritedRank:  inheritedRank,
 	})
 	if err != nil {
 		return nil, err
