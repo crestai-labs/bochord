@@ -222,9 +222,10 @@ func (s *Store) RoleForDocument(ctx context.Context, p auth.Principal, documentI
 	if err != nil {
 		return "", err
 	}
+	// A grant gives at most editor on a document: admin is for a project.
 	for _, g := range inherited {
 		if principalHasGrant(p, g.PrincipalType, g.PrincipalID) {
-			best = repo.MaxRole(best, repo.Role(g.Role))
+			best = repo.MaxRole(best, repo.InheritedRole(repo.Role(g.Role)))
 		}
 	}
 	return best, nil
@@ -1846,7 +1847,13 @@ func (s *Store) ListEffectiveAccess(ctx context.Context, rt, rid string) ([]repo
 	}
 	for _, g := range grants {
 		p := auth.Principal{Type: auth.PrincipalType(g.PrincipalType), ID: g.PrincipalID, Email: g.PrincipalEmail, Name: g.PrincipalName}
-		add(p, repo.AccessSource{ResourceType: rtypes[g.ResourceID], ResourceID: g.ResourceID, ResourceTitle: titles[g.ResourceID], Role: repo.Role(g.Role), GrantID: g.ID})
+		// A grant on a folder above gives at most editor, as in
+		// RoleForDocument and FolderAccessChain.
+		role := repo.Role(g.Role)
+		if g.ResourceID != rid || rt == "document" {
+			role = repo.InheritedRole(role)
+		}
+		add(p, repo.AccessSource{ResourceType: rtypes[g.ResourceID], ResourceID: g.ResourceID, ResourceTitle: titles[g.ResourceID], Role: role, GrantID: g.ID})
 	}
 
 	out := make([]repo.EffectiveAccessItem, 0, len(by))

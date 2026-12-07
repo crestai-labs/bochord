@@ -12,15 +12,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/net/idna"
 
+	"github.com/crestai-labs/bochord/api/internal/auth"
 	"github.com/crestai-labs/bochord/api/internal/repo"
 )
-
-var roleRank = map[repo.Role]int{repo.RoleViewer: 1, repo.RoleCommenter: 2, repo.RoleEditor: 3, repo.RoleOwner: 4}
 
 var httpHostnameIDNA = idna.New(idna.MapForLookup(), idna.StrictDomainName(false))
 
 func atLeast(have repo.Role, need repo.Role) bool {
-	return roleRank[have] >= roleRank[need]
+	return have.AtLeast(need)
 }
 
 func safeWebRedirect(redirect string) bool {
@@ -37,8 +36,22 @@ func safeWebRedirect(redirect string) bool {
 	return strings.HasPrefix(u.EscapedPath(), "/") && !strings.HasPrefix(u.EscapedPath(), "//")
 }
 
+// validGrantRole reports whether a grant on a document, or on a folder below
+// a project, may give role.
 func validGrantRole(role repo.Role) bool {
 	return role == repo.RoleViewer || role == repo.RoleCommenter || role == repo.RoleEditor
+}
+
+// validGrantRoleFor reports whether a grant to principal may give role:
+// admin is for a person or a bot, never for everyone.
+func validGrantRoleFor(role repo.Role, principal auth.Principal) bool {
+	return role != repo.RoleAdmin || principal.Type == auth.PrincipalUser || principal.Type == auth.PrincipalServiceAccount
+}
+
+// validProjectGrantRole reports whether a grant on a project may give role:
+// a grant role, or admin.
+func validProjectGrantRole(role repo.Role) bool {
+	return validGrantRole(role) || role == repo.RoleAdmin
 }
 
 // ParseDefaultDocPermission maps the default-sharing vocabulary

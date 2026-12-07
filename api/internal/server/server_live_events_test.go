@@ -354,7 +354,7 @@ func TestAccessThatGoesEndsTheStreamsBelowIt(t *testing.T) {
 		}},
 		{"the folder goes", func(i ids) (string, string, string) { return http.MethodDelete, "/v1/folders/" + i.top, "" }},
 		{"the folder of the document moves", func(i ids) (string, string, string) {
-			return http.MethodPatch, "/v1/folders/" + i.below, `{"parent_folder_id":null}`
+			return http.MethodPatch, "/v1/folders/" + i.below, `{"parent_folder_id":"` + i.other + `"}`
 		}},
 		{"the document moves to another folder", func(i ids) (string, string, string) {
 			return http.MethodPost, "/v1/folders/" + i.other + "/documents", `{"document_id":"` + i.doc + `"}`

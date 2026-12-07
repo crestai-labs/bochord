@@ -399,6 +399,38 @@ func (h handlers) needDocRole(c *gin.Context, docID string, need repo.Role) bool
 	return false
 }
 
+// needDocOwnerOrProjectAdmin makes sure the caller owns the document or is an
+// admin of the project that holds it: an admin manages what is in the project
+// as its owner would.
+func (h handlers) needDocOwnerOrProjectAdmin(c *gin.Context, docID string) bool {
+	role, err := h.deps.repository.RoleForDocument(c.Request.Context(), *current(c), docID)
+	if err != nil {
+		internalErr(c, err)
+		return false
+	}
+	if atLeast(role, repo.RoleOwner) {
+		return true
+	}
+	if atLeast(role, repo.RoleViewer) {
+		doc, err := h.deps.repository.GetDocument(c.Request.Context(), docID)
+		if err != nil {
+			internalErr(c, err)
+			return false
+		}
+		if doc.ParentFolderID != "" {
+			chain, err := h.deps.repository.FolderAccessChain(c.Request.Context(), *current(c), doc.ParentFolderID)
+			if err != nil {
+				internalErr(c, err)
+				return false
+			}
+			if atLeast(chain[0].Role, repo.RoleAdmin) {
+				return true
+			}
+		}
+	}
+	return h.needDocRole(c, docID, repo.RoleOwner)
+}
+
 // denyDocRole answers a caller whose role on a document is less than need.
 func denyDocRole(c *gin.Context, need repo.Role) {
 	forbidden(c, string(need)+" role required")

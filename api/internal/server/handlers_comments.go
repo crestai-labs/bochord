@@ -645,7 +645,7 @@ func (h handlers) canMutateComment(c *gin.Context, docID, commentID string) bool
 		internalErr(c, err)
 		return false
 	}
-	if role == repo.RoleOwner || role == repo.RoleEditor {
+	if atLeast(role, repo.RoleEditor) {
 		return true
 	}
 	forbidden(c, "comment access required")

@@ -25,23 +25,6 @@ const folderTreeLockID int64 = 0x6169646f63735f66 // "bochord_f"
 // folderMaxDepth is the deepest folder nesting the product allows.
 const folderMaxDepth = 15
 
-// grantRankRole maps the numeric role rank computed by ListFolderAccessChain
-// (owner=4, editor=3, commenter=2, viewer=1, none=0) back to a repo.Role.
-func grantRankRole(rank int32) repo.Role {
-	switch rank {
-	case 4:
-		return repo.RoleOwner
-	case 3:
-		return repo.RoleEditor
-	case 2:
-		return repo.RoleCommenter
-	case 1:
-		return repo.RoleViewer
-	default:
-		return repo.RoleNone
-	}
-}
-
 // FolderAccessChain returns the folder's ancestor chain (root first, the
 // folder itself last) together with the principal's effective role at each
 // level, resolved in a single query. It returns repo.ErrNotFound when the
@@ -53,6 +36,8 @@ func (s *Store) FolderAccessChain(ctx context.Context, p auth.Principal, folderI
 		PrincipalType:  string(p.Type),
 		PrincipalID:    p.ID,
 		GoogleGroupIds: p.GoogleGroupIDs,
+		RoleOrder:      repo.RoleOrderText(),
+		InheritedRank:  int32(repo.RoleEditor.Rank()),
 	})
 	if err != nil {
 		return nil, err
@@ -62,7 +47,7 @@ func (s *Store) FolderAccessChain(ctx context.Context, p auth.Principal, folderI
 	}
 	out := make([]repo.FolderAccess, 0, len(rows))
 	for _, r := range rows {
-		role := grantRankRole(r.GrantRank)
+		role := repo.RoleOfRank(int(r.GrantRank))
 		if r.IsOwner {
 			role = repo.MaxRole(role, repo.RoleOwner)
 		}
@@ -409,6 +394,8 @@ func (s *Store) SearchFoldersByTitle(ctx context.Context, p auth.Principal, quer
 		Query:          query,
 		MinRole:        string(minRole),
 		RowLimit:       limit,
+		RoleOrder:      repo.RoleOrderText(),
+		InheritedRank:  int32(repo.RoleEditor.Rank()),
 	})
 	if err != nil {
 		return nil, err

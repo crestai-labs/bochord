@@ -548,6 +548,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
+                "description": "The owner of the document, or an admin of its project, deletes it.",
                 "tags": [
                     "documents"
                 ],
@@ -576,6 +577,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
+                "description": "The owner of the document, or an admin of its project, renames it.",
                 "tags": [
                     "documents"
                 ],
@@ -1480,6 +1482,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
+                "description": "Shares one document. The caller needs the editor role on it; an admin of its project has that role. A grant on a document gives at most editor.",
                 "tags": [
                     "grants"
                 ],
@@ -1491,6 +1494,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Grant target and role",
+                        "name": "grant",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.grantInput"
+                        }
                     }
                 ],
                 "responses": {
@@ -2208,6 +2220,7 @@ const docTemplate = `{
                             "viewer",
                             "commenter",
                             "editor",
+                            "admin",
                             "owner"
                         ],
                         "type": "string",
@@ -2233,6 +2246,116 @@ const docTemplate = `{
                         "description": "ambiguous_path: more than one folder has a name of the path",
                         "schema": {
                             "$ref": "#/definitions/server.ambiguousPathResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/folders/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "An admin deletes a project. The owner of a folder below a project, or an admin of the project, deletes the folder.",
+                "tags": [
+                    "folders"
+                ],
+                "summary": "Delete a folder",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Folder ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "An admin of a project renames it. The owner of a folder below a project, or an admin of the project, renames or moves it; a move needs the editor role on the destination, and a move to another project also needs the admin role on the project that the folder leaves. A project does not move into a folder, and a folder does not move to the top.",
+                "tags": [
+                    "folders"
+                ],
+                "summary": "Rename or move a folder",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Folder ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The new title, the new parent, or both",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "parent_folder_id": {
+                                    "type": "string"
+                                },
+                                "title": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.updateFolderResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
                         }
                     }
                 }
@@ -2358,6 +2481,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
+                "description": "Adds a member to a project. The caller needs the admin role on the project. A folder below a project takes no grants: share the project. Admin is for a person or a bot, not for everyone.",
                 "tags": [
                     "grants"
                 ],
@@ -2376,7 +2500,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/server.grantInput"
+                            "$ref": "#/definitions/server.projectGrantInput"
                         }
                     }
                 ],
@@ -2387,8 +2511,141 @@ const docTemplate = `{
                             "$ref": "#/definitions/repo.Grant"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
                     "429": {
                         "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/folders/{id}/grants/{grant_id}": {
+            "delete": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Removes a member of a project, or a grant that a folder below a project kept from before. The caller needs the admin role on the project.",
+                "tags": [
+                    "grants"
+                ],
+                "summary": "Delete folder grant",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Folder ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Grant ID",
+                        "name": "grant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Changes the role of a member of a project. The caller needs the admin role on the project. Only a grant on a project gives admin.",
+                "tags": [
+                    "grants"
+                ],
+                "summary": "Update folder grant",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Folder ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Grant ID",
+                        "name": "grant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The new role: viewer, commenter, editor or admin",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "role": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.Grant"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/server.errorEnvelope"
                         }
@@ -3167,6 +3424,7 @@ const docTemplate = `{
                 "viewer",
                 "commenter",
                 "editor",
+                "admin",
                 "owner"
             ],
             "x-enum-varnames": [
@@ -3174,6 +3432,7 @@ const docTemplate = `{
                 "RoleViewer",
                 "RoleCommenter",
                 "RoleEditor",
+                "RoleAdmin",
                 "RoleOwner"
             ]
         },
@@ -4287,6 +4546,30 @@ const docTemplate = `{
                 }
             }
         },
+        "server.projectGrantInput": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "principal": {
+                    "$ref": "#/definitions/server.grantPrincipalInput"
+                },
+                "role": {
+                    "enum": [
+                        "viewer",
+                        "commenter",
+                        "editor",
+                        "admin"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.Role"
+                        }
+                    ]
+                }
+            }
+        },
         "server.renderTokenResponse": {
             "type": "object",
             "properties": {
@@ -4339,6 +4622,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.updateFolderResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "owner": {
+                    "$ref": "#/definitions/auth.Principal"
+                },
+                "parent_folder_id": {
+                    "type": "string"
+                },
+                "permission_warning": {
+                    "$ref": "#/definitions/server.permissionWarning"
+                },
+                "title": {
                     "type": "string"
                 }
             }

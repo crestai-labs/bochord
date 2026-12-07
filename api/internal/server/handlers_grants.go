@@ -60,6 +60,13 @@ type grantInput struct {
 	Role      repo.Role           `json:"role" enums:"viewer,commenter,editor"`
 }
 
+// projectGrantInput is a grant on a project, which may also give admin.
+type projectGrantInput struct {
+	Address   string              `json:"address,omitempty"`
+	Principal grantPrincipalInput `json:"principal"`
+	Role      repo.Role           `json:"role" enums:"viewer,commenter,editor,admin"`
+}
+
 func resolveGrantPrincipal(c *gin.Context, r repo.Repository, address string, principal auth.Principal) (auth.Principal, error) {
 	// The "anyone" principal is the whole-server audience; it has no address and
 	// no backing record to resolve.
@@ -157,7 +164,9 @@ type grantGrantedBy struct {
 // @Tags grants
 // @Security bearerAuth
 // @Security cookieAuth
+// @Description Shares one document. The caller needs the editor role on it; an admin of its project has that role. A grant on a document gives at most editor.
 // @Param id path string true "Document ID"
+// @Param grant body grantInput true "Grant target and role"
 // @Success 201 {object} createGrantResponse
 // @Router /v1/documents/{id}/grants [post]
 func (h handlers) createGrant(c *gin.Context) {
