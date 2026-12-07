@@ -323,3 +323,43 @@ func TestTransferProject(t *testing.T) {
 	// The bot, an editor now, manages no members.
 	assertStatus(t, p.as(bot, http.MethodPost, "/v1/folders/"+project+"/grants", `{"address":"`+fixtureAttacker.Email+`","role":"viewer"}`), http.StatusForbidden)
 }
+
+// The list of projects gives, in one query, the role of the reader, the
+// members, the documents at any depth, and whether everyone has access.
+func TestListProjects(t *testing.T) {
+	p := newProjectEnv(t)
+	list := func(who auth.Principal) map[string]repo.Project {
+		t.Helper()
+		rr := p.as(who, http.MethodGet, "/v1/projects", "")
+		assertStatus(t, rr, http.StatusOK)
+		var out struct{ Items []repo.Project }
+		if err := json.Unmarshal(rr.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		byTitle := map[string]repo.Project{}
+		for _, item := range out.Items {
+			byTitle[item.Title] = item
+		}
+		return byTitle
+	}
+	got := list(fixtureOwner)["Team"]
+	if got.Role != repo.RoleOwner || got.Members != 4 || got.Everyone || got.Documents != 1 || got.LastUpdated == "" {
+		t.Errorf("owner sees %+v", got)
+	}
+	for _, c := range []struct {
+		who  auth.Principal
+		role repo.Role
+	}{{fixtureUser, repo.RoleAdmin}, {fixtureEditor, repo.RoleEditor}, {fixtureViewer, repo.RoleViewer}} {
+		if got := list(c.who)["Team"]; got.Role != c.role {
+			t.Errorf("%s sees role %q, want %q", c.who.ID, got.Role, c.role)
+		}
+	}
+	if got := list(fixtureStranger); len(got) != 0 {
+		t.Errorf("a stranger sees %+v", got)
+	}
+
+	assertStatus(t, p.as(fixtureOwner, http.MethodPost, "/v1/folders/"+p.project+"/grants", `{"principal":{"type":"anyone"},"role":"viewer"}`), http.StatusCreated)
+	if got := list(fixtureStranger)["Team"]; got.Role != repo.RoleViewer || !got.Everyone || got.Members != 4 {
+		t.Errorf("with everyone, a stranger sees %+v", got)
+	}
+}

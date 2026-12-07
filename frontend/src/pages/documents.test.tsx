@@ -61,6 +61,18 @@ describe("DocumentsPage search", () => {
     vi.spyOn(api, "me").mockResolvedValue({} as Awaited<ReturnType<typeof api.me>>);
     vi.spyOn(api, "listFavorites").mockResolvedValue({ items: [] });
     vi.spyOn(api, "listFolders").mockResolvedValue({ items: [], has_more: false });
+    vi.spyOn(api, "listProjects").mockResolvedValue({
+      items: [
+        {
+          id: "fld_team",
+          title: "Team",
+          role: "viewer",
+          members: 3,
+          everyone: false,
+          documents: 4,
+        },
+      ],
+    });
     vi.spyOn(api, "listDocuments").mockImplementation(async (q) => ({
       items: q ? [{ ...plan, snippet: "the \u0002plan\u0003" }] : [plan],
       has_more: false,
@@ -138,7 +150,7 @@ describe("DocumentsPage search", () => {
         items: [{ type: "folder", folder: { id: "fld_1", title: "Reports" } }],
         has_more: false,
       });
-    renderDocuments("/app/documents");
+    renderDocuments("/app/documents?q=plan");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load folders",
     );
@@ -149,7 +161,7 @@ describe("DocumentsPage search", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("lists the favorites above the documents, and not above search results", async () => {
+  it("lists the favorites above the projects, and not above search results", async () => {
     vi.mocked(api.listFavorites).mockResolvedValue({
       items: [{ resource_type: "folder", resource_id: "fld_1" }],
     });
@@ -162,7 +174,7 @@ describe("DocumentsPage search", () => {
     );
     expect(
       favorites.compareDocumentPosition(
-        screen.getByRole("heading", { name: "Documents" }),
+        screen.getByRole("heading", { name: "Projects" }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     cleanup();
@@ -225,7 +237,7 @@ describe("DocumentsPage search", () => {
       .mockResolvedValueOnce({ items: [plan], has_more: true })
       .mockRejectedValueOnce(new APIError(503, "unavailable", "unavailable"))
       .mockResolvedValue({ items: [more], has_more: false });
-    renderDocuments("/app/documents");
+    renderDocuments("/app/documents?q=plan");
     await user.click(
       await screen.findByRole("button", { name: "Show more documents" }),
     );
@@ -240,5 +252,53 @@ describe("DocumentsPage search", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Q3 plan/ })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("lists the projects with their members, documents and menu", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listProjects).mockResolvedValue({
+      items: [
+        {
+          id: "fld_a",
+          title: "Admins",
+          role: "admin",
+          members: 2,
+          everyone: false,
+          documents: 1,
+        },
+        {
+          id: "fld_o",
+          title: "Open",
+          role: "viewer",
+          members: 5,
+          everyone: true,
+          documents: 0,
+        },
+      ],
+    });
+    renderDocuments("/app/documents");
+    const admins = (await screen.findByRole("link", { name: "Admins" })).closest("tr")!;
+    expect(within(admins).getAllByText("2").length).toBeGreaterThan(0);
+    const open = screen.getByRole("link", { name: "Open" }).closest("tr")!;
+    expect(within(open).getAllByText(/Everyone/).length).toBeGreaterThan(0);
+
+    // An admin has Members and Settings; a viewer has only the favorites.
+    await user.click(
+      within(admins).getByRole("button", { name: "Actions for Admins" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Members" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Add to favorites" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(within(open).getByRole("button", { name: "Actions for Open" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Add to favorites" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
   });
 });

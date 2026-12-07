@@ -19,7 +19,7 @@ export function DocSidebar({ docId }: { docId: string }) {
         heading={<SectionTitle>Favorites</SectionTitle>}
         className="mb-3"
       />
-      <SectionTitle>Documents</SectionTitle>
+      <SectionTitle>Projects</SectionTitle>
       <DocTree currentId={docId} />
     </aside>
   );

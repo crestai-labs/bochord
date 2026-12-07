@@ -180,7 +180,9 @@ export async function loginThroughDex(page: Page) {
   await continueWithDex(page);
 
   await expect(page).toHaveURL(`${APP_ORIGIN}/app/documents`);
-  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
 }
 
 // continueWithDex signs in as a Dex dev user from the bochord login page:

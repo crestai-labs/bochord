@@ -21,16 +21,27 @@ export const ROLES = [
   { value: "commenter", label: "Commenter" },
   { value: "editor", label: "Editor" },
 ] as const;
+// A grant on a project may also make an admin: one who manages its members
+// and settings.
+export const PROJECT_ROLES = [...ROLES, { value: "admin", label: "Admin" }] as const;
 export const DEFAULT_ROLE = "commenter";
+// The order of the server (repo.RoleOrder).
 export const ROLE_RANK: Record<string, number> = {
   viewer: 1,
   commenter: 2,
   editor: 3,
-  owner: 4,
+  admin: 4,
+  owner: 5,
 };
 
 export function canManageSharing(role?: string) {
   return (ROLE_RANK[role || ""] || 0) >= ROLE_RANK.editor;
+}
+
+// canManageProject tells whether a role on a project manages its members and
+// settings: an admin, or the owner.
+export function canManageProject(role?: string) {
+  return (ROLE_RANK[role || ""] || 0) >= ROLE_RANK.admin;
 }
 
 // GENERAL_ACCESS_NONE is the sentinel role for "no general access" (the

@@ -13,8 +13,9 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
-  Share2,
+  Settings,
   Trash2,
+  Users,
 } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { api, type FolderEntry } from "@/api";
-import { canManageSharing } from "@/lib/constants";
+import { canManageProject } from "@/lib/constants";
+import { ProjectSettingsDialog } from "@/components/browse/project-table";
 import { queryKeys } from "@/lib/queryKeys";
 import { samePrincipal } from "@/lib/principals";
 import { folderSortStore, folderViewModeStore } from "@/lib/view-mode";
@@ -119,8 +121,10 @@ function FolderView({ id }: { id: string }) {
     enabled: !!folder.data && !!me.data?.principal && !isOwner,
     staleTime: 30_000,
   });
-  const currentAccessRole = access.data?.current_role;
-  const canManageAccess = isOwner || canManageSharing(currentAccessRole);
+  const currentRole = isOwner ? "owner" : access.data?.current_role;
+  // A project, a folder at the top, is shared as its members, by its admins.
+  const isProject = !!folder.data && !folder.data.parent_folder_id;
+  const isAdmin = isProject && canManageProject(currentRole);
 
   const viewMode = folderViewModeStore.useStore();
   useTitle(folder.data?.title || "Folder");
@@ -135,6 +139,7 @@ function FolderView({ id }: { id: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // A toast names the folder, so that it reaches a reader who left. Only a
   // page that is still open closes its dialog or leaves.
@@ -231,7 +236,7 @@ function FolderView({ id }: { id: string }) {
         <nav className="-ml-1.5 mb-4 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm text-[var(--color-fg-muted)]">
           {/* A document lives in a project, so the top takes no drop. */}
           <Link to="/app/documents" className="rounded px-1.5 py-0.5 hover:underline">
-            Documents
+            Projects
           </Link>
           {breadcrumbs.map((b) => (
             <span key={b.id} className="flex shrink-0 items-center gap-1">
@@ -259,6 +264,7 @@ function FolderView({ id }: { id: string }) {
                 {f.title}
               </h1>
               <p className="truncate text-sm text-[var(--color-fg-muted)]">
+                {isProject ? "Project · " : ""}
                 {f.owner?.name || f.owner?.email || ""}
               </p>
             </div>
@@ -276,24 +282,28 @@ function FolderView({ id }: { id: string }) {
               <Plus className="h-3.5 w-3.5 sm:mr-1.5" />
               <span className="hidden sm:inline">New subfolder</span>
             </Button>
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="Share folder"
-                  className="shrink-0 px-2.5 sm:px-3"
-                >
-                  <Share2 className="h-3.5 w-3.5 sm:mr-1.5" />
-                  <span className="hidden sm:inline">Share</span>
-                </Button>
-              </SheetTrigger>
-              <ShareSheet
-                resourceType="folder"
-                resourceId={id}
-                canManageAccess={canManageAccess}
-              />
-            </Sheet>
+            {/* Access is given on a project, by its admins. */}
+            {isAdmin ? (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Project members"
+                    className="shrink-0 px-2.5 sm:px-3"
+                  >
+                    <Users className="h-3.5 w-3.5 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Members</span>
+                  </Button>
+                </SheetTrigger>
+                <ShareSheet
+                  resourceType="folder"
+                  resourceId={id}
+                  canManageAccess
+                  project
+                />
+              </Sheet>
+            ) : null}
             <Dropdown>
               <DropdownTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More folder actions">
@@ -301,25 +311,35 @@ function FolderView({ id }: { id: string }) {
                 </Button>
               </DropdownTrigger>
               <DropdownContent>
-                <DropdownItem onSelect={() => setRenameOpen(true)}>
-                  <Pencil className="h-4 w-4" /> Rename
-                </DropdownItem>
+                {isProject ? (
+                  isAdmin ? (
+                    <DropdownItem onSelect={() => setSettingsOpen(true)}>
+                      <Settings className="h-4 w-4" /> Settings
+                    </DropdownItem>
+                  ) : null
+                ) : (
+                  <DropdownItem onSelect={() => setRenameOpen(true)}>
+                    <Pencil className="h-4 w-4" /> Rename
+                  </DropdownItem>
+                )}
                 <DropdownItem onSelect={() => setNewFolderOpen(true)}>
                   <Plus className="h-4 w-4" /> New subfolder
                 </DropdownItem>
                 <UploadBackupMenuItem onSelect={() => setUploadOpen(true)} />
-                {/* A project stays at the top. */}
-                {f.parent_folder_id ? (
-                  <DropdownItem onSelect={() => setMoveOpen(true)}>
-                    <FolderInput className="h-4 w-4" /> Move folder
-                  </DropdownItem>
-                ) : null}
-                <DropdownItem
-                  onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}
-                  className="text-[var(--color-danger)]"
-                >
-                  <Trash2 className="h-4 w-4" /> Delete folder
-                </DropdownItem>
+                {/* A project stays at the top, and its settings delete it. */}
+                {isProject ? null : (
+                  <>
+                    <DropdownItem onSelect={() => setMoveOpen(true)}>
+                      <FolderInput className="h-4 w-4" /> Move folder
+                    </DropdownItem>
+                    <DropdownItem
+                      onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}
+                      className="text-[var(--color-danger)]"
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete folder
+                    </DropdownItem>
+                  </>
+                )}
               </DropdownContent>
             </Dropdown>
           </div>
@@ -328,11 +348,7 @@ function FolderView({ id }: { id: string }) {
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogContent>
             <AlertDialogTitle>Delete "{f.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {f.parent_folder_id
-                ? FOLDER_DELETE_DESCRIPTION
-                : "This deletes the project and its folders. Move or delete its documents first."}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{FOLDER_DELETE_DESCRIPTION}</AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
@@ -373,7 +389,7 @@ function FolderView({ id }: { id: string }) {
         ) : visibleItems.length === 0 && !readme ? (
           <EmptyState
             icon={<FolderIcon className="h-5 w-5" />}
-            title="Empty folder"
+            title={isProject ? "Empty project" : "Empty folder"}
             description={
               <>
                 Publish into it with {/* The command breaks only at its spaces. */}
@@ -428,6 +444,14 @@ function FolderView({ id }: { id: string }) {
           folderId={id}
         />
 
+        {isAdmin ? (
+          <ProjectSettingsDialog
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            project={{ id, title: f.title, role: currentRole || "", owner: f.owner }}
+          />
+        ) : null}
+
         <AccessWarningDialog warning={warning} onClose={clearWarning} />
       </Page>
       <BrowseDragOverlay activeDrag={activeDrag} viewMode={viewMode} />
@@ -446,7 +470,7 @@ function FolderAccessDenied() {
   return (
     <ErrorState
       title="You don't have access to this folder"
-      description="Ask the folder owner to share it with you. Copy the link to send with your request."
+      description="Ask an admin of the project to add you. Copy the link to send with your request."
       icon={<KeyRound aria-hidden="true" className="h-5 w-5" />}
       action={
         <div className="flex flex-wrap justify-center gap-2">
@@ -454,7 +478,7 @@ function FolderAccessDenied() {
             <Link2 className="h-4 w-4" /> Copy link
           </Button>
           <Button asChild variant="outline">
-            <Link to="/app/documents">Go to documents</Link>
+            <Link to="/app/documents">Go to projects</Link>
           </Button>
         </div>
       }

@@ -564,3 +564,29 @@ func (s *Store) TransferProject(ctx context.Context, id string, from, to, by aut
 	}
 	return f, tx.Commit(ctx)
 }
+
+func (s *Store) ListProjects(ctx context.Context, p auth.Principal) ([]repo.Project, error) {
+	rows, err := s.q.ListProjects(ctx, dbsqlc.ListProjectsParams{
+		PrincipalType:  string(p.Type),
+		PrincipalID:    p.ID,
+		GoogleGroupIds: p.GoogleGroupIDs,
+		RoleOrder:      repo.RoleOrderText(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]repo.Project, 0, len(rows))
+	for _, r := range rows {
+		project := repo.Project{
+			ID: r.ID, Title: r.Title,
+			Owner:   auth.Principal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Name: r.OwnerName, Email: r.OwnerEmail},
+			Role:    repo.RoleOfRank(int(r.RoleRank)),
+			Members: int(r.Members), Everyone: r.Everyone, Documents: int(r.Documents),
+		}
+		if r.LastUpdated.Valid {
+			project.LastUpdated = r.LastUpdated.Time.Format(time.RFC3339)
+		}
+		out = append(out, project)
+	}
+	return out, nil
+}

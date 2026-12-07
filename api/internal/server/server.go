@@ -357,6 +357,7 @@ func (s *Server) routes(deps dependencies) {
 	authed.PUT("/documents/:id/comments/:comment_id/read", h.markCommentThreadRead)
 	authed.POST("/folders", h.createFolder)
 	authed.GET("/folders", h.listFolders)
+	authed.GET("/projects", h.listProjects)
 	authed.GET("/folders/:id", h.getFolder)
 	authed.PATCH("/folders/:id", accessLimit, h.patchFolder)
 	authed.DELETE("/folders/:id", accessLimit, h.deleteFolder)

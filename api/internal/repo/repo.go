@@ -304,6 +304,21 @@ type Folder struct {
 	Ancestors      []FolderBreadcrumb `json:"ancestors,omitempty"`
 }
 
+// Project is a folder at the top, as the list of projects shows it: the role
+// of the reader, the members (the owner and each principal of a grant; with
+// Everyone, a grant to anyone), the documents in it at any depth, and the
+// time of the last change.
+type Project struct {
+	ID          string         `json:"id"`
+	Title       string         `json:"title"`
+	Owner       auth.Principal `json:"owner"`
+	Role        Role           `json:"role"`
+	Members     int            `json:"members"`
+	Everyone    bool           `json:"everyone"`
+	Documents   int            `json:"documents"`
+	LastUpdated string         `json:"last_updated,omitempty"`
+}
+
 // FolderAccess is one element of a folder's ancestor chain annotated with a
 // principal's effective role at that folder (RoleNone when they have no
 // access at that level).
@@ -748,6 +763,8 @@ type Repository interface {
 	// folder itself last) with the principal's effective role at each level,
 	// resolved in one query. Returns ErrNotFound when the folder is missing.
 	FolderAccessChain(ctx context.Context, principal auth.Principal, folderID string) ([]FolderAccess, error)
+	// ListProjects lists the projects that principal can open, in one query.
+	ListProjects(ctx context.Context, principal auth.Principal) ([]Project, error)
 	// TransferProject makes to the owner of a project in place of from; from
 	// stays as an editor, and the change is recorded.
 	TransferProject(ctx context.Context, folderID string, from, to, by auth.Principal) (Folder, error)

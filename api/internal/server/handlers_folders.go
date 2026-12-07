@@ -458,6 +458,23 @@ func (h handlers) deleteFolder(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// listProjects godoc
+// @Summary List projects
+// @Description Lists the projects (folders at the top) that the caller can open, each with the role of the caller, the number of members (the owner and each person or bot of a grant), whether everyone has access, the number of documents in it at any depth, and the time of the last change.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Success 200 {object} listResponse[repo.Project]
+// @Router /v1/projects [get]
+func (h handlers) listProjects(c *gin.Context) {
+	projects, err := h.deps.repository.ListProjects(c.Request.Context(), *current(c))
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, listResponse[repo.Project]{Items: projects})
+}
+
 // TransferProject godoc
 // @Summary Transfer a project
 // @Description Makes a person who has signed in the owner of a project. Only the owner of the project, a person or a bot, does it. The one who was the owner stays as an editor, and the change is recorded. The folders and documents in the project keep their owners: the admins of the project manage them.

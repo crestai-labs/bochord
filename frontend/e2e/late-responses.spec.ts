@@ -37,10 +37,12 @@ test("a folder deleted after the reader opened another names it, and does not mo
   page,
   bochord,
 }) => {
+  // Folders in a project: the settings of a project delete it.
+  const project = await bochord.project();
   const folder = async (title: string) => {
     const response = await page.request.post("/v1/folders", {
       headers: { Origin: APP_ORIGIN },
-      data: { title },
+      data: { title, parent_folder_id: project },
     });
     expect(response.ok()).toBeTruthy();
     const { id } = (await response.json()) as { id: string };

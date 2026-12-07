@@ -2798,6 +2798,31 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/projects": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Lists the projects (folders at the top) that the caller can open, each with the role of the caller, the number of members (the owner and each person or bot of a grant), whether everyone has access, the number of documents in it at any depth, and the time of the last change.",
+                "tags": [
+                    "folders"
+                ],
+                "summary": "List projects",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_Project"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/service-accounts": {
             "get": {
                 "security": [
@@ -3494,6 +3519,35 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "to_user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.Project": {
+            "type": "object",
+            "properties": {
+                "documents": {
+                    "type": "integer"
+                },
+                "everyone": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_updated": {
+                    "type": "string"
+                },
+                "members": {
+                    "type": "integer"
+                },
+                "owner": {
+                    "$ref": "#/definitions/auth.Principal"
+                },
+                "role": {
+                    "$ref": "#/definitions/repo.Role"
+                },
+                "title": {
                     "type": "string"
                 }
             }
@@ -4401,6 +4455,17 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.OwnershipTransfer"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_Project": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.Project"
                     }
                 }
             }

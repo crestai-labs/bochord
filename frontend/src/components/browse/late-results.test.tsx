@@ -62,7 +62,7 @@ describe("a form dialog that closes before its response", () => {
     vi.restoreAllMocks();
   });
 
-  it("names a new folder in a toast, and keeps a later form open", async () => {
+  it("names a new project in a toast, and keeps a later form open", async () => {
     const user = userEvent.setup();
     const answer = held<Awaited<ReturnType<typeof api.createFolder>>>();
     vi.spyOn(api, "createFolder").mockReturnValue(answer.promise);
@@ -72,19 +72,19 @@ describe("a form dialog that closes before its response", () => {
     ));
 
     await user.click(screen.getByRole("button", { name: "Open" }));
-    await user.type(screen.getByPlaceholderText("Folder name"), "First");
+    await user.type(screen.getByPlaceholderText("Project name"), "First");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Open" }));
-    await user.type(screen.getByPlaceholderText("Folder name"), "Second");
+    await user.type(screen.getByPlaceholderText("Project name"), "Second");
 
     answer.resolve({ id: "fld_1" } as Awaited<ReturnType<typeof api.createFolder>>);
     await waitFor(() =>
-      expect(success).toHaveBeenCalledWith("Created folder “First”."),
+      expect(success).toHaveBeenCalledWith("Created project “First”."),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Folder name")).toHaveValue("Second");
+    expect(screen.getByPlaceholderText("Project name")).toHaveValue("Second");
   });
 
   it("names an uploaded document in a toast, and does not open it", async () => {

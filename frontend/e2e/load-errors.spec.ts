@@ -133,7 +133,9 @@ test("the workspace and the favorites say that they did not load, with Retry", a
 
   const favorites = await answer(page, "**/v1/favorites", unavailable);
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Could not load your favorites.")).toBeVisible(
     afterRetries,
   );
@@ -484,7 +486,8 @@ for (const [name, failure] of FAILURES) {
       afterRetries,
     );
     await expect(page.getByRole("heading", { name: "Contents" })).toBeVisible();
-    await expect(page.getByText("Empty folder")).toHaveCount(0);
+    // A folder at the top is a project.
+    await expect(page.getByText("Empty project")).toHaveCount(0);
     await expect(page.getByText("You don't have access to this folder")).toHaveCount(0);
 
     await page.unroute(contents);
@@ -492,7 +495,7 @@ for (const [name, failure] of FAILURES) {
       r.fulfill({ json: { items: [], has_more: false } }),
     );
     await page.getByRole("button", { name: "Retry" }).click();
-    await expect(page.getByText("Empty folder")).toBeVisible();
+    await expect(page.getByText("Empty project")).toBeVisible();
   });
 }
 
@@ -548,7 +551,7 @@ test("a folder without access says so, and gives its link to send", async ({
 
   await expect(page.getByText("You don't have access to this folder")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeHidden();
-  await expect(page.getByRole("link", { name: "Go to documents" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to projects" })).toBeVisible();
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Folder link copied.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
