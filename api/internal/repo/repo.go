@@ -744,6 +744,9 @@ type Repository interface {
 	// folder itself last) with the principal's effective role at each level,
 	// resolved in one query. Returns ErrNotFound when the folder is missing.
 	FolderAccessChain(ctx context.Context, principal auth.Principal, folderID string) ([]FolderAccess, error)
+	// TransferProject makes to the owner of a project in place of from; from
+	// stays as an editor, and the change is recorded.
+	TransferProject(ctx context.Context, folderID string, from, to, by auth.Principal) (Folder, error)
 	// CreateDocument puts the document in the folder, or at the root when
 	// folderID is empty. It returns ErrNotFound when the folder does not exist.
 	CreateDocument(ctx context.Context, owner auth.Principal, title, folderID string, html []byte) (Document, Version, error)

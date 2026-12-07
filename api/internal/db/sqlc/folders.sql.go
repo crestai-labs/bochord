@@ -301,6 +301,36 @@ func (q *Queries) InsertFolder(ctx context.Context, arg InsertFolderParams) erro
 	return err
 }
 
+const insertFolderOwnerChange = `-- name: InsertFolderOwnerChange :exec
+INSERT INTO folder_owner_changes(id,folder_id,from_type,from_id,to_type,to_id,changed_by_type,changed_by_id)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+`
+
+type InsertFolderOwnerChangeParams struct {
+	ID            string
+	FolderID      string
+	FromType      string
+	FromID        string
+	ToType        string
+	ToID          string
+	ChangedByType string
+	ChangedByID   string
+}
+
+func (q *Queries) InsertFolderOwnerChange(ctx context.Context, arg InsertFolderOwnerChangeParams) error {
+	_, err := q.db.Exec(ctx, insertFolderOwnerChange,
+		arg.ID,
+		arg.FolderID,
+		arg.FromType,
+		arg.FromID,
+		arg.ToType,
+		arg.ToID,
+		arg.ChangedByType,
+		arg.ChangedByID,
+	)
+	return err
+}
+
 const isFolderAncestorOf = `-- name: IsFolderAncestorOf :one
 WITH RECURSIVE chain_up AS (
   SELECT f0.id AS fid, 1 AS depth FROM folders f0 WHERE f0.id = $2
@@ -516,6 +546,51 @@ func (q *Queries) ListFolderAncestors(ctx context.Context, arg ListFolderAncesto
 	return items, nil
 }
 
+const listFolderOwnerChanges = `-- name: ListFolderOwnerChanges :many
+SELECT id, from_type, from_id, to_type, to_id, changed_by_type, changed_by_id, changed_at
+FROM folder_owner_changes WHERE folder_id= $1 ORDER BY changed_at
+`
+
+type ListFolderOwnerChangesRow struct {
+	ID            string
+	FromType      string
+	FromID        string
+	ToType        string
+	ToID          string
+	ChangedByType string
+	ChangedByID   string
+	ChangedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) ListFolderOwnerChanges(ctx context.Context, folderID string) ([]ListFolderOwnerChangesRow, error) {
+	rows, err := q.db.Query(ctx, listFolderOwnerChanges, folderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFolderOwnerChangesRow
+	for rows.Next() {
+		var i ListFolderOwnerChangesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FromType,
+			&i.FromID,
+			&i.ToType,
+			&i.ToID,
+			&i.ChangedByType,
+			&i.ChangedByID,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFolderSubtreeOrphans = `-- name: ListFolderSubtreeOrphans :many
 WITH RECURSIVE d(id, depth) AS (
   SELECT $3::text, 1
@@ -705,6 +780,24 @@ func (q *Queries) ListRootFolderEntries(ctx context.Context, arg ListRootFolderE
 	return items, nil
 }
 
+const lockRootFolderOwner = `-- name: LockRootFolderOwner :one
+SELECT owner_type, owner_id FROM folders WHERE id= $1 AND parent_folder_id IS NULL FOR UPDATE
+`
+
+type LockRootFolderOwnerRow struct {
+	OwnerType string
+	OwnerID   string
+}
+
+// The owner of a folder at the top, locked for a change of owner. No row when
+// the folder does not exist or is not at the top.
+func (q *Queries) LockRootFolderOwner(ctx context.Context, id string) (LockRootFolderOwnerRow, error) {
+	row := q.db.QueryRow(ctx, lockRootFolderOwner, id)
+	var i LockRootFolderOwnerRow
+	err := row.Scan(&i.OwnerType, &i.OwnerID)
+	return i, err
+}
+
 const recordFolderWorkspaceEntry = `-- name: RecordFolderWorkspaceEntry :exec
 INSERT INTO folder_workspace_entries(folder_id,principal_type,principal_id,last_opened_at)
 VALUES($1,$2,$3,now())
@@ -719,6 +812,22 @@ type RecordFolderWorkspaceEntryParams struct {
 
 func (q *Queries) RecordFolderWorkspaceEntry(ctx context.Context, arg RecordFolderWorkspaceEntryParams) error {
 	_, err := q.db.Exec(ctx, recordFolderWorkspaceEntry, arg.FolderID, arg.PrincipalType, arg.PrincipalID)
+	return err
+}
+
+const revokeFolderGrantsOfPrincipal = `-- name: RevokeFolderGrantsOfPrincipal :exec
+UPDATE resource_grants SET revoked_at=now()
+WHERE resource_id= $1 AND principal_type= $2 AND principal_id= $3 AND revoked_at IS NULL
+`
+
+type RevokeFolderGrantsOfPrincipalParams struct {
+	ResourceID    string
+	PrincipalType string
+	PrincipalID   string
+}
+
+func (q *Queries) RevokeFolderGrantsOfPrincipal(ctx context.Context, arg RevokeFolderGrantsOfPrincipalParams) error {
+	_, err := q.db.Exec(ctx, revokeFolderGrantsOfPrincipal, arg.ResourceID, arg.PrincipalType, arg.PrincipalID)
 	return err
 }
 
@@ -833,6 +942,21 @@ func (q *Queries) SearchFoldersByTitle(ctx context.Context, arg SearchFoldersByT
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateFolderOwner = `-- name: UpdateFolderOwner :exec
+UPDATE folders SET owner_type= $1, owner_id= $2, updated_at=now() WHERE id= $3
+`
+
+type UpdateFolderOwnerParams struct {
+	OwnerType string
+	OwnerID   string
+	ID        string
+}
+
+func (q *Queries) UpdateFolderOwner(ctx context.Context, arg UpdateFolderOwnerParams) error {
+	_, err := q.db.Exec(ctx, updateFolderOwner, arg.OwnerType, arg.OwnerID, arg.ID)
+	return err
 }
 
 const updateFolderParent = `-- name: UpdateFolderParent :exec

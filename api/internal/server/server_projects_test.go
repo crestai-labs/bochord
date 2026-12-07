@@ -248,3 +248,75 @@ func TestFolderRolesFollowRoleOrder(t *testing.T) {
 		t.Error("role order is not viewer < commenter < editor < admin < owner")
 	}
 }
+
+// The owner of a project, here a bot, makes a person its owner. The bot stays
+// as an editor and keeps publishing; the new owner manages what the bot owns
+// in the project.
+func TestTransferProject(t *testing.T) {
+	e := newTestEnv(t)
+	bot := auth.Principal{Type: auth.PrincipalServiceAccount, ID: e.sa.ID}
+	botHeader := principalHeader(bot)
+	p := projectEnv{testEnv: e}
+	project := createFolder(t, e, `{"title":"Pages"}`, botHeader)
+	folder := createFolder(t, e, `{"title":"Reports","parent_folder_id":"`+project+`"}`, botHeader)
+	doc, _ := e.createDocument("Report", "<p>report</p>", bot)
+	assertStatus(t, p.as(bot, http.MethodPost, "/v1/folders/"+folder+"/documents", `{"document_id":"`+doc+`"}`), http.StatusOK)
+	for _, g := range []struct {
+		who  auth.Principal
+		role string
+	}{{fixtureOwner, "editor"}, {fixtureUser, "admin"}} {
+		assertStatus(t, p.as(bot, http.MethodPost, "/v1/folders/"+project+"/grants", `{"address":"`+g.who.Email+`","role":"`+g.role+`"}`), http.StatusCreated)
+	}
+	transfer := func(who auth.Principal, id, address string) int {
+		return p.as(who, http.MethodPost, "/v1/folders/"+id+"/owner", `{"address":"`+address+`"}`).Code
+	}
+
+	// Only the owner transfers, a project only, and to a person who signed in.
+	if code := transfer(fixtureUser, project, fixtureUser.Email); code != http.StatusForbidden {
+		t.Errorf("an admin transfers: %d, want 403", code)
+	}
+	if code := transfer(fixtureOwner, project, fixtureOwner.Email); code != http.StatusForbidden {
+		t.Errorf("an editor transfers: %d, want 403", code)
+	}
+	if code := transfer(bot, folder, fixtureOwner.Email); code != http.StatusBadRequest {
+		t.Errorf("a folder in a project is transferred: %d, want 400", code)
+	}
+	if code := transfer(bot, project, "nobody@example.com"); code != http.StatusBadRequest {
+		t.Errorf("a transfer to no user: %d, want 400", code)
+	}
+	if code := transfer(bot, project, "other@brave.otter.bot"); code != http.StatusBadRequest {
+		t.Errorf("a transfer to a bot: %d, want 400", code)
+	}
+	if code := transfer(bot, project, fixtureOwner.Email); code != http.StatusOK {
+		t.Fatalf("the owner transfers: %d, want 200", code)
+	}
+	if got := p.currentRole(fixtureOwner, "/v1/folders/"+project+"/access"); got != "owner" {
+		t.Errorf("new owner role = %q", got)
+	}
+	if got := p.currentRole(bot, "/v1/folders/"+project+"/access"); got != "editor" {
+		t.Errorf("bot role = %q, want editor", got)
+	}
+	if code := transfer(bot, project, fixtureUser.Email); code != http.StatusForbidden {
+		t.Errorf("the owner before transfers again: %d, want 403", code)
+	}
+
+	// The bot publishes as an editor: a folder, a document in it, a version.
+	more := createFolder(t, e, `{"title":"More","parent_folder_id":"`+project+`"}`, botHeader)
+	body, contentType := multipartBody(t, map[string]string{"title": "New", "folder_id": more}, "file", "doc.html", "<p>new</p>")
+	rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{"Content-Type": contentType, "X-Test-Principal": botHeader})
+	assertStatus(t, rr, http.StatusCreated)
+	newDoc := jsonField(t, rr.Body.Bytes(), "id")
+	body, contentType = multipartBody(t, map[string]string{"base_version_id": jsonField(t, rr.Body.Bytes(), "current_version_id")}, "file", "doc.html", "<p>newer</p>")
+	assertStatus(t, doRaw(t, e.h, http.MethodPost, "/v1/documents/"+newDoc+"/versions", body, map[string]string{"Content-Type": contentType, "X-Test-Principal": botHeader}), http.StatusCreated)
+
+	// The new owner manages what the bot owns: shares, moves, renames and
+	// deletes.
+	assertStatus(t, p.as(fixtureOwner, http.MethodPost, "/v1/documents/"+doc+"/grants", `{"address":"`+fixtureViewer.Email+`","role":"viewer"}`), http.StatusCreated)
+	assertStatus(t, p.as(fixtureOwner, http.MethodPost, "/v1/folders/"+more+"/documents", `{"document_id":"`+doc+`"}`), http.StatusOK)
+	assertStatus(t, p.as(fixtureOwner, http.MethodPatch, "/v1/folders/"+folder, `{"title":"Old reports","parent_folder_id":"`+more+`"}`), http.StatusOK)
+	assertStatus(t, p.as(fixtureOwner, http.MethodPatch, "/v1/documents/"+doc, `{"title":"Kept"}`), http.StatusOK)
+	assertStatus(t, p.as(fixtureOwner, http.MethodDelete, "/v1/documents/"+doc, ""), http.StatusNoContent)
+	assertStatus(t, p.as(fixtureOwner, http.MethodDelete, "/v1/folders/"+folder, ""), http.StatusNoContent)
+	// The bot, an editor now, manages no members.
+	assertStatus(t, p.as(bot, http.MethodPost, "/v1/folders/"+project+"/grants", `{"address":"`+fixtureAttacker.Email+`","role":"viewer"}`), http.StatusForbidden)
+}

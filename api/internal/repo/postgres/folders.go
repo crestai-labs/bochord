@@ -483,3 +483,56 @@ func docFromFolderListing(r dbsqlc.ListFolderDocumentsRow) repo.Document {
 		UpdatedAt:        r.UpdatedAt.Time.Format(time.RFC3339),
 	}
 }
+
+// TransferProject makes to the owner of the project id in place of from. The
+// one who was the owner stays as an editor, a grant of to on the project goes,
+// as the owner has every role, and the change is recorded. It returns
+// repo.ErrNotFound when id is no project, repo.ErrForbidden when from does not
+// own it, and repo.ErrConflict when to owns a project of the same title.
+func (s *Store) TransferProject(ctx context.Context, id string, from, to, by auth.Principal) (repo.Folder, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return repo.Folder{}, err
+	}
+	defer rollback(ctx, tx)
+	q := s.q.WithTx(tx)
+	owner, err := q.LockRootFolderOwner(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return repo.Folder{}, repo.ErrNotFound
+	}
+	if err != nil {
+		return repo.Folder{}, err
+	}
+	if owner.OwnerType != string(from.Type) || owner.OwnerID != from.ID {
+		return repo.Folder{}, repo.ErrForbidden
+	}
+	if err := q.UpdateFolderOwner(ctx, dbsqlc.UpdateFolderOwnerParams{ID: id, OwnerType: string(to.Type), OwnerID: to.ID}); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // root title uniqueness of the new owner
+			return repo.Folder{}, repo.ErrConflict
+		}
+		return repo.Folder{}, err
+	}
+	if err := q.RevokeFolderGrantsOfPrincipal(ctx, dbsqlc.RevokeFolderGrantsOfPrincipalParams{ResourceID: id, PrincipalType: string(to.Type), PrincipalID: to.ID}); err != nil {
+		return repo.Folder{}, err
+	}
+	if _, err := q.UpsertResourceGrant(ctx, dbsqlc.UpsertResourceGrantParams{
+		ID: newID("gr"), ResourceType: "folder", ResourceID: id,
+		PrincipalType: string(from.Type), PrincipalID: from.ID, Role: string(repo.RoleEditor),
+		GrantedByType: string(by.Type), GrantedByUserID: by.ID,
+	}); err != nil {
+		return repo.Folder{}, err
+	}
+	if err := q.InsertFolderOwnerChange(ctx, dbsqlc.InsertFolderOwnerChangeParams{
+		ID: newID("foc"), FolderID: id,
+		FromType: string(from.Type), FromID: from.ID, ToType: string(to.Type), ToID: to.ID,
+		ChangedByType: string(by.Type), ChangedByID: by.ID,
+	}); err != nil {
+		return repo.Folder{}, err
+	}
+	f, err := s.getFolder(ctx, q, id)
+	if err != nil {
+		return repo.Folder{}, err
+	}
+	return f, tx.Commit(ctx)
+}

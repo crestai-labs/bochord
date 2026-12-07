@@ -102,10 +102,21 @@ func foldersCmd(g *globals, out io.Writer) *cobra.Command {
 		return "Deleted folder " + a[0] + ". Documents inside it moved to root."
 	})
 
+	var transferTo string
+	transfer := &cobra.Command{Use: "transfer <folder_id>", Short: "Make a person the owner of a project", Long: "Make a person who has signed in the owner of a project (a folder at the top). Only the owner does it; the owner stays as an editor.\n\nExample:\n  bochord folders transfer fld_… --to user@org.example", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+		return action(g, out, func(c *Client) ([]byte, error) {
+			return c.doJSON("POST", apiPath("/v1/folders/%s/owner", args[0]), map[string]any{"address": transferTo})
+		}, func(map[string]any) string {
+			return "Made " + transferTo + " the owner of " + args[0] + "."
+		})
+	}}
+	transfer.Flags().StringVar(&transferTo, "to", "", "email of the new owner")
+	_ = transfer.MarkFlagRequired("to")
+
 	access := simplePath(g, out, "access <folder_id>", "GET", "/v1/folders/%s/access")
 	access.Short = "Show effective access for a folder"
 
-	c.AddCommand(list, search, create, show, update, move, del, access, folderGrantsCmd(g, out), folderDocsCmd(g, out))
+	c.AddCommand(list, search, create, show, update, move, del, transfer, access, folderGrantsCmd(g, out), folderDocsCmd(g, out))
 	return c
 }
 

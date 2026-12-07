@@ -361,6 +361,7 @@ func (s *Server) routes(deps dependencies) {
 	authed.PATCH("/folders/:id", accessLimit, h.patchFolder)
 	authed.DELETE("/folders/:id", accessLimit, h.deleteFolder)
 	authed.GET("/folders/:id/access", h.folderAccess)
+	authed.POST("/folders/:id/owner", accessLimit, h.transferProject)
 	authed.POST("/folders/:id/grants", accessLimit, h.createFolderGrant)
 	authed.PATCH("/folders/:id/grants/:grant_id", accessLimit, h.patchFolderGrant)
 	authed.DELETE("/folders/:id/grants/:grant_id", accessLimit, h.deleteFolderGrant)
