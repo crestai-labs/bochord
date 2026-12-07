@@ -157,6 +157,245 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/admin/projects": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Every project with its owner, its members, the documents in it and the last change. Of My project of each person, only that it exists, its owner and the number of documents. Never the names of the folders or documents in a project. Only an administrator of the deployment; 404 for anyone else.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "List projects (administrators)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_AdminProject"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/projects/{id}/members": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "The owner and each grant on a shared project, the highest role first. 404 for My project.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Members of a project (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_AdminMember"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/projects/{id}/owner": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Only for a shared project whose owner is a stopped person, as one who left; 409 owner_active otherwise. The new owner is a person who signed in and is not stopped. The previous owner stays as an editor. The change is recorded with the administrator.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Give the project of a stopped person to another (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Email address of the new owner",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/scripts": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Each document whose scripts may run, with its project, its owner and when it was allowed. The title only of a document that the administrator may read.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Documents whose scripts may run (administrators)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.adminScriptsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/scripts/{id}/allow": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "revoke renders the document without its scripts. allow lets them run, only for a document that the administrator may read; 404 otherwise. Both are recorded.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Allow or revoke the scripts of a document (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Document ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/scripts/{id}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "revoke renders the document without its scripts. allow lets them run, only for a document that the administrator may read; 404 otherwise. Both are recorded.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Allow or revoke the scripts of a document (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Document ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/admin/service-accounts": {
             "get": {
                 "security": [
@@ -3521,6 +3760,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AdminMember": {
+            "type": "object",
+            "properties": {
+                "principal": {
+                    "$ref": "#/definitions/repo.AdminPrincipal"
+                },
+                "role": {
+                    "$ref": "#/definitions/repo.Role"
+                }
+            }
+        },
         "repo.AdminPerson": {
             "type": "object",
             "properties": {
@@ -3534,6 +3784,88 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AdminPrincipal": {
+            "type": "object",
+            "properties": {
+                "disabled": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/auth.PrincipalType"
+                }
+            }
+        },
+        "repo.AdminProject": {
+            "type": "object",
+            "properties": {
+                "documents": {
+                    "type": "integer"
+                },
+                "everyone": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_updated": {
+                    "type": "string"
+                },
+                "members": {
+                    "description": "Members counts the owner and each principal of a grant on the project,\nnot anyone; Everyone tells whether anyone has a grant.",
+                    "type": "integer"
+                },
+                "owner": {
+                    "$ref": "#/definitions/repo.AdminPrincipal"
+                },
+                "personal": {
+                    "type": "boolean"
+                },
+                "title": {
+                    "description": "Title is empty for My project.",
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AdminScript": {
+            "type": "object",
+            "properties": {
+                "allowed_at": {
+                    "description": "AllowedAt is empty for a document allowed before the time was kept.",
+                    "type": "string"
+                },
+                "document_id": {
+                    "type": "string"
+                },
+                "owner": {
+                    "$ref": "#/definitions/repo.AdminPrincipal"
+                },
+                "project_id": {
+                    "description": "Project holds the document. Its title is empty for My project.",
+                    "type": "string"
+                },
+                "project_personal": {
+                    "type": "boolean"
+                },
+                "project_title": {
+                    "type": "string"
+                },
+                "readable": {
+                    "type": "boolean"
+                },
+                "title": {
                     "type": "string"
                 }
             }
@@ -4128,6 +4460,21 @@ const docTemplate = `{
                 },
                 "sha256": {
                     "type": "string"
+                }
+            }
+        },
+        "server.adminScriptsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminScript"
+                    }
+                },
+                "per_document": {
+                    "description": "PerDocument is false when the deployment runs the scripts of every\ndocument (BOCHORD_RENDER_SCRIPTS=allow).",
+                    "type": "boolean"
                 }
             }
         },
@@ -4913,6 +5260,28 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.AdminAction"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_AdminMember": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminMember"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_AdminProject": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminProject"
                     }
                 }
             }
