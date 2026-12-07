@@ -89,6 +89,9 @@ export type Move = {
   from?: string;
   to: string;
   toTitle?: string;
+  // The reader confirmed who will see it, so the warning of the server says
+  // nothing new.
+  confirmed?: boolean;
 };
 
 // Move mutation shared by drag and drop and the Move dialog. A move that
@@ -106,7 +109,8 @@ export function useMoveResource() {
       }
       return (await api.moveDocumentToFolder(to, id)).permission_warning?.message;
     },
-    onSuccess: (warning, { type, id, from, to, toTitle }) => {
+    onSuccess: (warning, { type, id, from, to, toTitle, confirmed }) => {
+      if (confirmed) warning = undefined;
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
       qc.invalidateQueries({ queryKey: queryKeys.favorites() });

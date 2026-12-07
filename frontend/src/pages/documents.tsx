@@ -21,6 +21,11 @@ import { DocumentSearchInput } from "@/components/browse/document-search-input";
 import { FavoritesList } from "@/components/browse/favorites-list";
 import { ProjectTable } from "@/components/browse/project-table";
 import {
+  MyProjectSection,
+  SectionHeading,
+  SharedWithMeSection,
+} from "@/components/browse/home-sections";
+import {
   folderSearchText,
   hasDocumentSearchOperators,
   searchTokens,
@@ -159,67 +164,74 @@ export function DocumentsPage() {
           <DocumentSearchInput value={q} onChange={search} />
         </div>
       </section>
-      {searching ? null : (
-        <FavoritesList
-          className="enter mb-8"
-          listClassName="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
-          heading={<h2 className="mb-2 text-base font-semibold">Favorites</h2>}
-        />
-      )}
-      <div
-        className="enter mb-4 flex items-center justify-between gap-2"
-        style={beat(3)}
-      >
-        <h2 className="text-base font-semibold">
-          {searching ? "Results" : "Projects"}
-        </h2>
-        <div className="flex items-center gap-2">
-          {searching ? (
-            <ViewModeToggle />
-          ) : (
-            <Button
-              variant="outline"
-              size="md"
-              aria-label="New project"
-              onClick={() => setNewProjectOpen(true)}
-              className="shrink-0 px-3 sm:px-4"
-            >
-              <Plus className="h-3.5 w-3.5 sm:mr-1.5" />{" "}
-              <span className="hidden sm:inline">New project</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
       {searching ? (
-        <SearchResults
-          q={debouncedQ}
-          docs={docs}
-          invalidSearch={invalidSearch}
-          foldersFailed={foldersFailed}
-          folderResults={folderResults}
-          entries={entries}
-          viewMode={viewMode}
-          principal={me.data?.principal}
-          favoriteIds={favoriteIds}
-          clear={() => search("")}
-        />
-      ) : projects.error && !projects.data ? (
-        <LoadError
-          title="Could not load projects"
-          error={projects.error}
-          query={projects}
-        />
-      ) : projectList.length === 0 ? (
-        <EmptyDocs onNewProject={() => setNewProjectOpen(true)} />
+        <>
+          <div
+            className="enter mb-4 flex items-center justify-between gap-2"
+            style={beat(3)}
+          >
+            <h2 className="text-base font-semibold">Results</h2>
+            <ViewModeToggle />
+          </div>
+          <SearchResults
+            q={debouncedQ}
+            docs={docs}
+            invalidSearch={invalidSearch}
+            foldersFailed={foldersFailed}
+            folderResults={folderResults}
+            entries={entries}
+            viewMode={viewMode}
+            principal={me.data?.principal}
+            favoriteIds={favoriteIds}
+            clear={() => search("")}
+          />
+        </>
       ) : (
         <>
+          <FavoritesList
+            className="enter mb-8"
+            listClassName="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
+            heading={<h2 className="mb-2 text-base font-semibold">Favorites</h2>}
+          />
           {favorites.isError ? (
             <LoadErrorLine boxed query={favorites}>
               Could not load your favorites. The stars do not show.
             </LoadErrorLine>
           ) : null}
-          <ProjectTable projects={projectList} favoriteIds={favoriteIds} />
+          {/* A bot has no My project. */}
+          {me.data?.principal?.type === "user" ? (
+            <MyProjectSection
+              className="enter mb-10"
+              principal={me.data.principal}
+              favoriteIds={favoriteIds}
+            />
+          ) : null}
+          <section className="enter mb-10" style={beat(3)} aria-label="Projects">
+            <SectionHeading title="Projects">
+              <Button
+                variant="outline"
+                size="md"
+                aria-label="New project"
+                onClick={() => setNewProjectOpen(true)}
+                className="shrink-0 px-3 sm:px-4"
+              >
+                <Plus className="h-3.5 w-3.5 sm:mr-1.5" />{" "}
+                <span className="hidden sm:inline">New project</span>
+              </Button>
+            </SectionHeading>
+            {projects.error && !projects.data ? (
+              <LoadError
+                title="Could not load projects"
+                error={projects.error}
+                query={projects}
+              />
+            ) : projectList.length === 0 ? (
+              <EmptyDocs onNewProject={() => setNewProjectOpen(true)} />
+            ) : (
+              <ProjectTable projects={projectList} favoriteIds={favoriteIds} />
+            )}
+          </section>
+          <SharedWithMeSection className="enter mb-8" favoriteIds={favoriteIds} />
         </>
       )}
 

@@ -20,6 +20,10 @@ export const queryKeys = {
   folders: (folderId?: string) => ["folders", folderId || "root"] as const,
   // The list of projects is a folder listing too, so foldersAll covers it.
   projects: () => ["folders", "projects"] as const,
+  personalProject: () => ["folders", "personal"] as const,
+  // Under documents, so that what changes documents refreshes it. The object
+  // keeps it apart from a search, whose key ends with the words.
+  sharedWithMe: () => ["documents", { shared: true }] as const,
   folder: (id: string) => ["folder", id] as const,
   // Prefix key matching folder access lists for every folder.
   folderAccessAll: () => ["folder-access"] as const,

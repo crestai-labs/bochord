@@ -2,6 +2,7 @@ import { PanelLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DocTree } from "@/components/browse/doc-tree";
 import { FavoritesList } from "@/components/browse/favorites-list";
+import { usePersonalProject } from "@/components/browse/use-personal-project";
 import { docSidebarStore } from "@/lib/doc-prefs";
 
 // DocSidebar is the list at the left of an open document: the reader's
@@ -9,7 +10,10 @@ import { docSidebarStore } from "@/lib/doc-prefs";
 // one document to the next without the folder page. A narrow screen has no
 // room for it.
 export function DocSidebar({ docId }: { docId: string }) {
-  if (!docSidebarStore.useStore()) return null;
+  const open = docSidebarStore.useStore();
+  // A bot has no My project: the section does not show.
+  const personal = usePersonalProject(open);
+  if (!open) return null;
   return (
     <aside
       aria-label="Documents"
@@ -19,6 +23,12 @@ export function DocSidebar({ docId }: { docId: string }) {
         heading={<SectionTitle>Favorites</SectionTitle>}
         className="mb-3"
       />
+      {personal.data ? (
+        <div className="mb-3">
+          <SectionTitle>My project</SectionTitle>
+          <DocTree currentId={docId} rootId={personal.data.id} label="My project" />
+        </div>
+      ) : null}
       <SectionTitle>Projects</SectionTitle>
       <DocTree currentId={docId} />
     </aside>

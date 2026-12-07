@@ -77,6 +77,80 @@ describe("DocumentsPage search", () => {
       items: q ? [{ ...plan, snippet: "the \u0002plan\u0003" }] : [plan],
       has_more: false,
     }));
+    vi.spyOn(api, "listSharedWithMe").mockResolvedValue({ items: [] });
+    vi.spyOn(api, "personalProject").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+  });
+
+  it("shows My project, the projects and Shared with me, in that order", async () => {
+    vi.mocked(api.me).mockResolvedValue({
+      principal: { type: "user", id: "usr_me", name: "Kazuki Y" },
+    });
+    vi.mocked(api.listFolders).mockImplementation(async (id) => ({
+      items:
+        id === "fld_me"
+          ? [
+              { type: "folder", folder: { id: "fld_drafts", title: "Drafts" } },
+              { type: "document", document: { id: "doc_mine", title: "Mine" } },
+            ]
+          : [],
+      has_more: false,
+    }));
+    vi.mocked(api.listSharedWithMe).mockResolvedValue({
+      items: [
+        {
+          id: "doc_shared",
+          title: "Their memo",
+          shared_by: {
+            type: "user",
+            id: "usr_ana",
+            name: "Ana",
+            email: "ana@example.com",
+          },
+          shared_at: new Date().toISOString(),
+        },
+      ],
+    });
+    renderDocuments("/app/documents");
+
+    const mine = await screen.findByRole("region", { name: "My project" });
+    expect(await within(mine).findByRole("link", { name: "Drafts" })).toHaveAttribute(
+      "href",
+      "/app/folders/fld_drafts",
+    );
+    expect(within(mine).getByRole("link", { name: "Mine" })).toBeInTheDocument();
+    expect(
+      within(mine).getByRole("button", { name: "Upload to My project" }),
+    ).toBeEnabled();
+    const projects = screen.getByRole("region", { name: "Projects" });
+    // My project is not a shared project.
+    expect(within(projects).queryByRole("link", { name: "My project" })).toBeNull();
+    const shared = screen.getByRole("region", { name: "Shared with me" });
+    expect(
+      await within(shared).findByRole("link", { name: "Their memo" }),
+    ).toHaveAttribute("href", "/app/d/doc_shared");
+    expect(within(shared).getAllByText("Ana").length).toBeGreaterThan(0);
+    const regions = screen
+      .getAllByRole("region")
+      .map((r) => r.getAttribute("aria-label"));
+    expect(regions).toEqual(["My project", "Projects", "Shared with me"]);
+  });
+
+  it("says that nothing is shared yet, and shows no My project to a bot", async () => {
+    vi.mocked(api.me).mockResolvedValue({
+      principal: { type: "service_account", id: "sa_bot" },
+    });
+    renderDocuments("/app/documents");
+    const shared = await screen.findByRole("region", { name: "Shared with me" });
+    expect(
+      await within(shared).findByText(
+        "When someone shares a document with you, it shows here.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My project" })).toBeNull();
   });
   afterEach(cleanup);
 

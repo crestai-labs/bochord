@@ -479,13 +479,14 @@
                     },
                     {
                         "type": "string",
-                        "description": "The folder for the document. The caller needs editor on it. The default is the root.",
+                        "description": "The project, or a folder in one, for the document. The caller needs editor on it. GET /v1/projects/personal gives the ID of My project.",
                         "name": "folder_id",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Default sharing applied at create: viewer, commenter, editor or private. Overrides the server-wide default.",
+                        "description": "Default sharing applied at create: viewer, commenter, editor or private. Overrides the server-wide default, which does not apply in My project.",
                         "name": "default_permission",
                         "in": "formData"
                     }

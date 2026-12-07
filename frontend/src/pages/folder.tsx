@@ -124,7 +124,9 @@ function FolderView({ id }: { id: string }) {
   const currentRole = isOwner ? "owner" : access.data?.current_role;
   // A project, a folder at the top, is shared as its members, by its admins.
   const isProject = !!folder.data && !folder.data.parent_folder_id;
-  const isAdmin = isProject && canManageProject(currentRole);
+  // My project takes no members, and keeps its name: it has no settings.
+  const personal = !!folder.data?.personal;
+  const isAdmin = isProject && !personal && canManageProject(currentRole);
 
   const viewMode = folderViewModeStore.useStore();
   useTitle(folder.data?.title || "Folder");
@@ -264,8 +266,9 @@ function FolderView({ id }: { id: string }) {
                 {f.title}
               </h1>
               <p className="truncate text-sm text-[var(--color-fg-muted)]">
-                {isProject ? "Project · " : ""}
-                {f.owner?.name || f.owner?.email || ""}
+                {personal
+                  ? "Only you see it. Share a document to show it to others."
+                  : `${isProject ? "Project · " : ""}${f.owner?.name || f.owner?.email || ""}`}
               </p>
             </div>
           </div>
@@ -395,7 +398,13 @@ function FolderView({ id }: { id: string }) {
                 Publish into it with {/* The command breaks only at its spaces. */}
                 <code className="font-mono">
                   bochord docs create file.html{" "}
-                  <span className="whitespace-nowrap">--folder-id</span> {id}
+                  {personal ? (
+                    <span className="whitespace-nowrap">--personal</span>
+                  ) : (
+                    <>
+                      <span className="whitespace-nowrap">--folder-id</span> {id}
+                    </>
+                  )}
                 </code>
                 , or open a document and choose Move to folder in its More menu.
               </>

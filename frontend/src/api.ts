@@ -252,7 +252,14 @@ export type Folder = {
   title: string;
   owner?: Principal;
   parent_folder_id?: string;
+  // My project: the project of one person, which takes no members.
+  personal?: boolean;
   ancestors?: FolderBreadcrumb[];
+};
+// A document that a person shared with the reader by name.
+export type SharedDocument = Document & {
+  shared_by: Principal;
+  shared_at: string;
 };
 // A project is a folder at the top, as the list of projects shows it.
 export type Project = {
@@ -793,6 +800,9 @@ export const api = {
   },
   getFolder: (id: string) => request<Folder>(`/v1/folders/${id}`),
   listProjects: () => request<{ items: Project[] }>("/v1/projects"),
+  // The reader's own project, made on the first ask. A bot has none.
+  personalProject: () => request<Folder>("/v1/projects/personal"),
+  listSharedWithMe: () => request<{ items: SharedDocument[] }>("/v1/documents/shared"),
   // Only the owner of a project makes another person its owner.
   transferProject: (id: string, address: string) =>
     request<Folder>(`/v1/folders/${id}/owner`, {

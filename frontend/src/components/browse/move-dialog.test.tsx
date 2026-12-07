@@ -48,8 +48,107 @@ describe("MoveDialog", () => {
     expect(within(list).getByRole("button", { name: "Plans" })).toHaveFocus();
     await user.keyboard("{Enter}");
 
+    // Another project shows it to its members: the reader confirms first.
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm).toHaveTextContent("members of “Plans”");
+    expect(move).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole("button", { name: "Move" }));
+
     await waitFor(() => expect(move).toHaveBeenCalledWith("fld_b", "doc_1"));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  it("moves a document within My project without asking", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, "personalProject").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "getFolder").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "listFolders").mockResolvedValue({
+      items: [
+        {
+          type: "folder",
+          folder: {
+            id: "fld_drafts",
+            title: "Drafts",
+            ancestors: [{ id: "fld_me", title: "My project" }],
+          },
+        },
+      ],
+      has_more: false,
+    });
+    const move = vi
+      .spyOn(api, "moveDocumentToFolder")
+      .mockResolvedValue({ document_id: "doc_1", moved: true });
+    renderMove({ type: "document", id: "doc_1", parentId: "fld_me" });
+
+    await user.click(await screen.findByRole("button", { name: /Drafts/ }));
+    await waitFor(() => expect(move).toHaveBeenCalledWith("fld_drafts", "doc_1"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("does not move a document out of My project when the reader cancels", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, "personalProject").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "getFolder").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "listFolders").mockResolvedValue({
+      items: [
+        {
+          type: "folder",
+          folder: {
+            id: "fld_notes",
+            title: "Notes",
+            ancestors: [{ id: "fld_team", title: "Team" }],
+          },
+        },
+      ],
+      has_more: false,
+    });
+    const move = vi.spyOn(api, "moveDocumentToFolder");
+    renderMove({ type: "document", id: "doc_1", parentId: "fld_me" });
+
+    await user.click(await screen.findByRole("button", { name: /Notes/ }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm).toHaveTextContent("members of “Team”");
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it("keeps a folder of My project in My project", async () => {
+    vi.spyOn(api, "personalProject").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "getFolder").mockResolvedValue({
+      id: "fld_me",
+      title: "My project",
+      personal: true,
+    });
+    vi.spyOn(api, "listFolders").mockResolvedValue({
+      items: [folder("fld_me", "My project"), folder("fld_team", "Team")],
+      has_more: false,
+    });
+    renderMove({ type: "folder", id: "fld_sub", parentId: "fld_me" });
+
+    expect(
+      await screen.findByRole("button", { name: /My project/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Team/ })).toBeNull();
   });
 
   it("searches the folders the reader can edit and moves a folder into one", async () => {

@@ -575,6 +575,12 @@ describe("DocBar More menu and small-screen reachable dialogs", () => {
       }),
     ).toBeNull();
     await user.click(team);
+    // It goes to a project that shows it to its members: the reader confirms.
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Move",
+      }),
+    );
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         "/v1/folders/fld_team/documents",
