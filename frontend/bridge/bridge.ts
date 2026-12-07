@@ -1951,7 +1951,7 @@ type Theme = "dark" | "light";
         [data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition:opacity .14s ease-out .5s,transform .14s ease-out .5s,display .14s allow-discrete .5s!important}
         @starting-style{[data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{opacity:0!important;transform:translate(var(--bochord-tip-shift,-50%),var(--bochord-tip-enter-y,3px))!important}}
         [data-bochord-tooltip]:focus-visible::after{transition-delay:0s!important}
-        [data-bochord-tooltip][data-bochord-copied]::after{content:attr(data-bochord-copied)!important;display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition-delay:0s!important}
+        [data-bochord-tooltip][data-bochord-copied]::after{content:attr(data-bochord-copied-label)!important;display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition-delay:0s!important}
         @media(prefers-reduced-motion:reduce){[data-bochord-tooltip]::after{transition-duration:0s!important;transform:translateX(var(--bochord-tip-shift,-50%))!important}}
         @media print{[data-bochord-tooltip]::after{display:none!important}}`;
       d.head.appendChild(style);
@@ -2337,13 +2337,17 @@ type Theme = "dark" | "light";
   let copiedTimer: number | undefined;
   function showCopied(id: string): void {
     clearTimeout(copiedTimer);
-    if (copied) delete copied.dataset.bochordCopied;
+    if (copied) {
+      delete copied.dataset.bochordCopied;
+      delete copied.dataset.bochordCopiedLabel;
+    }
     copied =
       doc()
         ?.getElementById(id)
         ?.querySelector<HTMLElement>(":scope > .bochord-heading-link") ?? undefined;
     if (!copied) return;
-    copied.dataset.bochordCopied = bt("copied");
+    copied.dataset.bochordCopied = "";
+    copied.dataset.bochordCopiedLabel = bt("copied");
     copiedTimer = window.setTimeout(() => showCopied(""), COPIED_MS);
   }
 
