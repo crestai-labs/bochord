@@ -8,6 +8,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { api, docID, docTitle, type FolderEntry, type Principal } from "@/api";
 import { cn } from "@/lib/cn";
+import { folderTitle } from "@/lib/constants";
 import { queryKeys } from "@/lib/queryKeys";
 import { principalLabel, samePrincipal } from "@/lib/principals";
 import { DRAG_TYPE } from "./drag";
@@ -19,6 +20,7 @@ import {
   useDeleteResource,
   type ResourceType,
 } from "./use-resource-actions";
+import { useT } from "@/i18n";
 
 export function UnifiedGrid({
   entries,
@@ -37,7 +39,7 @@ export function UnifiedGrid({
               key={e.folder.id}
               type="folder"
               id={e.folder.id}
-              title={e.folder.title}
+              title={folderTitle(e.folder)}
               owner={e.folder.owner}
               updated={e.last_active}
               canDelete={samePrincipal(me.data?.principal, e.folder.owner)}
@@ -171,6 +173,7 @@ function GridCardActions({
   title: string;
   favorite?: boolean;
 }) {
+  const t = useT();
   const del = useDeleteResource(resourceType, resourceId, title);
   return (
     <div
@@ -191,7 +194,7 @@ function GridCardActions({
         <DeleteDocumentDialog
           title={title}
           description={
-            resourceType === "folder" ? FOLDER_DELETE_DESCRIPTION : undefined
+            resourceType === "folder" ? t(FOLDER_DELETE_DESCRIPTION) : undefined
           }
           onConfirm={() => del.mutate()}
           trigger={
@@ -202,7 +205,7 @@ function GridCardActions({
                 CARD_ACTION,
                 "text-[var(--color-fg-muted)] hover:text-[var(--color-danger)]",
               )}
-              aria-label="Delete"
+              aria-label={t("common.delete")}
               onClick={(e) => e.stopPropagation()}
             >
               <Trash2 className="h-3.5 w-3.5" />

@@ -2,6 +2,7 @@ import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useToggleFavorite, type ResourceType } from "./use-resource-actions";
+import { useT } from "@/i18n";
 
 export function FavoriteButton({
   resourceType,
@@ -14,6 +15,7 @@ export function FavoriteButton({
   favorite?: boolean;
   className: string;
 }) {
+  const t = useT();
   const { unknown, isFavorite, toggleFavorite } = useToggleFavorite(
     resourceType,
     resourceId,
@@ -26,9 +28,9 @@ export function FavoriteButton({
       // A busy button still takes the press, so that it does not reach the
       // link of the item under it and open the item.
       className={cn(className, "disabled:pointer-events-auto")}
-      aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+      aria-label={isFavorite ? t("browse.removeFavorite") : t("browse.addFavorite")}
       aria-pressed={isFavorite}
-      tooltip={unknown ? "Your favorites did not load. Retry them above." : undefined}
+      tooltip={unknown ? t("browse.favoritesFailed") : undefined}
       disabled={unknown}
       busy={toggleFavorite.isPending}
       onClick={(e) => {
@@ -50,10 +52,11 @@ export function FavoriteButton({
 // FavoriteMark shows that an item is a favorite. It stays visible, unlike
 // FavoriteButton.
 export function FavoriteMark({ className }: { className?: string }) {
+  const t = useT();
   return (
     <Star
       role="img"
-      aria-label="Favorite"
+      aria-label={t("browse.favorite")}
       className={cn(
         "h-3 w-3 shrink-0 fill-current text-[var(--color-accent)]",
         className,

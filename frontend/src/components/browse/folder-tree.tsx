@@ -9,12 +9,14 @@ import { api, docID, docTitle, type FolderEntry, type Principal } from "@/api";
 import { cn } from "@/lib/cn";
 import { samePrincipal } from "@/lib/principals";
 import { queryKeys } from "@/lib/queryKeys";
+import { folderTitle } from "@/lib/constants";
 import type { SortOrder } from "@/lib/view-mode";
 import { AccessRequestMark } from "./access-request-mark";
 import { EntryName } from "./entry-table";
 import { FavoriteButton, FavoriteMark } from "./favorite-button";
 import { sortEntries } from "./sort-entries";
 import { EntryActions } from "./unified-table";
+import { useT } from "@/i18n";
 
 // What every level of the tree takes from the page.
 type TreeContext = {
@@ -52,6 +54,7 @@ function TreeLevel({ entries, ...context }: TreeContext & { entries: FolderEntry
 }
 
 function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
+  const t = useT();
   const folder = entry.type === "folder" ? entry.folder : undefined;
   const [open, setOpen] = useState(true);
   const contents = useQuery({
@@ -64,7 +67,7 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
   const doc = entry.document;
   if (!folder && !doc) return null;
   const id = folder ? folder.id : docID(doc!);
-  const title = folder ? folder.title : docTitle(doc!);
+  const title = folder ? folderTitle(folder) : docTitle(doc!);
   const favorite = context.favoriteIds.has(id);
 
   return (
@@ -76,7 +79,9 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
             size="icon"
             className="h-7 w-7 shrink-0 text-[var(--color-fg-muted)] touch:h-7 touch:w-7"
             aria-expanded={open}
-            aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
+            aria-label={
+              open ? t("browse.collapse", { title }) : t("browse.expand", { title })
+            }
             onClick={() => setOpen(!open)}
           >
             <ChevronRight
@@ -125,11 +130,13 @@ function TreeNode({ entry, ...context }: TreeContext & { entry: FolderEntry }) {
                 {...context}
               />
             ) : (
-              <p className="py-2 pl-7 text-xs text-[var(--color-fg-muted)]">Empty</p>
+              <p className="py-2 pl-7 text-xs text-[var(--color-fg-muted)]">
+                {t("browse.empty")}
+              </p>
             )
           ) : contents.isError ? (
             <LoadErrorLine query={contents} className="py-1 pl-7 pr-1">
-              Could not load what is in “{title}”.
+              {t("browse.couldNotLoadIn", { title })}
             </LoadErrorLine>
           ) : (
             <Skeleton className="my-2 ml-7 h-5 w-40" />

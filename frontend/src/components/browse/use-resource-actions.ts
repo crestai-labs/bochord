@@ -5,11 +5,12 @@ import { api, APIError } from "@/api";
 import { errorMessage } from "@/lib/errors";
 import { useMounted } from "@/lib/hooks";
 import { queryKeys } from "@/lib/queryKeys";
+import { currentLanguage, t } from "@/i18n";
 
 export type ResourceType = "document" | "folder";
 
-export const FOLDER_DELETE_DESCRIPTION =
-  "This deletes the folder and its subfolders. Documents inside them move to the folder above.";
+// The key of the words that the delete of a folder shows.
+export const FOLDER_DELETE_DESCRIPTION = "browse.folderDeleteDescription";
 
 // Favorite state + toggle mutation shared by every card/row action cluster.
 // When `favorite` is provided by the parent (already-fetched favorites) it
@@ -42,7 +43,7 @@ export function useToggleFavorite(
       toast.error(
         errorMessage(
           e,
-          add ? "Could not add it to favorites" : "Could not remove it from favorites",
+          add ? t("browse.favoriteAddFailed") : t("browse.favoriteRemoveFailed"),
         ),
       ),
   });
@@ -71,12 +72,12 @@ export function useDeleteResource(
         ? api.deleteFolder(resourceId)
         : api.deleteDocument(resourceId),
     onSuccess: () => {
-      toast.success(`Deleted “${title}”.`);
+      toast.success(t("browse.deleted", { title }));
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
       qc.invalidateQueries({ queryKey: queryKeys.favorites() });
     },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.deleteFailed"))),
   });
 }
 
@@ -102,12 +103,17 @@ export function useMoveResource() {
   const mounted = useMounted();
   const [warning, setWarning] = useState<string | null>(null);
   const move = useMutation({
-    // The result is the warning, if the server gives one.
+    // The result is the warning, if the server gives one. English shows its
+    // words, and another language its own.
     mutationFn: async ({ type, id, to }: Move) => {
-      if (type === "folder") {
-        return (await api.updateFolder(id, undefined, to)).permission_warning?.message;
-      }
-      return (await api.moveDocumentToFolder(to, id)).permission_warning?.message;
+      const warning =
+        type === "folder"
+          ? (await api.updateFolder(id, undefined, to)).permission_warning?.message
+          : (await api.moveDocumentToFolder(to, id)).permission_warning?.message;
+      if (!warning || currentLanguage() === "en") return warning;
+      return type === "folder"
+        ? t("browse.moveWarningFolder")
+        : t("browse.moveWarningDocument");
     },
     onSuccess: (warning, { type, id, from, to, toTitle, confirmed }) => {
       if (confirmed) warning = undefined;
@@ -121,20 +127,23 @@ export function useMoveResource() {
       else if (warning)
         toast.warning(warning, { duration: Infinity, closeButton: true });
       else
-        toast.success(toTitle ? `Moved to ${toTitle}.` : "Moved.", {
-          action: from
-            ? {
-                label: "Undo",
-                onClick: () => move.mutate({ type, id, from: to, to: from }),
-              }
-            : undefined,
-        });
+        toast.success(
+          toTitle ? t("browse.movedTo", { title: toTitle }) : t("browse.moved"),
+          {
+            action: from
+              ? {
+                  label: t("browse.undo"),
+                  onClick: () => move.mutate({ type, id, from: to, to: from }),
+                }
+              : undefined,
+          },
+        );
     },
     onError: (e) =>
       toast.error(
         e instanceof APIError && e.status === 403
-          ? "You cannot move it there. Ask for edit access to the folder."
-          : errorMessage(e, "Move failed"),
+          ? t("browse.cannotMoveThere")
+          : errorMessage(e, t("browse.moveFailed")),
       ),
   });
   return { move, warning, clearWarning: () => setWarning(null) };

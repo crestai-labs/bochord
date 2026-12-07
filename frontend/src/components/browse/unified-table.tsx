@@ -6,6 +6,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { docID, docTitle, type FolderEntry, type Principal } from "@/api";
 import { cn } from "@/lib/cn";
+import { folderTitle } from "@/lib/constants";
 import { principalColor, principalLabel, samePrincipal } from "@/lib/principals";
 import { DRAG_TYPE } from "./drag";
 import { ENTRY_ROW, EntryName, EntryTable, WIDE_ONLY } from "./entry-table";
@@ -17,6 +18,7 @@ import {
   useDeleteResource,
   type ResourceType,
 } from "./use-resource-actions";
+import { useT } from "@/i18n";
 
 export function UnifiedTable({
   entries,
@@ -27,11 +29,12 @@ export function UnifiedTable({
   principal?: Principal;
   favoriteIds?: Set<string>;
 }) {
+  const t = useT();
   return (
     <EntryTable
-      columns={["Name", "Owner", "Updated", ""]}
-      widths={{ Owner: "w-64" }}
-      wideOnly={["Owner", "Updated"]}
+      columns={[t("browse.colName"), t("browse.colOwner"), t("browse.colUpdated"), ""]}
+      widths={{ [t("browse.colOwner")]: "w-64" }}
+      wideOnly={[t("browse.colOwner"), t("browse.colUpdated")]}
     >
       {entries.map((e) => {
         if (e.type === "folder" && e.folder) {
@@ -40,7 +43,7 @@ export function UnifiedTable({
               key={e.folder.id}
               type="folder"
               id={e.folder.id}
-              title={e.folder.title}
+              title={folderTitle(e.folder)}
               owner={e.folder.owner}
               updated={e.last_active}
               canDelete={samePrincipal(principal, e.folder.owner)}
@@ -177,6 +180,7 @@ export function EntryActions({
   favorite?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const isFolder = type === "folder";
   const del = useDeleteResource(type, id, title);
   return (
@@ -194,14 +198,16 @@ export function EntryActions({
       {canDelete && (
         <DeleteDocumentDialog
           title={title}
-          description={isFolder ? FOLDER_DELETE_DESCRIPTION : undefined}
+          description={isFolder ? t(FOLDER_DELETE_DESCRIPTION) : undefined}
           onConfirm={() => del.mutate()}
           trigger={
             <Button
               variant="ghost"
               size="icon"
               className="cursor-pointer text-[var(--color-fg-muted)] hover:text-[var(--color-danger)]"
-              aria-label={isFolder ? "Delete folder" : "Delete document"}
+              aria-label={
+                isFolder ? t("browse.deleteFolder") : t("browse.deleteDocument")
+              }
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -213,13 +219,14 @@ export function EntryActions({
 }
 
 function OwnerCell({ owner }: { owner?: Principal }) {
+  const t = useT();
   const label = principalLabel(owner);
   const detail =
     owner?.email && owner.email !== label
       ? owner.email
       : owner?.type === "service_account"
-        ? "Bot"
-        : "Owner";
+        ? t("browse.bot")
+        : t("browse.owner");
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Avatar
