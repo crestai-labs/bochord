@@ -320,8 +320,8 @@ function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
         </Name>
         {user.email !== label && <Muted>{user.email}</Muted>}
         <Muted narrow>
-          {user.projects} projects · {user.service_accounts} bots · last sign-in{" "}
-          <When iso={user.last_login_at} />
+          {count(user.projects, "project")} · {count(user.service_accounts, "bot")} ·
+          last sign-in <When iso={user.last_login_at} />
         </Muted>
       </td>
       <td className={cn(CELL, WIDE_ONLY)}>
@@ -496,6 +496,11 @@ function projectName(p: AdminProject) {
   return p.personal ? `My project of ${personLabel(p.owner)}` : p.title || p.id;
 }
 
+// count is a number of things, as "1 bot" or "2 bots".
+function count(n: number, thing: string) {
+  return `${n} ${thing}${n === 1 ? "" : "s"}`;
+}
+
 function membersLabel(p: AdminProject) {
   if (p.personal) return "Only the owner";
   return p.everyone ? "Everyone" : String(p.members ?? 1);
@@ -507,7 +512,7 @@ function ProjectRow({ project }: { project: AdminProject }) {
   const name = projectName(project);
   const movable =
     !project.personal && project.owner.type === "user" && project.owner.disabled;
-  const documents = `${project.documents} ${project.documents === 1 ? "document" : "documents"}`;
+  const documents = count(project.documents, "document");
   return (
     <tr className={cn("border-t", ENTRY_ROW)}>
       <td className={CELL}>
@@ -522,7 +527,10 @@ function ProjectRow({ project }: { project: AdminProject }) {
         </Name>
         <Muted narrow>
           {project.personal ? "" : `${personLabel(project.owner)} · `}
-          {membersLabel(project)} · {documents}
+          {project.personal || project.everyone
+            ? membersLabel(project)
+            : count(project.members ?? 1, "member")}{" "}
+          · {documents}
           {project.owner.disabled ? " · owner suspended" : ""}
         </Muted>
       </td>
