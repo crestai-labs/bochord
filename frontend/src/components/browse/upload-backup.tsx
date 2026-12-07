@@ -20,15 +20,17 @@ import { api } from "@/api";
 import { useEditDraft } from "@/lib/edit-drafts";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
+import { useT } from "@/i18n";
 
 // The menu item only asks for the dialog to open. The dialog itself is
 // rendered by the page, outside the dropdown: a dropdown closes whenever the
 // window loses focus (the OS file picker does exactly that), and anything
 // rendered inside it unmounts with it.
 export function UploadBackupMenuItem({ onSelect }: { onSelect: () => void }) {
+  const t = useT();
   return (
     <DropdownItem onSelect={onSelect}>
-      <Upload className="h-4 w-4" /> Upload an HTML file
+      <Upload className="h-4 w-4" /> {t("browse.uploadHtml")}
     </DropdownItem>
   );
 }
@@ -43,14 +45,13 @@ export function UploadBackupDialog({
   onOpenChange: (open: boolean) => void;
   folderId: string;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Upload an HTML file</DialogTitle>
-          <DialogDescription>
-            Agents normally publish via the CLI. Use this only as a manual fallback.
-          </DialogDescription>
+          <DialogTitle>{t("browse.uploadHtml")}</DialogTitle>
+          <DialogDescription>{t("browse.uploadHint")}</DialogDescription>
         </DialogHeader>
         <UploadBackupForm folderId={folderId} onClose={() => onOpenChange(false)} />
       </DialogContent>
@@ -70,6 +71,7 @@ function UploadBackupForm({
   folderId: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const nav = useNavigate();
   const typed = useEditDraft("upload-title", "");
@@ -88,19 +90,16 @@ function UploadBackupForm({
       if (r.default_grant) {
         const verb =
           r.default_grant.role === "editor"
-            ? "read, comment on and edit"
+            ? t("browse.verbEdit")
             : r.default_grant.role === "commenter"
-              ? "read and comment on"
-              : "read";
-        toast.info(
-          `Uploaded “${title}” — shared by default: everyone on this server can ${verb} this document. Manage access from the document's share menu.`,
-          { duration: 8000 },
-        );
+              ? t("browse.verbComment")
+              : t("browse.verbRead");
+        toast.info(t("browse.uploadedShared", { title, verb }), { duration: 8000 });
       } else {
-        toast.success(`Uploaded “${title}”.`);
+        toast.success(t("browse.uploaded", { title }));
       }
     },
-    onError: (e) => toast.error(errorMessage(e, "Upload failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.uploadFailed"))),
   });
   const pick = (next: File | null) => {
     setFile(next);
@@ -123,17 +122,14 @@ function UploadBackupForm({
           );
       }}
     >
-      <Field label="Title">
+      <Field label={t("browse.title")}>
         <Input
-          placeholder={title || file?.name || "Untitled"}
+          placeholder={title || file?.name || t("browse.untitled")}
           value={typed.value}
           onChange={(e) => typed.setValue(e.target.value)}
         />
       </Field>
-      <DraftNotice
-        draft={typed}
-        cameBack="Your title from earlier came back. Choose the file again."
-      />
+      <DraftNotice draft={typed} cameBack={t("browse.titleBack")} />
       <HtmlFileInput file={file} onFile={pick} />
       <DialogFooter>
         <Button
@@ -144,10 +140,10 @@ function UploadBackupForm({
             onClose();
           }}
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!file} busy={m.isPending}>
-          Upload
+          {t("browse.upload")}
         </Button>
       </DialogFooter>
     </form>

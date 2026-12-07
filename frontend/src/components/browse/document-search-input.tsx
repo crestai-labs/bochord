@@ -23,6 +23,7 @@ import {
   searchTokens,
   type SearchToken,
 } from "@/lib/search-query";
+import { localeTag, t, useT } from "@/i18n";
 
 type Suggestion = {
   label: string;
@@ -43,6 +44,7 @@ export function DocumentSearchInput({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState(value.length);
@@ -169,10 +171,10 @@ export function DocumentSearchInput({
             choose(activeIndex);
           }
         }}
-        placeholder="Search every word…"
+        placeholder={t("browse.searchPlaceholder")}
         className="h-14 w-full rounded-[18px] bg-[var(--color-surface)] pl-14 pr-14 text-base text-transparent caret-[var(--color-fg)] shadow-[0_12px_40px_rgb(20_30_48/0.1)] outline-none placeholder:text-[var(--color-fg-muted)] dark:shadow-[0_14px_36px_rgb(0_0_0/0.42)]"
         role="combobox"
-        aria-label="Search documents"
+        aria-label={t("browse.searchDocuments")}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open ? "document-search-options" : undefined}
@@ -195,7 +197,7 @@ export function DocumentSearchInput({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Clear search"
+          aria-label={t("browse.clearSearch")}
           className="absolute right-2.5 top-1/2 z-10 h-10 w-10 -translate-y-1/2 rounded-full text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
@@ -311,18 +313,18 @@ function suggestionsFor(
     if (text === "" ? query.trim() !== "" : text.includes(":")) return null;
     const items = SEARCH_MODIFIERS.filter((m) => m.key.startsWith(text)).map((m) => ({
       label: `${m.key}:`,
-      detail: m.hint,
+      detail: t(m.hint),
       icon: <SlidersHorizontal className="h-4 w-4" />,
       replacement: `${m.key}:`,
     }));
-    return items.length ? { heading: "Narrow your search", items } : null;
+    return items.length ? { heading: t("browse.narrowSearch"), items } : null;
   }
   if (key === "from") {
     const me: Suggestion[] = "me".startsWith(typed)
       ? [
           {
             label: "me",
-            detail: "Your documents",
+            detail: t("browse.yourDocuments"),
             icon: <UserRound className="h-4 w-4" />,
             replacement: "from:me",
           },
@@ -330,7 +332,7 @@ function suggestionsFor(
       : [];
     const items = [...me, ...(typed.length >= 2 ? found.people || [] : [])];
     return {
-      heading: "People",
+      heading: t("browse.people"),
       items,
       status: statusFor(typed.length >= 2, found, items.length, "people"),
     };
@@ -338,7 +340,7 @@ function suggestionsFor(
   if (key === "in") {
     const items = typed ? found.folders || [] : [];
     return {
-      heading: "Folders",
+      heading: t("browse.folders"),
       items,
       status: statusFor(!!typed, found, items.length, "folders"),
     };
@@ -351,9 +353,12 @@ function suggestionsFor(
       replacement: `${key}:${d.value}`,
     }));
     return {
-      heading: "Dates",
+      heading: t("browse.dates"),
       items,
-      status: `Also works: ${dayLabel(new Date())}, 5 march, 3 days ago`,
+      // The examples are the syntax of the search, so they stay in English.
+      status: t("browse.alsoWorks", {
+        examples: `${dayLabel(new Date())}, 5 march, 3 days ago`,
+      }),
     };
   }
   return null;
@@ -363,12 +368,16 @@ function statusFor(
   searched: boolean,
   { searching, failed }: { searching: boolean; failed: boolean },
   count: number,
-  noun: string,
+  noun: "people" | "folders",
 ): string | undefined {
-  if (!searched) return `Type to search ${noun}`;
-  if (failed && !searching) return `Could not search ${noun}`;
-  if (searching && count === 0) return "Searching…";
-  if (count === 0) return `No matching ${noun}`;
+  const people = noun === "people";
+  if (!searched)
+    return people ? t("browse.typeToSearchPeople") : t("browse.typeToSearchFolders");
+  if (failed && !searching)
+    return people ? t("browse.searchPeopleFailed") : t("browse.searchFoldersFailed");
+  if (searching && count === 0) return t("browse.searching");
+  if (count === 0)
+    return people ? t("browse.noMatchingPeople") : t("browse.noMatchingFolders");
   return undefined;
 }
 
@@ -378,20 +387,29 @@ function dateValues(typed: string): { value: string; detail: string }[] {
   const day = (offset: number) =>
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
   const monday = -((now.getDay() + 6) % 7);
+  // A value is the syntax of the search, in English. Its detail is in the
+  // language of the reader.
   const monthName = (date: Date) => date.toLocaleString("en-US", { month: "long" });
+  const monthShown = (date: Date) =>
+    date.toLocaleString(localeTag(), { month: "long" });
+  const monthYear = (date: Date) =>
+    date.toLocaleString(localeTag(), { month: "long", year: "numeric" });
   const month = (offset: number) =>
     new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const common = [
     { value: "today", detail: dayLabel(day(0)) },
     { value: "yesterday", detail: dayLabel(day(-1)) },
-    { value: "this week", detail: `Since ${dayLabel(day(monday))}` },
+    { value: "this week", detail: t("browse.since", { date: dayLabel(day(monday)) }) },
     {
       value: "last week",
-      detail: `${dayLabel(day(monday - 7))} to ${dayLabel(day(monday - 1))}`,
+      detail: t("browse.dateRange", {
+        from: dayLabel(day(monday - 7)),
+        to: dayLabel(day(monday - 1)),
+      }),
     },
-    { value: "last 7 days", detail: `Since ${dayLabel(day(-6))}` },
-    { value: "this month", detail: monthName(month(0)) },
-    { value: "last month", detail: monthName(month(-1)) },
+    { value: "last 7 days", detail: t("browse.since", { date: dayLabel(day(-6)) }) },
+    { value: "this month", detail: monthShown(month(0)) },
+    { value: "last month", detail: monthShown(month(-1)) },
     { value: "this year", detail: String(now.getFullYear()) },
     { value: "last year", detail: String(now.getFullYear() - 1) },
   ];
@@ -405,7 +423,7 @@ function dateValues(typed: string): { value: string; detail: string }[] {
     );
     return {
       value: monthName(date).toLowerCase(),
-      detail: `${monthName(date)} ${date.getFullYear()}`,
+      detail: monthYear(date),
     };
   });
   const weekdays = Array.from({ length: 7 }, (_, index) => ({

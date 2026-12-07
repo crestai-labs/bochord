@@ -18,6 +18,7 @@ import { FavoriteMark } from "./favorite-button";
 import { sortEntries } from "./sort-entries";
 import { UnifiedTable } from "./unified-table";
 import { UploadBackupDialog } from "./upload-backup";
+import { useT } from "@/i18n";
 
 // The top of a section of the top page: its name, and its buttons.
 export function SectionHeading({
@@ -46,6 +47,7 @@ export function MyProjectSection({
   favoriteIds?: Set<string>;
   className?: string;
 }) {
+  const t = useT();
   const personal = usePersonalProject();
   const id = personal.data?.id;
   const contents = useQuery({
@@ -60,45 +62,45 @@ export function MyProjectSection({
   if (!personal.data && !personal.isLoading) return null;
   const items = sortEntries(contents.data?.items || [], order);
   return (
-    <section className={className} aria-label="My project">
+    <section className={className} aria-label={t("common.myProject")}>
       <SectionHeading
         title={
           id ? (
             <Link to={`/app/folders/${id}`} className="hover:underline">
-              My project
+              {t("common.myProject")}
             </Link>
           ) : (
-            "My project"
+            t("common.myProject")
           )
         }
       >
         <Button
           variant="outline"
           size="md"
-          aria-label="New folder in My project"
+          aria-label={t("browse.newFolderInMyProject")}
           disabled={!id}
           onClick={() => setNewFolderOpen(true)}
           className="shrink-0 px-3 sm:px-4"
         >
           <FolderPlus className="h-3.5 w-3.5 sm:mr-1.5" />
-          <span className="hidden sm:inline">New folder</span>
+          <span className="hidden sm:inline">{t("browse.newFolder")}</span>
         </Button>
         <Button
           variant="outline"
           size="md"
-          aria-label="Upload to My project"
+          aria-label={t("browse.uploadToMyProject")}
           disabled={!id}
           onClick={() => setUploadOpen(true)}
           className="shrink-0 px-3 sm:px-4"
         >
           <Upload className="h-3.5 w-3.5 sm:mr-1.5" />
-          <span className="hidden sm:inline">Upload</span>
+          <span className="hidden sm:inline">{t("browse.upload")}</span>
         </Button>
       </SectionHeading>
       {!contents.data ? (
         contents.isError ? (
           <LoadErrorLine boxed query={contents}>
-            Could not load My project.
+            {t("browse.couldNotLoadMyProject")}
           </LoadErrorLine>
         ) : (
           <Skeleton className="h-24 w-full" />
@@ -106,9 +108,13 @@ export function MyProjectSection({
       ) : items.length === 0 ? (
         <EmptyBox>
           <Lock className="mx-auto mb-2 h-4 w-4" />
-          Only you see what you put here, until you share a document. Upload an HTML
-          file, or publish with{" "}
-          <code className="font-mono">bochord docs create file.html --personal</code>.
+          {t.rich("browse.myProjectEmpty", {
+            command: (
+              <code className="font-mono">
+                bochord docs create file.html --personal
+              </code>
+            ),
+          })}
         </EmptyBox>
       ) : (
         <UnifiedTable entries={items} principal={principal} favoriteIds={favoriteIds} />
@@ -140,6 +146,7 @@ export function SharedWithMeSection({
   favoriteIds?: Set<string>;
   className?: string;
 }) {
+  const t = useT();
   const shared = useQuery({
     queryKey: queryKeys.sharedWithMe(),
     queryFn: api.listSharedWithMe,
@@ -147,18 +154,18 @@ export function SharedWithMeSection({
   });
   const items = shared.data?.items || [];
   return (
-    <section className={className} aria-label="Shared with me">
-      <SectionHeading title="Shared with me" />
+    <section className={className} aria-label={t("browse.sharedWithMe")}>
+      <SectionHeading title={t("browse.sharedWithMe")} />
       {!shared.data ? (
         shared.isError ? (
           <LoadErrorLine boxed query={shared}>
-            Could not load the documents shared with you.
+            {t("browse.couldNotLoadShared")}
           </LoadErrorLine>
         ) : (
           <Skeleton className="h-16 w-full" />
         )
       ) : items.length === 0 ? (
-        <EmptyBox>When someone shares a document with you, it shows here.</EmptyBox>
+        <EmptyBox>{t("browse.sharedEmpty")}</EmptyBox>
       ) : (
         <SharedTable items={items} favoriteIds={favoriteIds} />
       )}
@@ -173,11 +180,12 @@ function SharedTable({
   items: SharedDocument[];
   favoriteIds?: Set<string>;
 }) {
+  const t = useT();
   return (
     <EntryTable
-      columns={["Name", "Shared by", "Shared"]}
-      widths={{ "Shared by": "w-64" }}
-      wideOnly={["Shared by", "Shared"]}
+      columns={[t("browse.colName"), t("browse.colSharedBy"), t("browse.colShared")]}
+      widths={{ [t("browse.colSharedBy")]: "w-64" }}
+      wideOnly={[t("browse.colSharedBy"), t("browse.colShared")]}
     >
       {items.map((d) => (
         <tr key={d.id} className={cn("border-t transition-colors", ENTRY_ROW)}>

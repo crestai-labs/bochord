@@ -56,8 +56,13 @@ import { useEarlierDraft } from "./use-earlier-draft";
 import { useCommentReads } from "./use-comment-reads";
 import { useResolveThread } from "./use-resolve-thread";
 import { plainKey } from "./use-comment-pins";
+import { t as tNow, useT } from "@/i18n";
 
-const THEME_LABELS = { light: "Light", dark: "Dark", system: "System" } as const;
+const THEME_LABELS = {
+  light: "common.themeLight",
+  dark: "common.themeDark",
+  system: "common.themeSystem",
+} as const;
 
 // A document without a live event stream
 // has no KV events and no other viewers to tell.
@@ -163,6 +168,7 @@ export function DocWorkspace({
   // Shown above the document, under the bar when there is one.
   banner?: ReactNode;
 }) {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const fullscreen = searchParams.get("fullscreen") === "1";
   // One comments query feeds the highlights, the pins and the popovers, so
@@ -457,25 +463,29 @@ export function DocWorkspace({
         const nextTheme =
           theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
         setTheme(nextTheme);
-        setChordLabel(THEME_LABELS[nextTheme]);
+        setChordLabel(tNow(THEME_LABELS[nextTheme]));
         return;
       }
       if (key === "f") {
-        setChordLabel(fullscreen ? "Exited full screen" : "Full screen");
+        setChordLabel(
+          fullscreen ? tNow("doc.exitedFullScreen") : tNow("doc.fullScreen"),
+        );
         toggleFullscreen();
         return;
       }
       if (key === "c") {
-        setChordLabel(listOpen ? "Comments hidden" : "Comments");
+        setChordLabel(listOpen ? tNow("doc.commentsHidden") : tNow("doc.comments"));
         toggleComments();
         return;
       }
       if (key === "m") {
-        setChordLabel(cursorsShown ? "Cursors hidden" : "Cursors shown");
+        setChordLabel(
+          cursorsShown ? tNow("doc.cursorsHidden") : tNow("doc.cursorsShown"),
+        );
         cursorsShownStore.write(!cursorsShown);
         return;
       }
-      setChordLabel("Documents");
+      setChordLabel(tNow("doc.documents"));
       nav(home);
     },
     [
@@ -676,7 +686,7 @@ export function DocWorkspace({
           onCrowded={() => setCrowded(true)}
         />
       ) : (
-        <Center>Nothing to show yet.</Center>
+        <Center>{t("doc.nothingToShow")}</Center>
       )}
       <CommentMap comments={shownComments} />
       <Keycast state={chord} available={chordKeys} label={chordLabel} />
@@ -693,7 +703,7 @@ export function DocWorkspace({
           >
             {showFullscreenHint ? (
               <div className="pointer-events-none absolute left-1/2 top-6 z-20 hidden -translate-x-1/2 rounded-full bg-[var(--color-surface)] px-6 py-3 text-base font-semibold text-[var(--color-fg)] shadow-xl ring-1 ring-[var(--color-border)] sm:block">
-                Esc to exit · ? for all shortcuts
+                {t("doc.fullscreenHint")}
               </div>
             ) : null}
             {/* A phone has no Esc key, so its exit stays in view. */}
@@ -701,7 +711,7 @@ export function DocWorkspace({
               variant="outline"
               size="icon"
               onClick={exitFullscreen}
-              aria-label="Exit full screen"
+              aria-label={t("doc.exitFullScreen")}
               className="absolute right-4 top-3 z-20 h-10 w-10 rounded-full sm:hidden"
             >
               <Minimize2 className="h-4 w-4" />
@@ -751,7 +761,7 @@ export function DocWorkspace({
                     tabIndex={-1}
                     {...(isMobile ? sheetUp : slideIn)}
                     role="dialog"
-                    aria-label="Comments"
+                    aria-label={t("doc.comments")}
                     onKeyDown={(e) => {
                       if (e.key !== "Escape") return;
                       e.stopPropagation();

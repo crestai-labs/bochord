@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { principalNames, samePrincipal } from "@/lib/principals";
 import { DocBanner } from "./doc-banner";
 import { useDoc } from "./doc-context";
+import { useT } from "@/i18n";
 
 // A change that the page does not show yet: the people who made it.
 export type DocUpdate = { authors: Principal[] };
@@ -19,6 +20,7 @@ export function UpdateBanner({
   // Who changed the document, when the page knows it.
   update?: DocUpdate;
 }) {
+  const t = useT();
   const { showUpdate, principal } = useDoc();
   const authors = update?.authors ?? [];
   return (
@@ -26,15 +28,15 @@ export function UpdateBanner({
       icon={RefreshCw}
       actions={
         <Button size="sm" onClick={showUpdate}>
-          Show the latest
+          {t("doc.showLatest")}
         </Button>
       }
     >
       {!authors.length
-        ? "This document changed."
+        ? t("doc.documentChanged")
         : authors.every((author) => samePrincipal(author, principal))
-          ? "You updated this document."
-          : `${principalNames(authors)} updated this document.`}
+          ? t("doc.youUpdated")
+          : t("doc.othersUpdated", { names: principalNames(authors) })}
     </DocBanner>
   );
 }

@@ -44,7 +44,7 @@ import { RetryButton, revealOnHover, Skeleton } from "@/components/ui/misc";
 import { ErrorState, LoadErrorLine } from "@/components/error-state";
 import { cn } from "@/lib/cn";
 import { useEditDraft } from "@/lib/edit-drafts";
-import { ADDRESS_PATTERN, COMMENT_STATUS, ROLE_RANK } from "@/lib/constants";
+import { ADDRESS_PATTERN, COMMENT_STATUS, ROLE_RANK, roleLabel } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { loadFailed } from "@/lib/query-retry";
@@ -53,34 +53,39 @@ import { useDoc } from "./doc-context";
 import { useInvalidateApprovals } from "./use-invalidate-approvals";
 import { useShownApprovals } from "./use-shown-approvals";
 import { PersonAvatar } from "./doc-comment-parts";
+import { t as tNow, type MessageKey, useLanguage, useT } from "@/i18n";
 
-const STATUS_BADGE: Record<
+const STATUS_BADGE = {
+  approved: { label: "doc.statusApproved", variant: "success", Icon: Check },
+  pending: { label: "doc.statusPending", variant: "warning", Icon: Clock },
+  rejected: { label: "doc.statusRejected", variant: "danger", Icon: X },
+} as const satisfies Record<
   ApprovalStatus,
-  { label: string; variant: "success" | "warning" | "danger"; Icon: typeof Check }
-> = {
-  approved: { label: "Approved", variant: "success", Icon: Check },
-  pending: { label: "Pending", variant: "warning", Icon: Clock },
-  rejected: { label: "Rejected", variant: "danger", Icon: X },
-};
+  { label: MessageKey; variant: "success" | "warning" | "danger"; Icon: typeof Check }
+>;
+
+const approvedCount = (approved?: number, total?: number) =>
+  total ? tNow("doc.approvedCount", { approved: approved ?? 0, total }) : "";
 
 // badgeText leads with how many approvers have approved ("2 of 3 approved"):
 // the count is the useful part, and a bare "Approved" does not say who. When
 // someone rejected it, that comes first, because it blocks the rest.
 function badgeText(status: ApprovalStatus, approved?: number, total?: number) {
-  const counts = total ? `${approved ?? 0} of ${total} approved` : "";
+  const counts = approvedCount(approved, total);
   if (status === "rejected") {
-    return counts ? `Rejected · ${counts}` : "Rejected";
+    return counts ? tNow("doc.rejectedCounts", { counts }) : tNow("doc.statusRejected");
   }
-  return counts || STATUS_BADGE[status].label;
+  return counts || tNow(STATUS_BADGE[status].label);
 }
 
 // approvalsLabel names the approvals icon by its state and count, as
 // "Approvals: pending, 1 of 3 approved". The badge shows the state by color
 // and glyph alone.
 function approvalsLabel(status: ApprovalStatus, approved?: number, total?: number) {
-  const counts = total ? `${approved ?? 0} of ${total} approved` : "";
-  const state = status === "approved" && counts ? "" : STATUS_BADGE[status].label;
-  return `Approvals: ${[state.toLowerCase(), counts].filter(Boolean).join(", ")}`;
+  const counts = approvedCount(approved, total);
+  const state = status === "approved" && counts ? "" : tNow(STATUS_BADGE[status].label);
+  const parts = [state.toLowerCase(), counts].filter(Boolean);
+  return tNow("doc.approvalsLabel", { parts: parts.join(tNow("doc.listSeparator")) });
 }
 
 // ApprovalStatusBadge is the aggregate-status chip of the approvals dialog.
@@ -94,6 +99,8 @@ function ApprovalStatusBadge({
   approved?: number;
   total?: number;
 }) {
+  // The words of the badge follow the language.
+  useLanguage();
   if (!status) return null;
   const { Icon, variant } = STATUS_BADGE[status];
   return (
@@ -181,6 +188,7 @@ export function ApprovalsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   // The props describe the document's *current* version. The dialog lists
   // the decisions on the version on screen, so the icon does too.
   const shown = useShownApprovals({ status, approved, total });
@@ -193,10 +201,10 @@ export function ApprovalsDialog({
   const label = shown.status
     ? approvalsLabel(shown.status, shown.approved, shown.total)
     : shown.failed
-      ? "Approvals did not load"
+      ? t("doc.approvalsDidNotLoad")
       : shown.pending
-        ? "Approvals"
-        : "Request approval";
+        ? t("doc.approvals")
+        : t("doc.requestApproval");
 
   // The dialog stays mounted while the badge changes, so an open dialog
   // stays open when the status of an older version loads.
@@ -223,7 +231,7 @@ export function ApprovalsDialog({
       >
         {/* The content has no padding, so the lists run edge to edge. */}
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle>Approvals</DialogTitle>
+          <DialogTitle>{t("doc.approvals")}</DialogTitle>
         </DialogHeader>
         <Approvals onClose={() => setOpen(false)} />
       </DialogContent>
@@ -238,22 +246,24 @@ function decisionLabel(item: ApprovalListItem, current: boolean) {
   if (item.decision === "approved") {
     return (
       <span className="flex items-center gap-1 text-xs font-medium text-green-700 dark:text-green-300">
-        <Check className="h-3.5 w-3.5" /> Approved
+        <Check className="h-3.5 w-3.5" /> {tNow("doc.statusApproved")}
       </span>
     );
   }
   if (item.decision === "rejected") {
     return (
       <span className="flex items-center gap-1 text-xs font-medium text-red-700 dark:text-red-300">
-        <X className="h-3.5 w-3.5" /> Rejected
+        <X className="h-3.5 w-3.5" /> {tNow("doc.statusRejected")}
       </span>
     );
   }
   return (
     <span className="flex items-center gap-1 text-xs text-[var(--color-fg-muted)]">
-      <Clock className="h-3.5 w-3.5" /> Pending
+      <Clock className="h-3.5 w-3.5" /> {tNow("doc.statusPending")}
       {current && item.earlier
-        ? ` · ${item.earlier.decision === "approved" ? "approved" : "rejected"} before the latest edits`
+        ? item.earlier.decision === "approved"
+          ? tNow("doc.earlierApproved")
+          : tNow("doc.earlierRejected")
         : null}
     </span>
   );
@@ -282,13 +292,15 @@ function useDecide(docId: string, onDecided?: (d: Decision) => void) {
       api.createApproval(docId, d.version, d.decision, d.note, shownSeq),
     onSuccess: (_, d) => {
       toast.success(
-        `${d.decision === "approved" ? "Approved" : "Rejected"} “${d.title}”.`,
+        d.decision === "approved"
+          ? tNow("doc.decidedApproved", { title: d.title })
+          : tNow("doc.decidedRejected", { title: d.title }),
       );
       onDecided?.(d);
       invalidate();
     },
     onError: (e) => {
-      toast.error(errorMessage(e, "Could not record decision"));
+      toast.error(errorMessage(e, tNow("doc.decisionFailed")));
       // The server says why, as when people still type in the document. The
       // document and the decisions load again, so that the next decision is
       // on what the server has.
@@ -311,6 +323,7 @@ function ReviewActions({
   // Called when the reader jumps to a comment, so a surrounding dialog can close.
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const { docId, version, principal, comments, setActiveComment, typists } = useDoc();
   const invalidate = useInvalidateApprovals(docId);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -333,10 +346,10 @@ function ReviewActions({
   const revoke = useMutation({
     mutationFn: (approvalId: string) => api.deleteApproval(docId, approvalId),
     onSuccess: () => {
-      toast.success("Decision revoked.");
+      toast.success(tNow("doc.decisionRevoked"));
       invalidate();
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not revoke decision")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.revokeFailed"))),
   });
 
   // The approver's own open comment threads: what a rejection is about, so
@@ -374,7 +387,6 @@ function ReviewActions({
     own?.decision === "rejected" &&
     (own.comments_total ?? 0) > 0 &&
     (own.comments_open ?? 0) === 0;
-  const plural = mine.length === 1 ? "comment" : "comments";
   // The server takes no approval while another person types, so Approve
   // waits, and comes back by itself when they stop.
   const typing = typists.length > 0;
@@ -385,23 +397,25 @@ function ReviewActions({
         <div className={className}>
           {allResolved ? (
             <p className="mb-2 text-xs text-[var(--color-fg-muted)]">
-              All your comments are resolved. Ready to approve?
+              {t("doc.allResolved")}
             </p>
           ) : null}
           {typing && own.decision !== "approved" ? (
             <p className="mb-2 text-xs text-[var(--color-fg-muted)]">
-              {principalNames(typists)} {typists.length === 1 ? "is" : "are"} editing.
-              You can approve when they stop.
+              {t("doc.typistsEditing", {
+                count: typists.length,
+                names: principalNames(typists),
+              })}
             </p>
           ) : null}
           {confirmApprove ? (
             <div className="space-y-2">
               <p className="text-xs">
-                You have {mine.length} open {plural}. Approve anyway?
+                {t("doc.openCommentsAsk", { count: mine.length })}
               </p>
               <div className="flex gap-2">
                 <Button size="sm" disabled={typing} busy={deciding} onClick={approve}>
-                  <Check className="h-3.5 w-3.5" /> Approve anyway
+                  <Check className="h-3.5 w-3.5" /> {t("doc.approveAnyway")}
                 </Button>
                 <Button
                   size="sm"
@@ -409,7 +423,7 @@ function ReviewActions({
                   disabled={deciding}
                   onClick={() => setConfirmApprove(false)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </div>
             </div>
@@ -427,7 +441,7 @@ function ReviewActions({
                     mine.length > 0 ? setConfirmApprove(true) : approve()
                   }
                 >
-                  <Check className="h-3.5 w-3.5" /> Approve
+                  <Check className="h-3.5 w-3.5" /> {t("doc.approve")}
                 </Button>
               ) : null}
               {own.decision !== "rejected" ? (
@@ -438,7 +452,7 @@ function ReviewActions({
                   disabled={deciding}
                   onClick={() => setRejectOpen(true)}
                 >
-                  Reject
+                  {t("doc.reject")}
                 </Button>
               ) : null}
               {own.decision && own.id ? (
@@ -449,7 +463,7 @@ function ReviewActions({
                   busy={revoke.isPending}
                   onClick={() => revoke.mutate(own.id!)}
                 >
-                  Revoke
+                  {t("doc.revoke")}
                 </Button>
               ) : null}
             </div>
@@ -472,6 +486,7 @@ function RejectDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 } & Omit<Parameters<typeof RejectForm>[0], "onClose">) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -479,7 +494,7 @@ function RejectDialog({
         aria-describedby={undefined}
       >
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle>Reject</DialogTitle>
+          <DialogTitle>{t("doc.reject")}</DialogTitle>
         </DialogHeader>
         <RejectForm {...form} onClose={() => onOpenChange(false)} />
       </DialogContent>
@@ -504,6 +519,7 @@ function RejectForm({
   onJump: (commentId: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const { docId, version, showCurrent } = useDoc();
   const doc = useQuery({
     queryKey: queryKeys.document(docId),
@@ -519,7 +535,7 @@ function RejectForm({
   });
   const named = (id: string) => {
     const number = versions.data?.items.find((v) => v.id === id)?.number;
-    return number ? `version ${number}` : "an earlier version";
+    return number ? t("doc.versionNumber", { number }) : t("doc.anEarlierVersion");
   };
   const note = reason.value.trim();
   const hasComments = comments.length > 0;
@@ -543,7 +559,7 @@ function RejectForm({
       {hasComments ? (
         <div className="max-h-48 overflow-y-auto border-b border-[var(--color-border)] p-3">
           <p className="px-1 pb-1 text-xs font-medium">
-            Your open comments ({comments.length})
+            {t("doc.yourOpenComments", { count: comments.length })}
           </p>
           <ul className="space-y-0.5">
             {comments.map((c) => (
@@ -554,7 +570,7 @@ function RejectForm({
                   className="w-full rounded-md px-1.5 py-1.5 text-left hover:bg-[var(--color-surface-muted)] focus-visible:-outline-offset-2"
                 >
                   <span className="block truncate text-xs font-medium">
-                    {c.selected_text || "Comment"}
+                    {c.selected_text || t("doc.comment")}
                   </span>
                   <span className="block truncate text-xs text-[var(--color-fg-muted)]">
                     {c.body}
@@ -571,22 +587,23 @@ function RejectForm({
           value={reason.value}
           onChange={(e) => reason.setValue(e.target.value)}
           maxLength={2000}
-          placeholder={
-            hasComments ? "Reason (optional)" : "Why are you rejecting this?"
-          }
-          aria-label="Reason"
+          placeholder={hasComments ? t("doc.reasonOptional") : t("doc.whyRejecting")}
+          aria-label={t("doc.reason")}
           className="min-h-[72px] text-xs"
         />
         <DraftNotice
           draft={reason}
-          cameBack="Your reason from earlier came back."
+          cameBack={t("doc.reasonCameBack")}
           stale={{
             say:
               version === reason.about
-                ? `A new version was published. You wrote this reason for ${named(reason.about)}.`
-                : `You wrote this reason for ${named(reason.about)}. This is ${named(latest)}.`,
-            take: "Discard",
-            keep: `Use it for ${named(latest)}`,
+                ? t("doc.reasonNewVersion", { version: named(reason.about) })
+                : t("doc.reasonOtherVersion", {
+                    version: named(reason.about),
+                    latest: named(latest),
+                  }),
+            take: t("common.discard"),
+            keep: t("doc.useItFor", { version: named(latest) }),
             onKeep: () => {
               reason.follow();
               if (version !== latest) showCurrent();
@@ -601,10 +618,10 @@ function RejectForm({
             disabled={!canSubmit}
             busy={deciding}
           >
-            Reject
+            {t("doc.reject")}
           </Button>
           <Button size="sm" variant="ghost" type="button" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
       </div>
@@ -616,6 +633,7 @@ function RejectForm({
 // viewed, with decision actions for the signed-in approver and assignment
 // controls for the owner.
 function Approvals({ onClose }: { onClose?: () => void }) {
+  const t = useT();
   const { docId, version, principal } = useDoc();
   const invalidate = useInvalidateApprovals(docId);
   const doc = useQuery({
@@ -655,10 +673,10 @@ function Approvals({ onClose }: { onClose?: () => void }) {
           <>
             <p className="text-xs text-[var(--color-fg-muted)]">
               {!summary.total
-                ? "No approvers assigned"
+                ? t("doc.noApprovers")
                 : isCurrentVersion
-                  ? "On the current document"
-                  : "On earlier content"}
+                  ? t("doc.onCurrent")
+                  : t("doc.onEarlier")}
             </p>
             <ApprovalStatusBadge
               status={approvals.data?.status}
@@ -677,8 +695,8 @@ function Approvals({ onClose }: { onClose?: () => void }) {
             </>
           ) : approvals.isError ? (
             <ErrorState
-              title="Could not load approvals"
-              description={errorMessage(approvals.error, "Try again in a moment.")}
+              title={t("doc.approvalsLoadFailed")}
+              description={errorMessage(approvals.error, t("doc.tryAgainMoment"))}
               action={<RetryButton query={approvals} />}
             />
           ) : (
@@ -696,7 +714,7 @@ function Approvals({ onClose }: { onClose?: () => void }) {
               ))}
               {isOwner && loadFailed(approvers) ? (
                 <LoadErrorLine query={approvers} className="px-2 pt-1">
-                  Could not load the approvers. Remove waits until they load.
+                  {t("doc.approversFailed")}
                 </LoadErrorLine>
               ) : null}
             </>
@@ -726,15 +744,16 @@ function ApproverRow({
   current: boolean;
   onChanged: () => void;
 }) {
+  const t = useT();
   const remove = useMutation({
     mutationFn: ({ id }: { id: string; label: string }) =>
       api.deleteApprover(docId, id),
     onSuccess: (_, { label }) => {
-      toast.success(`Removed ${label} as approver.`);
+      toast.success(tNow("doc.removedApprover", { name: label }));
       onChanged();
     },
     onError: (e, { label }) =>
-      toast.error(errorMessage(e, `Could not remove ${label} as approver`)),
+      toast.error(errorMessage(e, tNow("doc.removeApproverFailed", { name: label }))),
   });
   const request = assignments?.find((r) => samePrincipal(r.approver, item.approver));
   const label = item.approver.name || item.approver.email || item.approver.id;
@@ -746,8 +765,10 @@ function ApproverRow({
         {decisionLabel(item, current)}
         {item.comments_total ? (
           <span className="block text-[11px] text-[var(--color-fg-muted)]">
-            {item.comments_open ?? 0} open of {item.comments_total}{" "}
-            {item.comments_total === 1 ? "comment" : "comments"}
+            {t("doc.commentsOpenOf", {
+              open: item.comments_open ?? 0,
+              count: item.comments_total,
+            })}
           </span>
         ) : null}
         {item.note ? (
@@ -762,8 +783,8 @@ function ApproverRow({
           size="icon"
           variant="ghost"
           className={cn("h-6 w-6 transition-opacity", revealOnHover)}
-          aria-label={`Remove ${label} as approver`}
-          tooltip={request ? undefined : "Remove waits until the approvers load"}
+          aria-label={t("doc.removeApproverLabel", { name: label })}
+          tooltip={request ? undefined : t("doc.removeWaits")}
           disabled={!request || remove.isPending}
           onClick={() => request && remove.mutate({ id: request.id, label })}
         >
@@ -775,18 +796,19 @@ function ApproverRow({
 }
 
 // What a person who cannot edit the document can do on it, by their role.
-const CANNOT_EDIT: Record<string, string> = {
-  "": "can't open",
-  viewer: "can only view",
-  commenter: "can only comment on",
+// The question to give them editor access says it.
+const CANNOT_EDIT: Record<
+  string,
+  "doc.cannotOpenAsk" | "doc.viewOnlyAsk" | "doc.commentOnlyAsk"
+> = {
+  "": "doc.cannotOpenAsk",
+  viewer: "doc.viewOnlyAsk",
+  commenter: "doc.commentOnlyAsk",
 };
 
 // The note of a person in the search, by their role, when they cannot edit.
-const ACCESS_NOTE: Record<string, string> = {
-  "": "No access",
-  viewer: "Viewer",
-  commenter: "Commenter",
-};
+const accessNote = (role: string) =>
+  role ? roleLabel(role) : tNow("doc.noAccessNote");
 
 const rank = (role: string) => ROLE_RANK[role] ?? 0;
 // A person needs editor access when their role loaded and is less.
@@ -803,6 +825,7 @@ type Asked = { address: string; name: string; role: string };
 // (`approver:<docId>`), so that it stays through a failure, a close and a
 // reload.
 function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void }) {
+  const t = useT();
   const q = useQueryClient();
   const mounted = useRef(true);
   useEffect(() => {
@@ -851,7 +874,10 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
       await api.createGrant(docId, addr, "editor");
       return api.createApprover(docId, addr).catch((e: unknown) => {
         throw new Error(
-          `Gave ${addr} editor access, but could not add them as approver. ${errorMessage(e, "Try Add again.")}`,
+          tNow("doc.gaveButFailed", {
+            address: addr,
+            error: errorMessage(e, tNow("doc.tryAddAgain")),
+          }),
         );
       });
     },
@@ -860,13 +886,13 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
       const name = approver.name || addr;
       toast.success(
         grant
-          ? `Gave ${name} editor access and added them as approver.`
-          : `Added ${name} as approver.`,
+          ? tNow("doc.gaveAndAdded", { name })
+          : tNow("doc.addedApprover", { name }),
       );
       onAdded();
     },
     onError: (e, { addr }) => {
-      if (!mounted.current) toast.error(errorMessage(e, "Could not assign approver."));
+      if (!mounted.current) toast.error(errorMessage(e, tNow("doc.assignFailed")));
       // The access did not load, so the server says who cannot open the
       // document.
       if (e instanceof APIError && e.code === "approver_no_access")
@@ -895,7 +921,7 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
         name: u.name || u.email || u.id,
         detail: [
           u.name ? u.email : undefined,
-          needsAccess(role) ? ACCESS_NOTE[role] : undefined,
+          needsAccess(role) ? accessNote(role) : undefined,
         ]
           .filter(Boolean)
           .join(" · "),
@@ -919,8 +945,8 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
           <Combobox
             ref={field}
             autoFocus
-            aria-label="Approver"
-            placeholder="Email or bot address"
+            aria-label={t("doc.approver")}
+            placeholder={t("doc.emailOrBot")}
             aria-invalid={!!add.error || undefined}
             value={address}
             onValueChange={(next) => {
@@ -941,20 +967,20 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
           disabled={!ADDRESS_PATTERN.test(trimmed) || add.isPending}
           busy={add.isPending}
         >
-          Add
+          {t("doc.add")}
         </Button>
       </div>
       {add.error ? (
         <p role="alert" className="mt-1.5 text-xs text-[var(--color-danger)]">
-          {errorMessage(add.error, "Could not assign approver.")}
+          {errorMessage(add.error, t("doc.assignFailed"))}
         </p>
       ) : loadFailed(suggestions) ? (
         // A failed search keeps its line while Retry runs.
         <LoadErrorLine query={suggestions} className="mt-1.5">
-          Could not search people. You can still enter a full address.
+          {t("doc.searchFailed")}
         </LoadErrorLine>
       ) : null}
-      <DraftNotice draft={draft} cameBack="Your address from earlier came back." />
+      <DraftNotice draft={draft} cameBack={t("doc.addressCameBack")} />
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent
           // The focus goes back to the search, also after a click on Add.
@@ -963,17 +989,20 @@ function AddApprover({ docId, onAdded }: { docId: string; onAdded: () => void })
             field.current?.focus();
           }}
         >
-          <AlertDialogTitle>Give {asked?.name} editor access?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("doc.giveAccessTitle", { name: asked?.name ?? "" })}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            {asked?.name} {CANNOT_EDIT[asked?.role ?? ""]} this document. Give them
-            editor access and add them as an approver?
+            {t(CANNOT_EDIT[asked?.role ?? ""] ?? "doc.cannotOpenAsk", {
+              name: asked?.name ?? "",
+            })}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => asked && add.mutate({ addr: asked.address, grant: true })}
             >
-              Give access and add
+              {t("doc.giveAccessAndAdd")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

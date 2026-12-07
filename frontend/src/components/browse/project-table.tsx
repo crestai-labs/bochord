@@ -23,7 +23,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { api, type Principal, type Project } from "@/api";
 import { cn } from "@/lib/cn";
-import { canManageProject } from "@/lib/constants";
+import { canManageProject, folderTitle } from "@/lib/constants";
 import { errorMessage } from "@/lib/errors";
 import { principalLabel } from "@/lib/principals";
 import { queryKeys } from "@/lib/queryKeys";
@@ -31,9 +31,7 @@ import { ShareSheet } from "@/pages/doc-share-sheet";
 import { ENTRY_ROW, EntryName, EntryTable, WIDE_ONLY } from "./entry-table";
 import { FavoriteMark } from "./favorite-button";
 import { useToggleFavorite } from "./use-resource-actions";
-
-const PROJECT_DELETE_DESCRIPTION =
-  "This deletes the project and its folders. Move or delete its documents first.";
+import { t, useT } from "@/i18n";
 
 // The list of projects: the name, the members, the documents in it and the
 // last change, with a menu of what the reader may do. Members and Settings
@@ -45,11 +43,22 @@ export function ProjectTable({
   projects: Project[];
   favoriteIds?: Set<string>;
 }) {
+  const t = useT();
   return (
     <EntryTable
-      columns={["Name", "Members", "Documents", "Updated", ""]}
-      widths={{ Members: "w-32", Documents: "w-28" }}
-      wideOnly={["Members", "Documents", "Updated"]}
+      columns={[
+        t("browse.colName"),
+        t("browse.colMembers"),
+        t("browse.colDocuments"),
+        t("browse.colUpdated"),
+        "",
+      ]}
+      widths={{ [t("browse.colMembers")]: "w-32", [t("browse.colDocuments")]: "w-28" }}
+      wideOnly={[
+        t("browse.colMembers"),
+        t("browse.colDocuments"),
+        t("browse.colUpdated"),
+      ]}
     >
       {projects.map((p) => (
         <ProjectRow key={p.id} project={p} favorite={favoriteIds?.has(p.id)} />
@@ -61,15 +70,20 @@ export function ProjectTable({
 // membersLabel is the number of members, or Everyone when everyone on the
 // server has access.
 function membersLabel(p: Pick<Project, "members" | "everyone">) {
-  return p.everyone ? "Everyone" : String(p.members);
+  return p.everyone ? t("browse.everyone") : String(p.members);
 }
 
 function ProjectRow({ project, favorite }: { project: Project; favorite?: boolean }) {
-  const documents = `${project.documents} ${project.documents === 1 ? "document" : "documents"}`;
+  const t = useT();
+  const documents = t("browse.documentCount", { count: project.documents });
   return (
     <tr className={cn("group border-t transition-colors", ENTRY_ROW)}>
       <td className="px-4 py-3">
-        <EntryName to={`/app/folders/${project.id}`} folder title={project.title}>
+        <EntryName
+          to={`/app/folders/${project.id}`}
+          folder
+          title={folderTitle(project)}
+        >
           {favorite && <FavoriteMark />}
         </EntryName>
         {/* Narrow screens hide the other columns and show them here. */}
@@ -115,6 +129,7 @@ export function ProjectMenu({
   project: Pick<Project, "id" | "title" | "role" | "owner"> & { documents?: number };
   favorite?: boolean;
 }) {
+  const t = useT();
   const [membersOpen, setMembersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { isFavorite, toggleFavorite } = useToggleFavorite(
@@ -130,7 +145,7 @@ export function ProjectMenu({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Actions for ${project.title}`}
+            aria-label={t("browse.actionsFor", { title: folderTitle(project) })}
             className="text-[var(--color-fg-muted)]"
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -140,10 +155,10 @@ export function ProjectMenu({
           {admin ? (
             <>
               <DropdownItem onSelect={() => setMembersOpen(true)}>
-                <Users className="h-4 w-4" /> Members
+                <Users className="h-4 w-4" /> {t("browse.members")}
               </DropdownItem>
               <DropdownItem onSelect={() => setSettingsOpen(true)}>
-                <Settings className="h-4 w-4" /> Settings
+                <Settings className="h-4 w-4" /> {t("browse.settings")}
               </DropdownItem>
             </>
           ) : null}
@@ -152,7 +167,7 @@ export function ProjectMenu({
             onSelect={() => toggleFavorite.mutate(!isFavorite)}
           >
             <Star className="h-4 w-4" />{" "}
-            {isFavorite ? "Remove from favorites" : "Add to favorites"}
+            {isFavorite ? t("browse.removeFavorite") : t("browse.addFavorite")}
           </DropdownItem>
         </DropdownContent>
       </Dropdown>
@@ -196,7 +211,7 @@ export function ProjectSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Project settings</DialogTitle>
+          <DialogTitle>{t("browse.projectSettings")}</DialogTitle>
           <DialogDescription>{project.title}</DialogDescription>
         </DialogHeader>
         {open ? (
@@ -220,6 +235,7 @@ function ProjectSettingsForm({
   onClose: () => void;
   onDeleted?: () => void;
 }) {
+  const t = useT();
   const qc = useQueryClient();
   const nav = useNavigate();
   const [name, setName] = useState(project.title);
@@ -234,24 +250,24 @@ function ProjectSettingsForm({
     mutationFn: (title: string) => api.updateFolder(project.id, title),
     onSuccess: (_, title) => {
       refresh();
-      toast.success(`Renamed to “${title}”.`);
+      toast.success(t("browse.renamedTo", { name: title }));
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e, "Rename failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.renameFailed"))),
   });
   const transfer = useMutation({
     mutationFn: (address: string) => api.transferProject(project.id, address),
     onSuccess: (_, address) => {
       refresh();
-      toast.success(`${address} owns “${project.title}” now. You are an editor.`);
+      toast.success(t("browse.transferred", { address, title: project.title }));
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e, "Transfer failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.transferFailed"))),
   });
   const del = useMutation({
     mutationFn: () => api.deleteFolder(project.id),
     onSuccess: () => {
-      toast.success(`Deleted project “${project.title}”.`);
+      toast.success(t("browse.deletedProject", { title: project.title }));
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.favorites() });
       qc.removeQueries({ queryKey: queryKeys.folder(project.id) });
@@ -259,7 +275,7 @@ function ProjectSettingsForm({
       if (onDeleted) onDeleted();
       else nav("/app/documents");
     },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.deleteFailed"))),
   });
   const title = name.trim();
   const hasDocuments = (project.documents ?? 0) > 0;
@@ -273,9 +289,9 @@ function ProjectSettingsForm({
             rename.mutate(title);
         }}
       >
-        <Field label="Name">
+        <Field label={t("browse.name")}>
           <Input
-            aria-label="Project name"
+            aria-label={t("browse.projectName")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -287,12 +303,12 @@ function ProjectSettingsForm({
             disabled={!title || title === project.title}
             busy={rename.isPending}
           >
-            Rename
+            {t("browse.rename")}
           </Button>
         </div>
       </form>
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">Owner</h3>
+        <h3 className="text-sm font-medium">{t("browse.owner")}</h3>
         <p className="text-sm text-[var(--color-fg-muted)]">
           {ownerLabel(project.owner)}
         </p>
@@ -306,13 +322,13 @@ function ProjectSettingsForm({
             }}
           >
             <Input
-              aria-label="Email of the new owner"
-              placeholder="Email of the new owner"
+              aria-label={t("browse.newOwnerEmail")}
+              placeholder={t("browse.newOwnerEmail")}
               value={newOwner}
               onChange={(e) => setNewOwner(e.target.value)}
             />
             <p className="text-xs text-[var(--color-fg-muted)]">
-              They must have signed in once. You stay as an editor.
+              {t("browse.newOwnerHint")}
             </p>
             <div className="flex justify-end">
               <Button
@@ -322,18 +338,18 @@ function ProjectSettingsForm({
                 disabled={!newOwner.trim()}
                 busy={transfer.isPending}
               >
-                Transfer ownership
+                {t("browse.transferOwnership")}
               </Button>
             </div>
           </form>
         ) : null}
       </section>
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">Delete project</h3>
+        <h3 className="text-sm font-medium">{t("browse.deleteProject")}</h3>
         <p className="text-xs text-[var(--color-fg-muted)]">
           {hasDocuments
-            ? "The project has documents. Move or delete them first."
-            : PROJECT_DELETE_DESCRIPTION}
+            ? t("browse.projectHasDocuments")
+            : t("browse.projectDeleteDescription")}
         </p>
         <div className="flex justify-end">
           <Button
@@ -345,13 +361,13 @@ function ProjectSettingsForm({
             busy={del.isPending}
             onClick={() => setDeleteOpen(true)}
           >
-            Delete project
+            {t("browse.deleteProject")}
           </Button>
         </div>
       </section>
       <DeleteDocumentDialog
         title={project.title}
-        description={PROJECT_DELETE_DESCRIPTION}
+        description={t("browse.projectDeleteDescription")}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onConfirm={() => del.mutate()}
