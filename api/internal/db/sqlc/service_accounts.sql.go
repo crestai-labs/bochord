@@ -23,7 +23,7 @@ func (q *Queries) DisableServiceAccount(ctx context.Context, id string) error {
 
 const enableServiceAccount = `-- name: EnableServiceAccount :exec
 
-UPDATE service_accounts SET disabled_at=NULL WHERE id=$1
+UPDATE service_accounts SET disabled_at=NULL WHERE id=$1 AND NOT disabled_by_admin
 `
 
 // nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
@@ -35,19 +35,20 @@ func (q *Queries) EnableServiceAccount(ctx context.Context, id string) error {
 
 const getServiceAccount = `-- name: GetServiceAccount :one
 
-SELECT sa.id, sa.name, (sa.disabled_at IS NOT NULL)::bool AS disabled, u.id AS owner_id, u.email AS owner_email, u.name AS owner_name
+SELECT sa.id, sa.name, (sa.disabled_at IS NOT NULL)::bool AS disabled, sa.disabled_by_admin, u.id AS owner_id, u.email AS owner_email, u.name AS owner_name
 FROM service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 JOIN users u ON u.id = sa.owner_user_id
 WHERE sa.id = $1
 `
 
 type GetServiceAccountRow struct {
-	ID         string
-	Name       string
-	Disabled   bool
-	OwnerID    string
-	OwnerEmail string
-	OwnerName  string
+	ID              string
+	Name            string
+	Disabled        bool
+	DisabledByAdmin bool
+	OwnerID         string
+	OwnerEmail      string
+	OwnerName       string
 }
 
 // nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
@@ -59,6 +60,7 @@ func (q *Queries) GetServiceAccount(ctx context.Context, id string) (GetServiceA
 		&i.ID,
 		&i.Name,
 		&i.Disabled,
+		&i.DisabledByAdmin,
 		&i.OwnerID,
 		&i.OwnerEmail,
 		&i.OwnerName,
@@ -67,19 +69,20 @@ func (q *Queries) GetServiceAccount(ctx context.Context, id string) (GetServiceA
 }
 
 const getServiceAccountByName = `-- name: GetServiceAccountByName :one
-SELECT sa.id, sa.name, (sa.disabled_at IS NOT NULL)::bool AS disabled, u.id AS owner_id, u.email AS owner_email, u.name AS owner_name
+SELECT sa.id, sa.name, (sa.disabled_at IS NOT NULL)::bool AS disabled, sa.disabled_by_admin, u.id AS owner_id, u.email AS owner_email, u.name AS owner_name
 FROM service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 JOIN users u ON u.id = sa.owner_user_id
 WHERE sa.name = $1
 `
 
 type GetServiceAccountByNameRow struct {
-	ID         string
-	Name       string
-	Disabled   bool
-	OwnerID    string
-	OwnerEmail string
-	OwnerName  string
+	ID              string
+	Name            string
+	Disabled        bool
+	DisabledByAdmin bool
+	OwnerID         string
+	OwnerEmail      string
+	OwnerName       string
 }
 
 // nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
@@ -90,6 +93,7 @@ func (q *Queries) GetServiceAccountByName(ctx context.Context, name string) (Get
 		&i.ID,
 		&i.Name,
 		&i.Disabled,
+		&i.DisabledByAdmin,
 		&i.OwnerID,
 		&i.OwnerEmail,
 		&i.OwnerName,
@@ -171,17 +175,18 @@ func (q *Queries) ListServiceAccountKeys(ctx context.Context, serviceAccountID s
 
 const listServiceAccounts = `-- name: ListServiceAccounts :many
 
-SELECT sa.id,sa.name,(sa.disabled_at IS NOT NULL)::bool AS disabled,u.id AS owner_id,u.email AS owner_email,u.name AS owner_name
+SELECT sa.id,sa.name,(sa.disabled_at IS NOT NULL)::bool AS disabled,sa.disabled_by_admin,u.id AS owner_id,u.email AS owner_email,u.name AS owner_name
 FROM service_accounts sa JOIN users u ON u.id=sa.owner_user_id WHERE sa.owner_user_id=$1 ORDER BY sa.created_at DESC
 `
 
 type ListServiceAccountsRow struct {
-	ID         string
-	Name       string
-	Disabled   bool
-	OwnerID    string
-	OwnerEmail string
-	OwnerName  string
+	ID              string
+	Name            string
+	Disabled        bool
+	DisabledByAdmin bool
+	OwnerID         string
+	OwnerEmail      string
+	OwnerName       string
 }
 
 // nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
@@ -199,6 +204,7 @@ func (q *Queries) ListServiceAccounts(ctx context.Context, ownerUserID string) (
 			&i.ID,
 			&i.Name,
 			&i.Disabled,
+			&i.DisabledByAdmin,
 			&i.OwnerID,
 			&i.OwnerEmail,
 			&i.OwnerName,

@@ -61,6 +61,8 @@ type meResponse struct {
 	Principal      principalRef      `json:"principal"`
 	User           *userResponse     `json:"user,omitempty"`
 	ServiceAccount *meServiceAccount `json:"service_account,omitempty"`
+	// Admin marks an administrator of the deployment.
+	Admin bool `json:"admin,omitempty"`
 }
 
 // principalRef identifies a principal by type and ID only.
@@ -594,6 +596,7 @@ func (h handlers) me(c *gin.Context) {
 	if p.Type == auth.PrincipalUser {
 		user := userJSON(*p)
 		out.User = &user
+		out.Admin = h.deps.isAdmin(p)
 	} else {
 		sa, err := h.deps.repository.GetServiceAccount(c.Request.Context(), p.ID)
 		if err != nil {

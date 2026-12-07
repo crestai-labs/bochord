@@ -443,6 +443,9 @@ type ServiceAccount struct {
 	Name     string         `json:"name"`
 	Owner    auth.Principal `json:"owner"`
 	Disabled bool           `json:"disabled"`
+	// AdminDisabled marks a bot that an administrator stopped. Only an
+	// administrator starts it again.
+	AdminDisabled bool `json:"admin_disabled,omitempty"`
 }
 
 type ServiceAccountKey struct {

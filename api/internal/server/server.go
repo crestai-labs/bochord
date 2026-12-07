@@ -47,6 +47,10 @@ type Config struct {
 	// newly created documents when the request does not override it via the
 	// default_permission form field. repo.RoleNone means private: no grant.
 	DefaultDocPermission repo.Role
+	// AdminEmails are the email addresses of the administrators of the
+	// deployment (BOCHORD_ADMIN_EMAILS). Only people, never bots, are
+	// administrators. Empty means none.
+	AdminEmails []string
 	// DisableLabels is a temporary rollout switch. It defaults to false so
 	// programmatic users of server.New retain the existing feature set unless
 	// the application entrypoint explicitly disables labels.
@@ -81,6 +85,7 @@ type dependencies struct {
 	allowedOAuthDomains  []string
 	orgName              string
 	defaultDocPermission repo.Role
+	admins               map[string]bool
 	readinessChecks      []readinessCheck
 	documentKVEvents     kvevents.Subscriber
 	// streams ends when the server stops, and the event streams of
@@ -168,6 +173,7 @@ func New(cfg Config, opts ...Option) *Server {
 		allowedOAuthDomains:  cfg.AllowedOAuthDomains,
 		orgName:              cfg.OrgName,
 		defaultDocPermission: cfg.DefaultDocPermission,
+		admins:               adminSet(cfg.AdminEmails),
 		labelsEnabled:        !cfg.DisableLabels,
 		previousOrigins:      cfg.PreviousOrigins,
 		frontend:             embeddedFrontend(),
@@ -371,6 +377,7 @@ func (s *Server) routes(deps dependencies) {
 	authed.GET("/folders/:id/documents", h.listFolderDocs)
 	authed.POST("/folders/:id/documents", accessLimit, h.moveDocToFolder)
 	authed.DELETE("/folders/:id/documents/:doc_id", accessLimit, h.moveDocToRoot)
+	h.adminRoutes(authed.Group("/admin", h.requireAdmin), accessLimit)
 	authed.GET("/favorites", h.listFavorites)
 	authed.PUT("/favorites/:resource_type/:resource_id", h.putFavorite)
 	authed.DELETE("/favorites/:resource_type/:resource_id", h.deleteFavorite)

@@ -133,6 +133,9 @@ func (s *Store) UpsertGoogleUser(ctx context.Context, id, email, name, googleSub
 	if u.Disabled {
 		return auth.Principal{}, repo.ErrUserDisabled
 	}
+	if err := s.q.StampUserLogin(ctx, u.ID); err != nil {
+		return auth.Principal{}, err
+	}
 	// A person has My project from the first sign-in.
 	if err := s.q.EnsurePersonalFolder(ctx, dbsqlc.EnsurePersonalFolderParams{ID: newID("fld"), Title: repo.PersonalProjectTitle, UserID: u.ID}); err != nil {
 		return auth.Principal{}, err
@@ -340,7 +343,7 @@ func (s *Store) GetServiceAccount(ctx context.Context, id string) (repo.ServiceA
 	if err != nil {
 		return repo.ServiceAccount{}, err
 	}
-	return repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}}, nil
+	return repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, AdminDisabled: r.DisabledByAdmin, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}}, nil
 }
 func (s *Store) GetServiceAccountByName(ctx context.Context, name string) (repo.ServiceAccount, error) {
 	r, err := s.q.GetServiceAccountByName(ctx, name)
@@ -350,7 +353,7 @@ func (s *Store) GetServiceAccountByName(ctx context.Context, name string) (repo.
 	if err != nil {
 		return repo.ServiceAccount{}, err
 	}
-	return repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}}, nil
+	return repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, AdminDisabled: r.DisabledByAdmin, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}}, nil
 }
 func (s *Store) PrincipalExists(ctx context.Context, p auth.Principal) (bool, error) {
 	switch p.Type {
@@ -919,7 +922,7 @@ func (s *Store) ListServiceAccounts(ctx context.Context, owner auth.Principal) (
 	}
 	out := make([]repo.ServiceAccount, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}})
+		out = append(out, repo.ServiceAccount{ID: r.ID, Name: r.Name, Disabled: r.Disabled, AdminDisabled: r.DisabledByAdmin, Owner: auth.Principal{Type: auth.PrincipalUser, ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName}})
 	}
 	return out, nil
 }
