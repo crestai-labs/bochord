@@ -108,10 +108,39 @@ WITH RECURSIVE d(id, depth) AS (
 )
 DELETE FROM folders WHERE id IN (SELECT id FROM d);
 
--- name: RootFolderTitleTaken :one
+-- name: CountFolderTreeDocuments :one
+-- The documents in the folder and in every folder below it, of any owner.
+WITH RECURSIVE d(id, depth) AS (
+  SELECT @folder_id::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id WHERE d.depth < 64
+)
+SELECT count(*)::int FROM documents WHERE parent_folder_id IN (SELECT id FROM d);
+
+-- name: DeleteFolderTree :execrows
+-- Deletes the folder and every folder below it, of any owner.
+WITH RECURSIVE d(id, depth) AS (
+  SELECT @folder_id::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id WHERE d.depth < 64
+)
+DELETE FROM folders WHERE id IN (SELECT id FROM d);
+
+-- name: MoveFolderSubtreeDocuments :exec
+-- Moves the documents of the folders that DeleteFolderSubtree removes to
+-- @parent_folder_id, so that a delete keeps them in the project.
+WITH RECURSIVE d(id, depth) AS (
+  SELECT @folder_id::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id
+  WHERE d.depth < 64 AND f.owner_type= @owner_type AND f.owner_id= @owner_id
+)
+UPDATE documents SET parent_folder_id= @parent_folder_id::text, updated_at=now()
+WHERE parent_folder_id IN (SELECT id FROM d);
+
+-- name: ChildFolderTitleTaken :one
 SELECT EXISTS(
-  SELECT 1 FROM folders
-  WHERE parent_folder_id IS NULL AND owner_type= @owner_type AND owner_id= @owner_id AND lower(title)=lower(@title)
+  SELECT 1 FROM folders WHERE parent_folder_id= @parent_folder_id::text AND lower(title)=lower(@title)
 )::bool;
 
 -- name: FindRootFoldersByTitle :many

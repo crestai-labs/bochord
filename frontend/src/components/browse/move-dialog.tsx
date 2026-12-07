@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Folder as FolderIcon, Home } from "lucide-react";
+import { Folder as FolderIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { RetryButton, Skeleton } from "@/components/ui/misc";
 import {
@@ -17,8 +17,8 @@ import { AccessWarningDialog } from "./dialogs";
 import { useMoveResource, type ResourceType } from "./use-resource-actions";
 
 // The keyboard way to do what drag and drop does: pick the folder that a
-// document or folder moves to. The list shows the top level and the folders
-// that the reader can edit, as only those take the move. A search finds more
+// document or folder moves to. The list shows the folders that the reader can
+// edit, as only those take the move. A search finds more
 // of them. The current place cannot be picked, and a folder does not list
 // itself or a folder in it.
 export function MoveDialog({
@@ -45,14 +45,12 @@ export function MoveDialog({
     placeholderData: (prev) => prev,
   });
   const { move, warning, clearWarning } = useMoveResource();
-  const destinations = [
-    ...(search ? [] : [{ id: null, title: "Documents", ancestors: [] }]),
-    ...(folders.data?.items || []).flatMap(({ folder }) =>
-      folder && folder.id !== id && !folder.ancestors?.some((a) => a.id === id)
-        ? [folder]
-        : [],
-    ),
-  ];
+  // A document lives in a project, so the top is no destination.
+  const destinations = (folders.data?.items || []).flatMap(({ folder }) =>
+    folder && folder.id !== id && !folder.ancestors?.some((a) => a.id === id)
+      ? [folder]
+      : [],
+  );
   const close = (next: boolean) => {
     onOpenChange(next);
     if (!next) setQuery("");
@@ -88,12 +86,11 @@ export function MoveDialog({
               </li>
             ) : (
               destinations.map((d) => {
-                const current = (d.id ?? undefined) === parentId;
-                const Icon = d.id ? FolderIcon : Home;
+                const current = d.id === parentId;
                 // The path tells apart folders with the same title.
                 const path = d.ancestors?.map((a) => a.title).join(" / ");
                 return (
-                  <li key={d.id ?? "top"}>
+                  <li key={d.id}>
                     <button
                       type="button"
                       aria-label={[d.title, path && `in ${path}`, current && "current"]
@@ -108,7 +105,7 @@ export function MoveDialog({
                       }
                       className="wash-link flex min-h-10 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left text-sm disabled:pointer-events-none disabled:opacity-50"
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
+                      <FolderIcon className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{d.title}</span>
                         {path ? (

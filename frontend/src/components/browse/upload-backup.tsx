@@ -33,12 +33,15 @@ export function UploadBackupMenuItem({ onSelect }: { onSelect: () => void }) {
   );
 }
 
+// The document goes into the folder `folderId`: a document lives in a project.
 export function UploadBackupDialog({
   open,
   onOpenChange,
+  folderId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  folderId: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -49,7 +52,7 @@ export function UploadBackupDialog({
             Agents normally publish via the CLI. Use this only as a manual fallback.
           </DialogDescription>
         </DialogHeader>
-        <UploadBackupForm onClose={() => onOpenChange(false)} />
+        <UploadBackupForm folderId={folderId} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -60,7 +63,13 @@ export function UploadBackupDialog({
 // and Cancel discards. A file cannot outlive the page, so a title that came
 // back asks for its file again. An upload that ends after Cancel names its
 // document in a toast, but does not open it.
-function UploadBackupForm({ onClose }: { onClose: () => void }) {
+function UploadBackupForm({
+  folderId,
+  onClose,
+}: {
+  folderId: string;
+  onClose: () => void;
+}) {
   const q = useQueryClient();
   const nav = useNavigate();
   const typed = useEditDraft("upload-title", "");
@@ -72,7 +81,7 @@ function UploadBackupForm({ onClose }: { onClose: () => void }) {
   const title = typed.value.trim() || (found?.file === file && found.title) || "";
   const m = useMutation({
     mutationFn: ({ title, file }: { title: string; file: File }) =>
-      api.createDocument(title, file),
+      api.createDocument(title, file, folderId),
     onSuccess: (r, { title }) => {
       typed.sent(title);
       q.invalidateQueries({ queryKey: queryKeys.documents() });

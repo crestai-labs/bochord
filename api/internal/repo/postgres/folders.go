@@ -262,14 +262,26 @@ func (s *Store) DeleteFolder(ctx context.Context, id string, p auth.Principal) e
 	if !own.IsOwner {
 		return repo.ErrForbidden
 	}
+	f, err := s.getFolder(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	if f.ParentFolderID == "" {
+		return deleteProject(ctx, tx, q, id)
+	}
+	// A delete keeps what others own below the folder, and every document,
+	// in the folder above it: the project keeps them.
 	orphans, err := q.ListFolderSubtreeOrphans(ctx, dbsqlc.ListFolderSubtreeOrphansParams{FolderID: id, OwnerType: string(p.Type), OwnerID: p.ID})
 	if err != nil {
 		return err
 	}
 	for _, o := range orphans {
-		if err := moveOrphanToRoot(ctx, q, o); err != nil {
+		if err := moveOrphanTo(ctx, q, o, f.ParentFolderID); err != nil {
 			return err
 		}
+	}
+	if err := q.MoveFolderSubtreeDocuments(ctx, dbsqlc.MoveFolderSubtreeDocumentsParams{FolderID: id, OwnerType: string(p.Type), OwnerID: p.ID, ParentFolderID: f.ParentFolderID}); err != nil {
+		return err
 	}
 	deleted, err := q.DeleteFolderSubtree(ctx, dbsqlc.DeleteFolderSubtreeParams{FolderID: id, OwnerType: string(p.Type), OwnerID: p.ID})
 	if err != nil {
@@ -281,18 +293,38 @@ func (s *Store) DeleteFolder(ctx context.Context, id string, p auth.Principal) e
 	return tx.Commit(ctx)
 }
 
-// moveOrphanToRoot moves a folder that a folder delete keeps to its owner's
-// root. Root titles are unique for each owner, so it adds " (2)", " (3)", and
-// so on to the title when the owner already has a root folder with that title.
-func moveOrphanToRoot(ctx context.Context, q *dbsqlc.Queries, o dbsqlc.ListFolderSubtreeOrphansRow) error {
+// deleteProject deletes a project and every folder in it. A project that
+// holds documents is not deleted: they would leave the projects.
+func deleteProject(ctx context.Context, tx pgx.Tx, q *dbsqlc.Queries, id string) error {
+	docs, err := q.CountFolderTreeDocuments(ctx, id)
+	if err != nil {
+		return err
+	}
+	if docs > 0 {
+		return repo.ErrFolderNotEmpty
+	}
+	deleted, err := q.DeleteFolderTree(ctx, id)
+	if err != nil {
+		return err
+	}
+	if deleted == 0 {
+		return repo.ErrNotFound
+	}
+	return tx.Commit(ctx)
+}
+
+// moveOrphanTo moves a folder that a folder delete keeps into parent. Titles
+// are unique among siblings, so it adds " (2)", " (3)", and so on to the
+// title when parent has a folder with that title.
+func moveOrphanTo(ctx context.Context, q *dbsqlc.Queries, o dbsqlc.ListFolderSubtreeOrphansRow, parent string) error {
 	title := o.Title
 	for n := 2; ; n++ {
-		taken, err := q.RootFolderTitleTaken(ctx, dbsqlc.RootFolderTitleTakenParams{OwnerType: o.OwnerType, OwnerID: o.OwnerID, Title: title})
+		taken, err := q.ChildFolderTitleTaken(ctx, dbsqlc.ChildFolderTitleTakenParams{ParentFolderID: parent, Title: title})
 		if err != nil {
 			return err
 		}
 		if !taken {
-			return q.UpdateFolderTitleAndParent(ctx, dbsqlc.UpdateFolderTitleAndParentParams{ID: o.ID, Title: title})
+			return q.UpdateFolderTitleAndParent(ctx, dbsqlc.UpdateFolderTitleAndParentParams{ID: o.ID, Title: title, ParentFolderID: parent})
 		}
 		title = fmt.Sprintf("%s (%d)", o.Title, n)
 	}
@@ -455,10 +487,6 @@ func (s *Store) MoveDocumentToFolder(ctx context.Context, _ auth.Principal, fold
 		return false, err
 	}
 	return mayBroaden, tx.Commit(ctx)
-}
-
-func (s *Store) MoveDocumentToRoot(ctx context.Context, folderID, docID string) error {
-	return s.q.MoveDocumentToRoot(ctx, dbsqlc.MoveDocumentToRootParams{DocumentID: docID, FolderID: folderID})
 }
 
 func (s *Store) ListFolderDocuments(ctx context.Context, _ auth.Principal, folderID string) ([]repo.Document, error) {

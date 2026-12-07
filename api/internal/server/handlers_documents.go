@@ -81,8 +81,13 @@ func (h handlers) createDocument(c *gin.Context) {
 		badRequest(c, "invalid document upload")
 		return
 	}
+	// A document lives in a project: a folder at the top, or one below it.
 	folderID := c.PostForm("folder_id")
-	if folderID != "" && !h.needFolderRole(c, folderID, repo.RoleEditor) {
+	if folderID == "" {
+		badRequest(c, errDocumentNeedsFolder)
+		return
+	}
+	if !h.needFolderRole(c, folderID, repo.RoleEditor) {
 		return
 	}
 	observeHTML("document_create", len(html))

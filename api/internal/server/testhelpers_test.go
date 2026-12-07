@@ -81,6 +81,8 @@ type testEnv struct {
 	ver repo.Version
 	cmt repo.Comment
 	sa  repo.ServiceAccount
+
+	projects map[string]string // project of each principal, by type:id
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -147,11 +149,30 @@ func (e *testEnv) seedUser(p auth.Principal) {
 	}
 }
 
-// createDocument uploads a document as the given principal and returns the
-// created document id and version id.
+// project is a project of p, made on first use, for the documents that a
+// test makes: a document lives in a project.
+func (e *testEnv) project(p auth.Principal) string {
+	e.t.Helper()
+	key := string(p.Type) + ":" + p.ID
+	if id, ok := e.projects[key]; ok {
+		return id
+	}
+	f, err := e.store.CreateFolder(context.Background(), p, "Documents of "+p.ID, "")
+	if err != nil {
+		e.t.Fatalf("create project of %s: %v", key, err)
+	}
+	if e.projects == nil {
+		e.projects = map[string]string{}
+	}
+	e.projects[key] = f.ID
+	return f.ID
+}
+
+// createDocument uploads a document as the given principal, in a project of
+// theirs, and returns the created document id and version id.
 func (e *testEnv) createDocument(title, html string, p auth.Principal) (docID, verID string) {
 	e.t.Helper()
-	body, contentType := multipartBody(e.t, map[string]string{"title": title}, "file", "doc.html", html)
+	body, contentType := multipartBody(e.t, map[string]string{"title": title, "folder_id": e.project(p)}, "file", "doc.html", html)
 	rr := doRaw(e.t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 		"Content-Type":     contentType,
 		"X-Test-Principal": principalHeader(p),

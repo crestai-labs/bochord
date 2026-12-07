@@ -413,9 +413,10 @@ test("a reload, Back and a closed tab, each right after typing, stay one History
     await page.keyboard.press("End");
     await page.keyboard.type(words, { delay: 20 });
   };
-  // The document opens from the list, so that Back is a move in the app.
+  // The document opens from the list of its project, so that Back is a move
+  // in the app.
   const open = () => page.getByRole("link", { name: title }).first().click();
-  await page.goto("/app/documents");
+  await page.goto(`/app/folders/${await bochord.project()}`);
   await open();
   await typeAtEnd(page, " One reason.");
   await page.goBack();

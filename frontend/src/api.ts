@@ -491,9 +491,10 @@ export const api = {
   getConfig: () => request<ServerConfig>("/v1/config"),
   searchUsers: (q: string) =>
     request<{ items: UserPrincipal[] }>(`/v1/users?q=${encodeURIComponent(q)}`),
-  createDocument: (title: string, file: File) => {
+  createDocument: (title: string, file: File, folderId: string) => {
     const fd = new FormData();
     fd.set("title", title);
+    fd.set("folder_id", folderId);
     fd.set("file", file);
     return request<{
       id: string;
@@ -827,10 +828,6 @@ export const api = {
     }>(`/v1/folders/${folderId}/documents`, {
       method: "POST",
       body: JSON.stringify({ document_id: documentId }),
-    }),
-  moveDocumentToRoot: (folderId: string, documentId: string) =>
-    request<void>(`/v1/folders/${folderId}/documents/${documentId}`, {
-      method: "DELETE",
     }),
   folderAccess: (id: string) =>
     request<{

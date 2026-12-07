@@ -4,13 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/errors";
 import { useDebounced } from "@/lib/hooks";
-import { MoreHorizontal, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { Skeleton, EmptyState } from "@/components/ui/misc";
 import { LoadError, LoadErrorLine } from "@/components/error-state";
-import { Dropdown, DropdownContent, DropdownTrigger } from "@/components/ui/dropdown";
 import { api, APIError, docID, docTitle, type Folder, type FolderEntry } from "@/api";
 import { queryKeys } from "@/lib/queryKeys";
 import { viewModeStore } from "@/lib/view-mode";
@@ -21,10 +20,6 @@ import { UnifiedGrid } from "@/components/browse/unified-grid";
 import { UnifiedTable } from "@/components/browse/unified-table";
 import { ViewModeToggle } from "@/components/browse/view-mode-toggle";
 import { AccessWarningDialog, NewFolderDialog } from "@/components/browse/dialogs";
-import {
-  UploadBackupDialog,
-  UploadBackupMenuItem,
-} from "@/components/browse/upload-backup";
 import { DocumentSearchInput } from "@/components/browse/document-search-input";
 import { sortEntries } from "@/components/browse/sort-entries";
 import { FavoritesList } from "@/components/browse/favorites-list";
@@ -131,7 +126,6 @@ export function DocumentsPage() {
 
   const viewMode = viewModeStore.useStore();
   const [newFolderOpen, setNewFolderOpen] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
 
   // Drag and drop
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
@@ -231,21 +225,6 @@ export function DocumentsPage() {
               <span className="hidden sm:inline">New folder</span>
             </Button>
           )}
-          <Dropdown>
-            <DropdownTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                aria-label="More"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownTrigger>
-            <DropdownContent>
-              <UploadBackupMenuItem onSelect={() => setUploadOpen(true)} />
-            </DropdownContent>
-          </Dropdown>
         </div>
       </div>
 
@@ -343,7 +322,6 @@ export function DocumentsPage() {
       ) : null}
 
       <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} />
-      <UploadBackupDialog open={uploadOpen} onOpenChange={setUploadOpen} />
 
       <AccessWarningDialog warning={warning} onClose={clearWarning} />
     </Page>

@@ -9,7 +9,7 @@ import { queryKeys } from "@/lib/queryKeys";
 export type ResourceType = "document" | "folder";
 
 export const FOLDER_DELETE_DESCRIPTION =
-  "This deletes the folder and its subfolders. Documents inside them will move to root.";
+  "This deletes the folder and its subfolders. Documents inside them move to the folder above.";
 
 // Favorite state + toggle mutation shared by every card/row action cluster.
 // When `favorite` is provided by the parent (already-fetched favorites) it
@@ -80,14 +80,14 @@ export function useDeleteResource(
   });
 }
 
-// A move of a document or folder into the folder `to`, or to the top level
-// when `to` is null. A document leaves the top level through `from`, the
-// folder that it is in. The toast names the folder `toTitle`.
+// A move of a document or folder into the folder `to`, from the folder `from`
+// that it is in. A document lives in a project, so nothing moves to the top.
+// The toast names the folder `toTitle`.
 export type Move = {
   type: ResourceType;
   id: string;
   from?: string;
-  to: string | null;
+  to: string;
   toTitle?: string;
 };
 
@@ -100,13 +100,11 @@ export function useMoveResource() {
   const [warning, setWarning] = useState<string | null>(null);
   const move = useMutation({
     // The result is the warning, if the server gives one.
-    mutationFn: async ({ type, id, from, to }: Move) => {
+    mutationFn: async ({ type, id, to }: Move) => {
       if (type === "folder") {
         return (await api.updateFolder(id, undefined, to)).permission_warning?.message;
       }
-      if (to)
-        return (await api.moveDocumentToFolder(to, id)).permission_warning?.message;
-      await api.moveDocumentToRoot(from!, id);
+      return (await api.moveDocumentToFolder(to, id)).permission_warning?.message;
     },
     onSuccess: (warning, { type, id, from, to, toTitle }) => {
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
@@ -120,11 +118,12 @@ export function useMoveResource() {
         toast.warning(warning, { duration: Infinity, closeButton: true });
       else
         toast.success(toTitle ? `Moved to ${toTitle}.` : "Moved.", {
-          action: {
-            label: "Undo",
-            onClick: () =>
-              move.mutate({ type, id, from: to ?? undefined, to: from ?? null }),
-          },
+          action: from
+            ? {
+                label: "Undo",
+                onClick: () => move.mutate({ type, id, from: to, to: from }),
+              }
+            : undefined,
         });
     },
     onError: (e) =>

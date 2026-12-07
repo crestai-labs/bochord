@@ -102,6 +102,9 @@ func TestOnlyProjectAdminsManageTheProject(t *testing.T) {
 	assertStatus(t, p.as(fixtureUser, http.MethodPatch, "/v1/folders/"+p.project+"/grants/"+editorGrant, `{"role":"editor"}`), http.StatusOK)
 	assertStatus(t, p.as(fixtureUser, http.MethodDelete, "/v1/folders/"+p.project+"/grants/"+p.grants[fixtureViewer.Email], ""), http.StatusNoContent)
 	assertStatus(t, p.as(fixtureUser, http.MethodPatch, "/v1/folders/"+p.project, `{"title":"Renamed"}`), http.StatusOK)
+	// A project with documents is not deleted.
+	assertStatus(t, p.as(fixtureUser, http.MethodDelete, "/v1/folders/"+p.project, ""), http.StatusConflict)
+	assertStatus(t, p.as(fixtureUser, http.MethodDelete, "/v1/documents/"+p.doc, ""), http.StatusNoContent)
 	assertStatus(t, p.as(fixtureUser, http.MethodDelete, "/v1/folders/"+p.project, ""), http.StatusNoContent)
 	assertStatus(t, p.as(fixtureOwner, http.MethodGet, "/v1/folders/"+p.project, ""), http.StatusNotFound)
 }

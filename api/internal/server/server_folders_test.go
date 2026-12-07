@@ -65,12 +65,23 @@ func TestFolderAccessControl(t *testing.T) {
 			`{"address":"`+otherEmail+`","role":"editor"}`,
 			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
 		assertStatus(t, rr, http.StatusCreated)
-
-		// Other (owner of folder, editor on doc) adds doc — succeeds.
-		rr = do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/documents",
-			`{"document_id":"`+docID+`"}`,
-			map[string]string{"X-Test-Principal": other, "Content-Type": "application/json"})
-		assertStatus(t, rr, http.StatusOK)
+		move := func() int {
+			return do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/documents",
+				`{"document_id":"`+docID+`"}`,
+				map[string]string{"X-Test-Principal": other, "Content-Type": "application/json"}).Code
+		}
+		// Other (owner of folder, editor on doc) also needs editor on the
+		// project that the doc leaves.
+		if code := move(); code != http.StatusForbidden {
+			t.Fatalf("move without editor on the project of the doc = %d, want 403", code)
+		}
+		rr = do(t, e.h, http.MethodPost, "/v1/folders/"+e.project(fixtureOwner)+"/grants",
+			`{"address":"`+otherEmail+`","role":"editor"}`,
+			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
+		assertStatus(t, rr, http.StatusCreated)
+		if code := move(); code != http.StatusOK {
+			t.Fatalf("move = %d, want 200", code)
+		}
 	})
 
 	t.Run("admin manages project grants and editor cannot", func(t *testing.T) {
@@ -144,7 +155,7 @@ func TestFolderAccessControl(t *testing.T) {
 		assertStatus(t, rr, http.StatusForbidden)
 	})
 
-	t.Run("delete folder deletes descendant folders and moves documents to root", func(t *testing.T) {
+	t.Run("delete folder deletes descendant folders and keeps documents in the project", func(t *testing.T) {
 		e := newTestEnv(t)
 		rootID := createFolder(t, e, `{"title":"Root"}`, owner)
 
@@ -161,15 +172,25 @@ func TestFolderAccessControl(t *testing.T) {
 			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
 		assertStatus(t, rr, http.StatusOK)
 
-		rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+rootID, "", map[string]string{"X-Test-Principal": owner})
+		grandchildID := createFolder(t, e, `{"title":"Grandchild","parent_folder_id":"`+childID+`"}`, owner)
+		rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+childID, "", map[string]string{"X-Test-Principal": owner})
 		assertStatus(t, rr, http.StatusNoContent)
 
-		rr = do(t, e.h, http.MethodGet, "/v1/folders/"+childID, "", map[string]string{"X-Test-Principal": owner})
-		if rr.Code != http.StatusForbidden && rr.Code != http.StatusNotFound {
-			t.Fatalf("expected deleted child folder to be gone, got %d: %s", rr.Code, rr.Body.String())
+		for _, id := range []string{childID, grandchildID} {
+			rr = do(t, e.h, http.MethodGet, "/v1/folders/"+id, "", map[string]string{"X-Test-Principal": owner})
+			if rr.Code != http.StatusForbidden && rr.Code != http.StatusNotFound {
+				t.Fatalf("expected deleted folder to be gone, got %d: %s", rr.Code, rr.Body.String())
+			}
 		}
 		rr = do(t, e.h, http.MethodGet, "/v1/documents/"+docID, "", map[string]string{"X-Test-Principal": owner})
 		assertStatus(t, rr, http.StatusOK)
+		if got := jsonField(t, rr.Body.Bytes(), "parent_folder_id"); got != rootID {
+			t.Fatalf("doc parent = %q, want the project %q", got, rootID)
+		}
+
+		// A project that holds documents is not deleted.
+		rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+rootID, "", map[string]string{"X-Test-Principal": owner})
+		assertStatus(t, rr, http.StatusConflict)
 	})
 
 	t.Run("move folder requires editor on destination", func(t *testing.T) {
@@ -226,16 +247,21 @@ func TestFolderAccessControl(t *testing.T) {
 			t.Fatalf("move with editor on source = %d, want 200", code)
 		}
 
-		// The owner has no role on Private, but can still take the doc back.
+		// No one takes the doc out of the projects.
 		rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+privateID+"/documents/"+docID, "", map[string]string{"X-Test-Principal": owner})
-		assertStatus(t, rr, http.StatusNoContent)
+		assertStatus(t, rr, http.StatusBadRequest)
+		// The owner has no role on Private, but can still take the doc back.
+		rr = do(t, e.h, http.MethodPost, "/v1/folders/"+sharedID+"/documents",
+			`{"document_id":"`+docID+`"}`,
+			map[string]string{"X-Test-Principal": owner, "Content-Type": "application/json"})
+		assertStatus(t, rr, http.StatusOK)
 		rr = do(t, e.h, http.MethodGet, "/v1/documents/"+docID, "", map[string]string{"X-Test-Principal": owner})
 		assertStatus(t, rr, http.StatusOK)
 		var doc struct {
 			ParentFolderID string `json:"parent_folder_id"`
 		}
-		if err := json.Unmarshal(rr.Body.Bytes(), &doc); err != nil || doc.ParentFolderID != "" {
-			t.Fatalf("doc parent = %q err=%v, want root", doc.ParentFolderID, err)
+		if err := json.Unmarshal(rr.Body.Bytes(), &doc); err != nil || doc.ParentFolderID != sharedID {
+			t.Fatalf("doc parent = %q err=%v, want Shared", doc.ParentFolderID, err)
 		}
 	})
 
@@ -426,11 +452,9 @@ func TestFolderOwnerIsEditorOfContentsOthersOwn(t *testing.T) {
 		}
 	}
 
-	// The folder owner can move the document out, and then has no role on it.
+	// No one moves the document out of the projects.
 	rr = do(t, e.h, http.MethodDelete, "/v1/folders/"+folderID+"/documents/"+docID, "", owner)
-	assertStatus(t, rr, http.StatusNoContent)
-	rr = do(t, e.h, http.MethodGet, "/v1/documents/"+docID, "", owner)
-	assertStatus(t, rr, http.StatusForbidden)
+	assertStatus(t, rr, http.StatusBadRequest)
 }
 
 // A document or folder that does not exist is a 404 for every request, as
@@ -645,12 +669,13 @@ func TestGetDocumentCanMove(t *testing.T) {
 		assertStatus(t, rr, http.StatusOK)
 		return strings.Contains(rr.Body.String(), `"can_move":true`)
 	}
-	if !canMove(other) {
-		t.Error("an editor of a top-level document cannot move it")
-	}
 	assertStatus(t, do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/documents", `{"document_id":"`+docID+`"}`, owner), http.StatusOK)
 	if canMove(other) || !canMove(owner) {
 		t.Errorf("can_move = %v for the editor and %v for the owner, want false and true", canMove(other), canMove(owner))
+	}
+	assertStatus(t, do(t, e.h, http.MethodPost, "/v1/folders/"+folderID+"/grants", `{"address":"`+fixtureStranger.Email+`","role":"editor"}`, owner), http.StatusCreated)
+	if !canMove(other) {
+		t.Error("an editor of the document and of its project cannot move it")
 	}
 }
 

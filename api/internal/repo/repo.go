@@ -86,6 +86,10 @@ func InheritedRole(r Role) Role {
 var ErrNotFound = fmt.Errorf("not found: %w", auth.ErrNotFound)
 var ErrConflict = errors.New("conflict")
 var ErrForbidden = errors.New("forbidden")
+
+// ErrFolderNotEmpty refuses to delete a project that holds documents: a
+// document lives in a project.
+var ErrFolderNotEmpty = errors.New("folder not empty")
 var ErrInvalidCommentBody = errors.New("invalid comment body")
 var ErrInvalidCommentMention = errors.New("invalid comment mention")
 
@@ -890,7 +894,6 @@ type Repository interface {
 	FolderMayBroadenAccess(ctx context.Context, folderID string, owner auth.Principal) (bool, error)
 	// MoveDocumentToFolder reports whether the move may broaden access.
 	MoveDocumentToFolder(ctx context.Context, principal auth.Principal, folderID, documentID string) (bool, error)
-	MoveDocumentToRoot(ctx context.Context, folderID, documentID string) error
 	ListFolderDocuments(ctx context.Context, principal auth.Principal, folderID string) ([]Document, error)
 	ListEffectiveAccess(ctx context.Context, resourceType, resourceID string) ([]EffectiveAccessItem, error)
 	ListFavorites(ctx context.Context, principal auth.Principal) ([]Favorite, error)

@@ -229,6 +229,8 @@ async function expectCleanupResponse(response: APIResponse, operation: string) {
   );
 }
 
+let sharedProject: Promise<string> | undefined;
+
 export class BochordAPI {
   private readonly documentIDs = new Set<string>();
   private readonly folderIDs = new Set<string>();
@@ -251,12 +253,43 @@ export class BochordAPI {
     this.folderIDs.delete(id);
   }
 
-  async createDocument(title: string, html: string): Promise<DocumentRecord> {
+  // project is the project of the documents of the tests, made once for each
+  // worker and kept: a document lives in a project, and a delete of a folder
+  // for each test would spend the budget of access changes.
+  project(): Promise<string> {
+    sharedProject ??= this.request
+      .post("/v1/folders", {
+        headers: this.writeHeaders(),
+        data: { title: uniqueName("E2E project") },
+      })
+      .then((r) => responseJSON<{ id: string }>(r, "create the project of the tests"))
+      .then((f) => f.id);
+    return sharedProject;
+  }
+
+  async createFolder(title: string, parentFolderID?: string): Promise<{ id: string }> {
+    const folder = await responseJSON<{ id: string }>(
+      await this.request.post("/v1/folders", {
+        headers: this.writeHeaders(),
+        data: { title, parent_folder_id: parentFolderID },
+      }),
+      `create folder ${title}`,
+    );
+    this.trackFolder(folder.id);
+    return folder;
+  }
+
+  async createDocument(
+    title: string,
+    html: string,
+    folderID?: string,
+  ): Promise<DocumentRecord> {
     const result = await responseJSON<DocumentRecord>(
       await this.request.post("/v1/documents", {
         headers: this.writeHeaders(),
         multipart: {
           title,
+          folder_id: folderID ?? (await this.project()),
           file: {
             name: "browser-e2e.html",
             mimeType: "text/html",
@@ -391,7 +424,8 @@ export class BochordAPI {
         `delete document ${id}`,
       );
     }
-    for (const id of this.folderIDs) {
+    // A folder goes before the project above it, the one made first.
+    for (const id of [...this.folderIDs].reverse()) {
       await expectCleanupResponse(
         await this.request.delete(`/v1/folders/${id}`, {
           headers: this.writeHeaders(),

@@ -69,8 +69,9 @@ test("uploads HTML in the UI and renders it only on the render origin", async ({
   bochord,
 }) => {
   const title = uniqueName("Browser upload");
-  await page.goto("/app/documents");
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  // A document lives in a project: it goes up from the page of one.
+  await page.goto(`/app/folders/${await bochord.project()}`);
+  await page.getByRole("button", { name: "More folder actions" }).click();
   await page.getByRole("menuitem", { name: "Upload an HTML file" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Upload an HTML file" });
@@ -213,7 +214,7 @@ test("shares a document through its general access role", async ({ page, bochord
   ).toBeTruthy();
 });
 
-test("moves a document into a folder and returns it to root when deleting the folder", async ({
+test("moves a document into a folder and keeps it in the project when deleting the folder", async ({
   page,
   bochord,
 }) => {
@@ -223,13 +224,11 @@ test("moves a document into a folder and returns it to root when deleting the fo
     documentTitle,
     documentHTML(documentTitle),
   );
+  const projectID = await bochord.project();
 
-  // A drag does not scroll the page, so the document row and the new folder
-  // must be on screen together, below every folder that the stack holds.
-  await page.setViewportSize({ width: 1280, height: 2000 });
-  await page.goto("/app/documents");
-  await page.getByRole("button", { name: "New folder" }).click();
-  const newFolderDialog = page.getByRole("dialog", { name: "New folder" });
+  await page.goto(`/app/folders/${projectID}`);
+  await page.getByRole("button", { name: "New subfolder" }).click();
+  const newFolderDialog = page.getByRole("dialog", { name: "New subfolder" });
   await newFolderDialog.getByPlaceholder("Folder name").fill(folderTitle);
   const createFolderResponsePromise = page.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -253,10 +252,10 @@ test("moves a document into a folder and returns it to root when deleting the fo
   await expect(page.getByRole("heading", { name: folderTitle })).toBeVisible();
   await expect(entryRow(page, documentTitle)).toBeVisible();
 
-  await page.goto("/app/documents");
-  const rootFolderRow = entryRow(page, folderTitle);
-  await rootFolderRow.hover();
-  await rootFolderRow.getByRole("button", { name: "Delete folder" }).click();
+  await page.goto(`/app/folders/${projectID}`);
+  const subfolderRow = entryRow(page, folderTitle);
+  await subfolderRow.hover();
+  await subfolderRow.getByRole("button", { name: "Delete folder" }).click();
   const deleteDialog = page.getByRole("alertdialog");
   await expect(deleteDialog).toContainText(folderTitle);
   const deleteResponsePromise = page.waitForResponse((response) => {
@@ -274,7 +273,7 @@ test("moves a document into a folder and returns it to root when deleting the fo
   await expect(entryRow(page, folderTitle)).toBeHidden();
   await expect(entryRow(page, documentTitle)).toBeVisible();
   const movedDocument = await bochord.getDocument(document.id);
-  expect(movedDocument.parent_folder_id).toBeFalsy();
+  expect(movedDocument.parent_folder_id).toBe(projectID);
 });
 
 test("delivers a KV patch to a second open page through the live connection", async ({

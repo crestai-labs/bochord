@@ -62,7 +62,14 @@ import {
   RenameFolderDialog,
 } from "@/components/browse/dialogs";
 import { MoveDialog } from "@/components/browse/move-dialog";
-import { useMoveResource } from "@/components/browse/use-resource-actions";
+import {
+  FOLDER_DELETE_DESCRIPTION,
+  useMoveResource,
+} from "@/components/browse/use-resource-actions";
+import {
+  UploadBackupDialog,
+  UploadBackupMenuItem,
+} from "@/components/browse/upload-backup";
 import { sortEntries } from "@/components/browse/sort-entries";
 import { useBridgeHost } from "./use-bridge-host";
 import { useDocumentEvents } from "./use-document-stream";
@@ -127,6 +134,7 @@ function FolderView({ id }: { id: string }) {
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   // A toast names the folder, so that it reaches a reader who left. Only a
   // page that is still open closes its dialog or leaves.
@@ -199,17 +207,15 @@ function FolderView({ id }: { id: string }) {
     const targetFolderId = (over.id as string).replace("drop:", "");
     if (dragType === DRAG_TYPE.folder && dragId === targetFolderId) return;
     if (targetFolderId === id) return;
-    const toRoot = targetFolderId === "__root__";
     move.mutate({
       type: dragType === DRAG_TYPE.folder ? "folder" : "document",
       id: dragId,
       from: id,
-      to: toRoot ? null : targetFolderId,
-      toTitle: toRoot
-        ? "Documents"
-        : [...breadcrumbs, ...items.flatMap((e) => (e.folder ? [e.folder] : []))].find(
-            (f) => f.id === targetFolderId,
-          )?.title,
+      to: targetFolderId,
+      toTitle: [
+        ...breadcrumbs,
+        ...items.flatMap((e) => (e.folder ? [e.folder] : [])),
+      ].find((f) => f.id === targetFolderId)?.title,
     });
   }
 
@@ -223,12 +229,10 @@ function FolderView({ id }: { id: string }) {
         {/* Breadcrumbs */}
         {/* The negative margin lines up the first crumb's text with the title. */}
         <nav className="-ml-1.5 mb-4 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm text-[var(--color-fg-muted)]">
-          <DroppableBreadcrumb
-            dropId="drop:__root__"
-            to="/app/documents"
-            label="Documents"
-            isDragging={!!activeDrag}
-          />
+          {/* A document lives in a project, so the top takes no drop. */}
+          <Link to="/app/documents" className="rounded px-1.5 py-0.5 hover:underline">
+            Documents
+          </Link>
           {breadcrumbs.map((b) => (
             <span key={b.id} className="flex shrink-0 items-center gap-1">
               <ChevronRight className="h-3 w-3" />
@@ -303,9 +307,13 @@ function FolderView({ id }: { id: string }) {
                 <DropdownItem onSelect={() => setNewFolderOpen(true)}>
                   <Plus className="h-4 w-4" /> New subfolder
                 </DropdownItem>
-                <DropdownItem onSelect={() => setMoveOpen(true)}>
-                  <FolderInput className="h-4 w-4" /> Move folder
-                </DropdownItem>
+                <UploadBackupMenuItem onSelect={() => setUploadOpen(true)} />
+                {/* A project stays at the top. */}
+                {f.parent_folder_id ? (
+                  <DropdownItem onSelect={() => setMoveOpen(true)}>
+                    <FolderInput className="h-4 w-4" /> Move folder
+                  </DropdownItem>
+                ) : null}
                 <DropdownItem
                   onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}
                   className="text-[var(--color-danger)]"
@@ -321,8 +329,9 @@ function FolderView({ id }: { id: string }) {
           <AlertDialogContent>
             <AlertDialogTitle>Delete "{f.title}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes the folder and its subfolders. Documents inside them will
-              move to root.
+              {f.parent_folder_id
+                ? FOLDER_DELETE_DESCRIPTION
+                : "This deletes the project and its folders. Move or delete its documents first."}
             </AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -411,6 +420,12 @@ function FolderView({ id }: { id: string }) {
           id={id}
           title={f.title}
           parentId={f.parent_folder_id}
+        />
+
+        <UploadBackupDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          folderId={id}
         />
 
         <AccessWarningDialog warning={warning} onClose={clearWarning} />

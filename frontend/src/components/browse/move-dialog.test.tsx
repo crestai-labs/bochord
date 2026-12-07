@@ -40,10 +40,9 @@ describe("MoveDialog", () => {
     const { onOpenChange } = renderMove({ type: "document", id: "doc_1" });
 
     const list = screen.getByRole("list", { name: "Folders" });
-    // The document is at the top level, so that is the current place.
-    expect(
-      await within(list).findByRole("button", { name: /Documents/ }),
-    ).toBeDisabled();
+    // A document lives in a project: the top is no destination.
+    expect(await within(list).findByRole("button", { name: "Reports" })).toBeEnabled();
+    expect(within(list).queryByRole("button", { name: /Documents/ })).toBeNull();
     await user.tab();
     await user.tab();
     expect(within(list).getByRole("button", { name: "Plans" })).toHaveFocus();
@@ -53,7 +52,7 @@ describe("MoveDialog", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
-  it("searches the folders the reader can edit and moves a folder to the top level", async () => {
+  it("searches the folders the reader can edit and moves a folder into one", async () => {
     const user = userEvent.setup();
     const inside: FolderEntry = {
       type: "folder",
@@ -81,9 +80,10 @@ describe("MoveDialog", () => {
     // A folder cannot move into a folder in it.
     expect(screen.queryByRole("button", { name: /Deep inside/ })).toBeNull();
 
-    await user.clear(screen.getByRole("searchbox", { name: "Search folders" }));
-    await user.click(await screen.findByRole("button", { name: "Documents" }));
-    await waitFor(() => expect(update).toHaveBeenCalledWith("fld_1", undefined, null));
+    await user.click(screen.getByRole("button", { name: "Deep reports" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("fld_1", undefined, "fld_deep"),
+    );
   });
 
   it("names the path of folders with the same title", async () => {

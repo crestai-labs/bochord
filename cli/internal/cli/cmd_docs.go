@@ -215,7 +215,7 @@ func normalizedLabelArgs(args []string) ([]string, error) {
 
 func documentCreateCmd(g *globals, out io.Writer) *cobra.Command {
 	var title, folderID string
-	cmd := &cobra.Command{Use: "create <file>", Short: "Create a document from an HTML file", Long: "Create a document from a single self-contained HTML file.\n\nWith --folder-id, the document is in the folder from the start. Use 'bochord docs labels set' to label it.\n\nThe sharing default for new documents is controlled by the server. Set BOCHORD_DEFAULT_DOC_PERMISSION to viewer, commenter, editor, or private to override it per-user; private keeps new documents private.\n\nRun 'bochord guidelines' for authoring rules (single-file, base64 images, reader theme).", Example: "  bochord docs create report.html --title 'Report'\n  bochord docs create report.html --title 'Report' --folder-id fld_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "create <file>", Short: "Create a document from an HTML file", Long: "Create a document from a single self-contained HTML file.\n\nA document lives in a project: --folder-id names the project, or a folder in one. Use 'bochord docs labels set' to label it.\n\nThe sharing default for new documents is controlled by the server. Set BOCHORD_DEFAULT_DOC_PERMISSION to viewer, commenter, editor, or private to override it per-user; private keeps new documents private.\n\nRun 'bochord guidelines' for authoring rules (single-file, base64 images, reader theme).", Example: "  bochord docs create report.html --title 'Report' --folder-id fld_123", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		perm, err := defaultDocPermission()
 		if err != nil {
 			return err
@@ -252,7 +252,7 @@ func documentCreateCmd(g *globals, out io.Writer) *cobra.Command {
 		return renderCreatedDocument(out, g, cl, title, perm, b)
 	}}
 	cmd.Flags().StringVar(&title, "title", "", "document title (defaults to the file name)")
-	cmd.Flags().StringVar(&folderID, "folder-id", "", "folder for the document (defaults to the root)")
+	cmd.Flags().StringVar(&folderID, "folder-id", "", "project or folder for the document (required)")
 	return cmd
 }
 
@@ -367,7 +367,7 @@ func documentUpdateCmd(g *globals, out io.Writer) *cobra.Command {
 func documentMoveCmd(g *globals, out io.Writer) *cobra.Command {
 	var moveFolderID string
 	var moveRoot bool
-	cmd := &cobra.Command{Use: "move <doc_id>", Short: "Move a document to a folder or back to root", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "move <doc_id>", Short: "Move a document to another folder", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if moveRoot {
 			cl, err := client(g)
 			if err != nil {
@@ -400,7 +400,7 @@ func documentMoveCmd(g *globals, out io.Writer) *cobra.Command {
 		})
 	}}
 	cmd.Flags().StringVar(&moveFolderID, "folder-id", "", "destination folder ID")
-	cmd.Flags().BoolVar(&moveRoot, "root", false, "move document to workspace root")
+	cmd.Flags().BoolVar(&moveRoot, "root", false, "move document to workspace root (refused: a document stays in a project)")
 	cmd.MarkFlagsOneRequired("folder-id", "root")
 	cmd.MarkFlagsMutuallyExclusive("folder-id", "root")
 	return cmd
