@@ -290,6 +290,120 @@ func (q *Queries) ListFolderDocuments(ctx context.Context, folderID string) ([]L
 	return items, nil
 }
 
+const listSharedWithMe = `-- name: ListSharedWithMe :many
+WITH RECURSIVE shared AS (
+  SELECT g.resource_id AS document_id, g.granted_by_type, g.granted_by_user_id, g.created_at
+  FROM resource_grants g
+  WHERE g.resource_type='document' AND g.revoked_at IS NULL
+    AND g.principal_type= $1::text AND g.principal_id= $2::text
+), up(document_id, folder_id, depth) AS (
+  SELECT d.id, d.parent_folder_id, 1
+  FROM shared s JOIN documents d ON d.id=s.document_id
+  WHERE d.parent_folder_id IS NOT NULL
+  UNION ALL
+  SELECT up.document_id, f.parent_folder_id, up.depth+1
+  FROM up JOIN folders f ON f.id=up.folder_id
+  WHERE f.parent_folder_id IS NOT NULL AND up.depth < 64
+), projects AS (
+  SELECT DISTINCT ON (up.document_id) up.document_id, up.folder_id AS project_id
+  FROM up ORDER BY up.document_id, up.depth DESC
+)
+SELECT d.id, d.title, d.current_version_id, d.owner_type, d.owner_id,
+       COALESCE(u.email,'') AS owner_email,
+       COALESCE(u.name,sa.name,'') AS owner_name,
+       d.updated_at,
+       s.granted_by_type,
+       s.granted_by_user_id AS granted_by_id,
+       COALESCE(gu.email,'') AS granted_by_email,
+       COALESCE(gu.name,gsa.name,'') AS granted_by_name,
+       s.created_at AS shared_at
+FROM shared s
+JOIN documents d ON d.id=s.document_id
+LEFT JOIN projects pr ON pr.document_id=d.id
+LEFT JOIN folders p ON p.id=pr.project_id
+LEFT JOIN users u ON d.owner_type='user' AND u.id=d.owner_id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN users gu ON s.granted_by_type='user' AND gu.id=s.granted_by_user_id
+LEFT JOIN service_accounts gsa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON s.granted_by_type='service_account' AND gsa.id=s.granted_by_user_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE NOT (d.owner_type= $1::text AND d.owner_id= $2::text)
+  AND NOT COALESCE(
+    (p.owner_type= $1::text AND p.owner_id= $2::text)
+    OR (NOT p.personal AND EXISTS (
+      SELECT 1 FROM resource_grants pg
+      WHERE pg.resource_type='folder' AND pg.resource_id=p.id AND pg.revoked_at IS NULL
+        AND ((pg.principal_type= $1::text AND pg.principal_id= $2::text)
+          OR (pg.principal_type='google_group' AND pg.principal_id=ANY($3::text[]))
+          OR pg.principal_type='anyone')
+    )), false)
+ORDER BY s.created_at DESC, d.id
+LIMIT 100
+`
+
+type ListSharedWithMeParams struct {
+	PrincipalType  string
+	PrincipalID    string
+	GoogleGroupIds []string
+}
+
+type ListSharedWithMeRow struct {
+	ID               string
+	Title            string
+	CurrentVersionID pgtype.Text
+	OwnerType        string
+	OwnerID          string
+	OwnerEmail       string
+	OwnerName        string
+	UpdatedAt        pgtype.Timestamptz
+	GrantedByType    string
+	GrantedByID      string
+	GrantedByEmail   string
+	GrantedByName    string
+	SharedAt         pgtype.Timestamptz
+}
+
+// The documents that a grant gives to the principal by name, but not those in
+// a project that the principal can open: the project shows them. A grant to
+// anyone or to a group does not list a document. The newest grant first.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) ListSharedWithMe(ctx context.Context, arg ListSharedWithMeParams) ([]ListSharedWithMeRow, error) {
+	rows, err := q.db.Query(ctx, listSharedWithMe, arg.PrincipalType, arg.PrincipalID, arg.GoogleGroupIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSharedWithMeRow
+	for rows.Next() {
+		var i ListSharedWithMeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.CurrentVersionID,
+			&i.OwnerType,
+			&i.OwnerID,
+			&i.OwnerEmail,
+			&i.OwnerName,
+			&i.UpdatedAt,
+			&i.GrantedByType,
+			&i.GrantedByID,
+			&i.GrantedByEmail,
+			&i.GrantedByName,
+			&i.SharedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const moveDocumentToFolder = `-- name: MoveDocumentToFolder :one
 UPDATE documents SET parent_folder_id= $1::text, updated_at=now() WHERE id= $2
 RETURNING owner_type, owner_id
@@ -376,9 +490,22 @@ candidates AS NOT MATERIALIZED (
   AND (
     COALESCE(cardinality($10::text[]), 0) = 0
     OR d.parent_folder_id IN (
+      -- in: names only folders that the principal can see, so that a search
+      -- tells nothing of the folders around a document shared alone.
       SELECT subtree.id FROM folder_subtrees(ARRAY(
         SELECT f.id FROM folders f
-        WHERE f.id = ANY($10::text[]) OR lower(f.title) = ANY($10::text[]))) AS subtree(id)
+        WHERE (f.id = ANY($10::text[]) OR lower(f.title) = ANY($10::text[]))
+          AND f.id IN (
+            SELECT seen.id FROM folder_subtrees(ARRAY(
+              SELECT g.resource_id FROM resource_grants g
+              WHERE g.resource_type='folder' AND g.revoked_at IS NULL
+                AND ((g.principal_type= $7 AND g.principal_id= $8)
+                  OR (g.principal_type='google_group' AND g.principal_id=ANY($9::text[]))
+                  OR g.principal_type='anyone')
+              UNION ALL
+              SELECT o.id FROM folders o
+              WHERE o.owner_type= $7 AND o.owner_id= $8)) AS seen(id)
+          ))) AS subtree(id)
     )
   )
   AND NOT EXISTS (

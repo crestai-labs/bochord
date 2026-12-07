@@ -96,8 +96,8 @@ func TestCommentMentionMigrationsSplitTriggerFromLegacyCleanup(t *testing.T) {
 	}
 	assertMentionMigrationObjects(t, database)
 	version, err := goose.GetDBVersion(database)
-	if err != nil || version != 51 {
-		t.Fatalf("migration version = %d, %v; want 51", version, err)
+	if err != nil || version != 52 {
+		t.Fatalf("migration version = %d, %v; want 52", version, err)
 	}
 
 	// The cleanup cannot reconstruct markers, so migration 19's Down is a
@@ -394,5 +394,71 @@ func TestNotificationMigrationRecoversOccupiedVersion24(t *testing.T) {
 	}
 	if _, err := database.Exec(`SELECT 1 FROM notification_preferences LIMIT 1`); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Migration 52 gives each person My project, and moves each document at the
+// top there: to My project of its owner, or of the person who owns its bot.
+// The document keeps its ID and its owner.
+func TestPersonalProjectMigration(t *testing.T) {
+	databaseURL := testdb.New(t)
+	database, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	setMigrationTestFS(t)
+	if err := goose.SetDialect("postgres"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.DownTo(database, "migrations", 51); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`INSERT INTO users(id, email, name) VALUES ('usr_migration', 'migration@example.com', 'admin')`,
+		`INSERT INTO documents(id, title, owner_id, owner_type) VALUES ('doc_migration', 'Migration', 'usr_migration', 'user')`,
+		`INSERT INTO users(id, email, name) VALUES ('usr_other', 'other@example.com', 'other')`,
+		`INSERT INTO service_accounts(id, name, owner_user_id, created_by_user_id) VALUES ('sa_migration', 'bot', 'usr_other', 'usr_other')`,
+		`INSERT INTO documents(id, title, owner_id, owner_type) VALUES ('doc_bot', 'Bot', 'sa_migration', 'service_account')`,
+		`INSERT INTO folders(id, title, owner_type, owner_id) VALUES ('fld_team', 'My project', 'user', 'usr_migration')`,
+		`INSERT INTO documents(id, title, owner_id, owner_type, parent_folder_id) VALUES ('doc_team', 'Team', 'usr_migration', 'user', 'fld_team')`,
+	} {
+		if _, err := database.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := aidb.Migrate(databaseURL); err != nil {
+		t.Fatalf("migrate to 52: %v", err)
+	}
+	place := func(doc string) (folder, ownerType, ownerID string) {
+		t.Helper()
+		if err := database.QueryRow(`SELECT f.owner_id, d.owner_type, d.owner_id FROM documents d JOIN folders f ON f.id = d.parent_folder_id AND f.personal WHERE d.id = $1`, doc).Scan(&folder, &ownerType, &ownerID); err != nil {
+			t.Fatalf("My project of %s: %v", doc, err)
+		}
+		return folder, ownerType, ownerID
+	}
+	if home, typ, id := place("doc_migration"); home != "usr_migration" || typ != "user" || id != "usr_migration" {
+		t.Errorf("doc_migration in My project of %s, owned by %s:%s", home, typ, id)
+	}
+	if home, typ, id := place("doc_bot"); home != "usr_other" || typ != "service_account" || id != "sa_migration" {
+		t.Errorf("doc_bot in My project of %s, owned by %s:%s", home, typ, id)
+	}
+	var parent string
+	if err := database.QueryRow(`SELECT parent_folder_id FROM documents WHERE id = 'doc_team'`).Scan(&parent); err != nil || parent != "fld_team" {
+		t.Errorf("doc_team in %q, %v; want fld_team", parent, err)
+	}
+	if _, err := database.Exec(`INSERT INTO folders(id, title, owner_type, owner_id, personal) VALUES ('fld_second', 'My project', 'user', 'usr_other', true)`); err == nil {
+		t.Error("a person got a second My project")
+	}
+	var personal string
+	if err := database.QueryRow(`SELECT id FROM folders WHERE personal AND owner_id = 'usr_other'`).Scan(&personal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO resource_grants(id, resource_type, resource_id, principal_type, principal_id, role, granted_by_user_id) VALUES ('gr_personal', 'folder', $1, 'anyone', '', 'viewer', 'usr_other')`, personal); err == nil {
+		t.Error("My project took a grant")
+	}
+	setMigrationTestFS(t)
+	if err := goose.DownTo(database, "migrations", 51); err != nil {
+		t.Fatalf("down migration 52: %v", err)
 	}
 }

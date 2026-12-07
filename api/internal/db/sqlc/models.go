@@ -257,6 +257,7 @@ type Folder struct {
 	ParentFolderID pgtype.Text
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
+	Personal       bool
 }
 
 type FolderOwnerChange struct {

@@ -13,7 +13,7 @@ VALUES(@id,@title,@owner_type,@owner_id,NULLIF(@parent_folder_id::text,''));
 
 -- name: GetFolder :one
 SELECT f.id, f.title, f.owner_type, f.owner_id,
-       COALESCE(f.parent_folder_id,'') AS parent_folder_id,
+       COALESCE(f.parent_folder_id,'') AS parent_folder_id, f.personal,
        COALESCE(u.name,sa.name,'') AS owner_name,
        COALESCE(u.email,'') AS owner_email
 FROM folders f
@@ -198,6 +198,7 @@ LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account 
 LEFT JOIN folder_workspace_entries we ON we.folder_id=f.id AND we.principal_type= @principal_type AND we.principal_id= @principal_id
 WHERE (
   COALESCE(f.parent_folder_id,'')=''
+  AND NOT f.personal
   AND (
     (f.owner_type= @principal_type AND f.owner_id= @principal_id)
     OR EXISTS (
@@ -298,7 +299,7 @@ WITH RECURSIVE accessible(id, rank, listed, depth) AS (
   SELECT c.id, LEAST(a.rank, @inherited_rank::int), a.listed, a.depth+1 FROM folders c JOIN accessible a ON c.parent_folder_id = a.id WHERE a.depth < 20
 )
 SELECT f.id, f.title, f.owner_type, f.owner_id,
-       COALESCE(f.parent_folder_id,'') AS parent_folder_id,
+       COALESCE(f.parent_folder_id,'') AS parent_folder_id, f.personal,
        COALESCE(u.name,sa.name,'') AS owner_name, COALESCE(u.email,'') AS owner_email
 FROM folders f
 JOIN (SELECT id, max(rank) AS rank FROM accessible GROUP BY id HAVING bool_or(listed)) a ON f.id = a.id
@@ -345,15 +346,15 @@ ON CONFLICT (folder_id,principal_type,principal_id) DO UPDATE SET last_opened_at
 -- most @inherited_rank (editor), and so does the owner of a folder above X:
 -- admin and ownership are for the folder itself. A rank is the place of the
 -- role in @role_order (repo.RoleOrder), from 1.
-WITH RECURSIVE chain(id, title, parent_folder_id, owner_type, owner_id, depth) AS (
-  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, 0
+WITH RECURSIVE chain(id, title, parent_folder_id, owner_type, owner_id, personal, depth) AS (
+  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, f.personal, 0
   FROM folders f WHERE f.id= @folder_id
   UNION ALL
-  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, c.depth+1
+  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, f.personal, c.depth+1
   FROM folders f JOIN chain c ON f.id=c.parent_folder_id
   WHERE c.depth < 64
 )
-SELECT c.id, c.title,
+SELECT c.id, c.title, c.personal,
        (c.owner_type= @principal_type::text AND c.owner_id= @principal_id::text)::bool AS is_owner,
        GREATEST(
          COALESCE((
@@ -398,7 +399,8 @@ SELECT id, from_type, from_id, to_type, to_id, changed_by_type, changed_by_id, c
 FROM folder_owner_changes WHERE folder_id= @folder_id ORDER BY changed_at;
 
 -- name: ListProjects :many
--- The projects (folders at the top) that the principal can open, with the
+-- The shared projects (folders at the top but My project of each person)
+-- that the principal can open, with the
 -- role of the principal, the members, the documents in each and the time of
 -- the last change. A rank is the place of the role in @role_order
 -- (repo.RoleOrder), from 1; the owner has the last. A project shared with
@@ -417,7 +419,7 @@ WITH RECURSIVE visible AS (
                     OR g.principal_type='anyone')
               ), 0) END AS rank
   FROM folders f
-  WHERE f.parent_folder_id IS NULL
+  WHERE f.parent_folder_id IS NULL AND NOT f.personal
 ), tree(project_id, folder_id, depth) AS (
   SELECT v.id, v.id, 1 FROM visible v WHERE v.rank > 0
   UNION ALL
@@ -451,3 +453,12 @@ LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account 
   ON v.owner_type='service_account' AND v.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE v.rank > 0
 ORDER BY lower(v.title), v.id;
+
+-- name: EnsurePersonalFolder :exec
+-- Makes My project of the person, unless they have it.
+INSERT INTO folders(id,title,owner_type,owner_id,personal)
+VALUES(@id,@title,'user',@user_id,true)
+ON CONFLICT (owner_id) WHERE personal DO NOTHING;
+
+-- name: GetPersonalFolderID :one
+SELECT id FROM folders WHERE personal AND owner_id= @user_id;

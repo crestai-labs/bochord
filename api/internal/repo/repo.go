@@ -297,11 +297,25 @@ type FolderBreadcrumb struct {
 }
 
 type Folder struct {
-	ID             string             `json:"id"`
-	Title          string             `json:"title"`
-	Owner          auth.Principal     `json:"owner"`
-	ParentFolderID string             `json:"parent_folder_id,omitempty"`
-	Ancestors      []FolderBreadcrumb `json:"ancestors,omitempty"`
+	ID             string         `json:"id"`
+	Title          string         `json:"title"`
+	Owner          auth.Principal `json:"owner"`
+	ParentFolderID string         `json:"parent_folder_id,omitempty"`
+	// Personal marks My project: the project of one person, which takes no
+	// members.
+	Personal  bool               `json:"personal,omitempty"`
+	Ancestors []FolderBreadcrumb `json:"ancestors,omitempty"`
+}
+
+// PersonalProjectTitle is the title of My project.
+const PersonalProjectTitle = "My project"
+
+// SharedDocument is a document that a grant gives to the reader by name, as
+// Shared with me lists it: who shared it, and when.
+type SharedDocument struct {
+	Document
+	SharedBy auth.Principal `json:"shared_by"`
+	SharedAt string         `json:"shared_at"`
 }
 
 // Project is a folder at the top, as the list of projects shows it: the role
@@ -326,6 +340,8 @@ type FolderAccess struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Role  Role   `json:"role"`
+	// Personal marks My project of a person.
+	Personal bool `json:"personal,omitempty"`
 }
 
 // VisibleAncestors returns the breadcrumbs of the folder at the end of chain
@@ -768,6 +784,12 @@ type Repository interface {
 	// TransferProject makes to the owner of a project in place of from; from
 	// stays as an editor, and the change is recorded.
 	TransferProject(ctx context.Context, folderID string, from, to, by auth.Principal) (Folder, error)
+	// PersonalProject is My project of the person, made the first time that
+	// it is asked for.
+	PersonalProject(ctx context.Context, user auth.Principal) (Folder, error)
+	// ListSharedWithMe lists the documents that a grant gives to principal
+	// by name, but not those in a project that principal can open.
+	ListSharedWithMe(ctx context.Context, principal auth.Principal) ([]SharedDocument, error)
 	// CreateDocument puts the document in the folder, or at the root when
 	// folderID is empty. It returns ErrNotFound when the folder does not exist.
 	CreateDocument(ctx context.Context, owner auth.Principal, title, folderID string, html []byte) (Document, Version, error)

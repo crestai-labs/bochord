@@ -150,9 +150,22 @@ candidates AS NOT MATERIALIZED (
   AND (
     COALESCE(cardinality(@folders::text[]), 0) = 0
     OR d.parent_folder_id IN (
+      -- in: names only folders that the principal can see, so that a search
+      -- tells nothing of the folders around a document shared alone.
       SELECT subtree.id FROM folder_subtrees(ARRAY(
         SELECT f.id FROM folders f
-        WHERE f.id = ANY(@folders::text[]) OR lower(f.title) = ANY(@folders::text[]))) AS subtree(id)
+        WHERE (f.id = ANY(@folders::text[]) OR lower(f.title) = ANY(@folders::text[]))
+          AND f.id IN (
+            SELECT seen.id FROM folder_subtrees(ARRAY(
+              SELECT g.resource_id FROM resource_grants g
+              WHERE g.resource_type='folder' AND g.revoked_at IS NULL
+                AND ((g.principal_type= @owner_type AND g.principal_id= @owner_id)
+                  OR (g.principal_type='google_group' AND g.principal_id=ANY(@google_group_ids::text[]))
+                  OR g.principal_type='anyone')
+              UNION ALL
+              SELECT o.id FROM folders o
+              WHERE o.owner_type= @owner_type AND o.owner_id= @owner_id)) AS seen(id)
+          ))) AS subtree(id)
     )
   )
   AND NOT EXISTS (
@@ -267,3 +280,60 @@ LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account 
   -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
   ON d.owner_type='service_account' AND d.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
 WHERE d.parent_folder_id= @folder_id::text;
+
+-- name: ListSharedWithMe :many
+-- The documents that a grant gives to the principal by name, but not those in
+-- a project that the principal can open: the project shows them. A grant to
+-- anyone or to a group does not list a document. The newest grant first.
+WITH RECURSIVE shared AS (
+  SELECT g.resource_id AS document_id, g.granted_by_type, g.granted_by_user_id, g.created_at
+  FROM resource_grants g
+  WHERE g.resource_type='document' AND g.revoked_at IS NULL
+    AND g.principal_type= @principal_type::text AND g.principal_id= @principal_id::text
+), up(document_id, folder_id, depth) AS (
+  SELECT d.id, d.parent_folder_id, 1
+  FROM shared s JOIN documents d ON d.id=s.document_id
+  WHERE d.parent_folder_id IS NOT NULL
+  UNION ALL
+  SELECT up.document_id, f.parent_folder_id, up.depth+1
+  FROM up JOIN folders f ON f.id=up.folder_id
+  WHERE f.parent_folder_id IS NOT NULL AND up.depth < 64
+), projects AS (
+  SELECT DISTINCT ON (up.document_id) up.document_id, up.folder_id AS project_id
+  FROM up ORDER BY up.document_id, up.depth DESC
+)
+SELECT d.id, d.title, d.current_version_id, d.owner_type, d.owner_id,
+       COALESCE(u.email,'') AS owner_email,
+       COALESCE(u.name,sa.name,'') AS owner_name,
+       d.updated_at,
+       s.granted_by_type,
+       s.granted_by_user_id AS granted_by_id,
+       COALESCE(gu.email,'') AS granted_by_email,
+       COALESCE(gu.name,gsa.name,'') AS granted_by_name,
+       s.created_at AS shared_at
+FROM shared s
+JOIN documents d ON d.id=s.document_id
+LEFT JOIN projects pr ON pr.document_id=d.id
+LEFT JOIN folders p ON p.id=pr.project_id
+LEFT JOIN users u ON d.owner_type='user' AND u.id=d.owner_id
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON d.owner_type='service_account' AND sa.id=d.owner_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN users gu ON s.granted_by_type='user' AND gu.id=s.granted_by_user_id
+-- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN service_accounts gsa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON s.granted_by_type='service_account' AND gsa.id=s.granted_by_user_id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE NOT (d.owner_type= @principal_type::text AND d.owner_id= @principal_id::text)
+  AND NOT COALESCE(
+    (p.owner_type= @principal_type::text AND p.owner_id= @principal_id::text)
+    OR (NOT p.personal AND EXISTS (
+      SELECT 1 FROM resource_grants pg
+      WHERE pg.resource_type='folder' AND pg.resource_id=p.id AND pg.revoked_at IS NULL
+        AND ((pg.principal_type= @principal_type::text AND pg.principal_id= @principal_id::text)
+          OR (pg.principal_type='google_group' AND pg.principal_id=ANY(@google_group_ids::text[]))
+          OR pg.principal_type='anyone')
+    )), false)
+ORDER BY s.created_at DESC, d.id
+LIMIT 100;

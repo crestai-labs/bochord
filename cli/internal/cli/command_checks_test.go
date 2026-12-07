@@ -41,7 +41,7 @@ func TestUsageErrorsFailBeforeTheAction(t *testing.T) {
 		{[]string{"docs", "comments", "react", "doc_1", "cmt_1", "-1"}, "unknown shorthand flag: '1' in -1\n\nRun 'bochord docs comments react --help' for usage."},
 		{[]string{"docs", "labels", "set", "doc_1"}, "missing argument <label>..."},
 		{[]string{"docs", "comments", "reply", "doc_1", "cmt_1"}, "--body (or --body-file) is required"},
-		{[]string{"docs", "move", "doc_1"}, "at least one of the flags in the group [folder-id root] is required"},
+		{[]string{"docs", "move", "doc_1"}, "at least one of the flags in the group [folder-id root personal] is required"},
 		{[]string{"docs", "grants", "update", "doc_1", "gr_1"}, `required flag(s) "role" not set`},
 		{[]string{"folders", "move", "fld_1"}, "at least one of the flags in the group [parent root] is required"},
 		{[]string{"folders", "grants", "update", "fld_1", "gr_1"}, `required flag(s) "role" not set`},

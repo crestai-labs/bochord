@@ -105,6 +105,24 @@ func (q *Queries) DeleteFolderTree(ctx context.Context, folderID string) (int64,
 	return result.RowsAffected(), nil
 }
 
+const ensurePersonalFolder = `-- name: EnsurePersonalFolder :exec
+INSERT INTO folders(id,title,owner_type,owner_id,personal)
+VALUES($1,$2,'user',$3,true)
+ON CONFLICT (owner_id) WHERE personal DO NOTHING
+`
+
+type EnsurePersonalFolderParams struct {
+	ID     string
+	Title  string
+	UserID string
+}
+
+// Makes My project of the person, unless they have it.
+func (q *Queries) EnsurePersonalFolder(ctx context.Context, arg EnsurePersonalFolderParams) error {
+	_, err := q.db.Exec(ctx, ensurePersonalFolder, arg.ID, arg.Title, arg.UserID)
+	return err
+}
+
 const findChildFolderIDByTitle = `-- name: FindChildFolderIDByTitle :one
 SELECT id FROM folders WHERE parent_folder_id= $1::text AND lower(title)=lower($2) LIMIT 1
 `
@@ -232,7 +250,7 @@ func (q *Queries) FolderMayBroadenAccess(ctx context.Context, arg FolderMayBroad
 
 const getFolder = `-- name: GetFolder :one
 SELECT f.id, f.title, f.owner_type, f.owner_id,
-       COALESCE(f.parent_folder_id,'') AS parent_folder_id,
+       COALESCE(f.parent_folder_id,'') AS parent_folder_id, f.personal,
        COALESCE(u.name,sa.name,'') AS owner_name,
        COALESCE(u.email,'') AS owner_email
 FROM folders f
@@ -249,6 +267,7 @@ type GetFolderRow struct {
 	OwnerType      string
 	OwnerID        string
 	ParentFolderID string
+	Personal       bool
 	OwnerName      string
 	OwnerEmail     string
 }
@@ -263,6 +282,7 @@ func (q *Queries) GetFolder(ctx context.Context, id string) (GetFolderRow, error
 		&i.OwnerType,
 		&i.OwnerID,
 		&i.ParentFolderID,
+		&i.Personal,
 		&i.OwnerName,
 		&i.OwnerEmail,
 	)
@@ -328,6 +348,17 @@ func (q *Queries) GetFolderSubtreeHeight(ctx context.Context, folderID string) (
 	var height int32
 	err := row.Scan(&height)
 	return height, err
+}
+
+const getPersonalFolderID = `-- name: GetPersonalFolderID :one
+SELECT id FROM folders WHERE personal AND owner_id= $1
+`
+
+func (q *Queries) GetPersonalFolderID(ctx context.Context, userID string) (string, error) {
+	row := q.db.QueryRow(ctx, getPersonalFolderID, userID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertFolder = `-- name: InsertFolder :exec
@@ -466,15 +497,15 @@ func (q *Queries) ListChildFolders(ctx context.Context, parentFolderID string) (
 }
 
 const listFolderAccessChain = `-- name: ListFolderAccessChain :many
-WITH RECURSIVE chain(id, title, parent_folder_id, owner_type, owner_id, depth) AS (
-  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, 0
+WITH RECURSIVE chain(id, title, parent_folder_id, owner_type, owner_id, personal, depth) AS (
+  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, f.personal, 0
   FROM folders f WHERE f.id= $6
   UNION ALL
-  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, c.depth+1
+  SELECT f.id, f.title, f.parent_folder_id, f.owner_type, f.owner_id, f.personal, c.depth+1
   FROM folders f JOIN chain c ON f.id=c.parent_folder_id
   WHERE c.depth < 64
 )
-SELECT c.id, c.title,
+SELECT c.id, c.title, c.personal,
        (c.owner_type= $1::text AND c.owner_id= $2::text)::bool AS is_owner,
        GREATEST(
          COALESCE((
@@ -511,6 +542,7 @@ type ListFolderAccessChainParams struct {
 type ListFolderAccessChainRow struct {
 	ID        string
 	Title     string
+	Personal  bool
 	IsOwner   bool
 	GrantRank int32
 }
@@ -542,6 +574,7 @@ func (q *Queries) ListFolderAccessChain(ctx context.Context, arg ListFolderAcces
 		if err := rows.Scan(
 			&i.ID,
 			&i.Title,
+			&i.Personal,
 			&i.IsOwner,
 			&i.GrantRank,
 		); err != nil {
@@ -710,7 +743,7 @@ WITH RECURSIVE visible AS (
                     OR g.principal_type='anyone')
               ), 0) END AS rank
   FROM folders f
-  WHERE f.parent_folder_id IS NULL
+  WHERE f.parent_folder_id IS NULL AND NOT f.personal
 ), tree(project_id, folder_id, depth) AS (
   SELECT v.id, v.id, 1 FROM visible v WHERE v.rank > 0
   UNION ALL
@@ -766,7 +799,8 @@ type ListProjectsRow struct {
 	LastUpdated pgtype.Timestamptz
 }
 
-// The projects (folders at the top) that the principal can open, with the
+// The shared projects (folders at the top but My project of each person)
+// that the principal can open, with the
 // role of the principal, the members, the documents in each and the time of
 // the last change. A rank is the place of the role in @role_order
 // (repo.RoleOrder), from 1; the owner has the last. A project shared with
@@ -830,6 +864,7 @@ LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account 
 LEFT JOIN folder_workspace_entries we ON we.folder_id=f.id AND we.principal_type= $1 AND we.principal_id= $2
 WHERE (
   COALESCE(f.parent_folder_id,'')=''
+  AND NOT f.personal
   AND (
     (f.owner_type= $1 AND f.owner_id= $2)
     OR EXISTS (
@@ -1043,7 +1078,7 @@ WITH RECURSIVE accessible(id, rank, listed, depth) AS (
   SELECT c.id, LEAST(a.rank, $8::int), a.listed, a.depth+1 FROM folders c JOIN accessible a ON c.parent_folder_id = a.id WHERE a.depth < 20
 )
 SELECT f.id, f.title, f.owner_type, f.owner_id,
-       COALESCE(f.parent_folder_id,'') AS parent_folder_id,
+       COALESCE(f.parent_folder_id,'') AS parent_folder_id, f.personal,
        COALESCE(u.name,sa.name,'') AS owner_name, COALESCE(u.email,'') AS owner_email
 FROM folders f
 JOIN (SELECT id, max(rank) AS rank FROM accessible GROUP BY id HAVING bool_or(listed)) a ON f.id = a.id
@@ -1074,6 +1109,7 @@ type SearchFoldersByTitleRow struct {
 	OwnerType      string
 	OwnerID        string
 	ParentFolderID string
+	Personal       bool
 	OwnerName      string
 	OwnerEmail     string
 }
@@ -1108,6 +1144,7 @@ func (q *Queries) SearchFoldersByTitle(ctx context.Context, arg SearchFoldersByT
 			&i.OwnerType,
 			&i.OwnerID,
 			&i.ParentFolderID,
+			&i.Personal,
 			&i.OwnerName,
 			&i.OwnerEmail,
 		); err != nil {

@@ -31,10 +31,29 @@ func (h handlers) needFolderChain(c *gin.Context, id string, need repo.Role) ([]
 		return nil, false
 	}
 	if !atLeast(chain[len(chain)-1].Role, need) {
+		// My project of another person, and what is in it, does not exist
+		// for the caller.
+		if chain[0].Personal && chain[len(chain)-1].Role == repo.RoleNone {
+			notFound(c)
+			return nil, false
+		}
 		forbidden(c, string(need)+" role required")
 		return nil, false
 	}
 	return chain, true
+}
+
+// isPersonal reports whether the folder at the end of chain is in My project.
+func isPersonal(chain []repo.FolderAccess) bool { return chain[0].Personal }
+
+// refusePersonalMembers refuses a grant in My project, which shows its owner
+// only. A document in it is shared alone.
+func refusePersonalMembers(c *gin.Context, chain []repo.FolderAccess) bool {
+	if !isPersonal(chain) {
+		return false
+	}
+	c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project takes no members. Share a document in it instead.", nil))
+	return true
 }
 
 // needProjectAdmin makes sure the caller is an admin of the project that
@@ -349,12 +368,8 @@ func (h handlers) patchFolder(c *gin.Context) {
 // canChangeFolder makes sure the caller may rename the folder at the end of
 // chain and, when parent is not nil, move it there: see patchFolder.
 func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, parent *string) bool {
-	if parent == nil && isProject(chain) {
-		if !atLeast(chain[0].Role, repo.RoleAdmin) {
-			forbidden(c, "admin role on the project required")
-			return false
-		}
-		return true
+	if isProject(chain) {
+		return canChangeProject(c, chain, parent)
 	}
 	if !ownerOrProjectAdmin(chain) {
 		forbidden(c, "owner role required")
@@ -363,9 +378,6 @@ func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, par
 	switch {
 	case parent == nil:
 		return true
-	case isProject(chain):
-		badRequest(c, "A project can't be moved into a folder.")
-		return false
 	case *parent == "":
 		badRequest(c, "A folder can't be moved to the top. Create a project instead.")
 		return false
@@ -374,13 +386,38 @@ func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, par
 	if !ok {
 		return false
 	}
+	switch {
+	case dest[0].ID == chain[0].ID:
+		return true
+	// A folder does not take what it holds between My project and a shared
+	// project: a document moves one at a time.
+	case isPersonal(chain) || isPersonal(dest):
+		badRequest(c, "A folder does not move between My project and a shared project. Move its documents instead.")
 	// A folder that leaves its project takes the access of that project away
 	// from what it holds, so the admins of the project decide.
-	if dest[0].ID != chain[0].ID && !atLeast(chain[0].Role, repo.RoleAdmin) {
+	case !atLeast(chain[0].Role, repo.RoleAdmin):
 		forbidden(c, "admin role on the project that the folder leaves is required")
-		return false
+	default:
+		return true
 	}
-	return true
+	return false
+}
+
+// canChangeProject makes sure the caller may rename the project at the end
+// of chain. An admin renames a project, but not My project, and a project
+// does not move.
+func canChangeProject(c *gin.Context, chain []repo.FolderAccess, parent *string) bool {
+	switch {
+	case isPersonal(chain):
+		badRequest(c, "My project keeps its name.")
+	case !atLeast(chain[0].Role, repo.RoleAdmin):
+		forbidden(c, "admin role on the project required")
+	case parent != nil:
+		badRequest(c, "A project can't be moved into a folder.")
+	default:
+		return true
+	}
+	return false
 }
 
 func folderParentUpdate(raw json.RawMessage) (*string, error) {
@@ -424,6 +461,10 @@ func respondFolderUpdateError(c *gin.Context, err error) {
 func (h handlers) deleteFolder(c *gin.Context) {
 	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
 	if !ok {
+		return
+	}
+	if isProject(chain) && isPersonal(chain) {
+		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project can't be deleted.", nil))
 		return
 	}
 	if !ownerOrProjectAdmin(chain) {
@@ -475,6 +516,29 @@ func (h handlers) listProjects(c *gin.Context) {
 	c.JSON(http.StatusOK, listResponse[repo.Project]{Items: projects})
 }
 
+// personalProject godoc
+// @Summary Get My project
+// @Description My project of the caller: the project of one person, which takes no members. A document in it is shared alone. It is made the first time that it is asked for. A bot has none.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Success 200 {object} repo.Folder
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/projects/personal [get]
+func (h handlers) personalProject(c *gin.Context) {
+	p := current(c)
+	if p.Type != auth.PrincipalUser {
+		c.JSON(http.StatusNotFound, errorResponse("not_found", "A bot has no My project. It writes to the projects that it is a member of.", nil))
+		return
+	}
+	f, err := h.deps.repository.PersonalProject(c.Request.Context(), *p)
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, f)
+}
+
 // TransferProject godoc
 // @Summary Transfer a project
 // @Description Makes a person who has signed in the owner of a project. Only the owner of the project, a person or a bot, does it. The one who was the owner stays as an editor, and the change is recorded. The folders and documents in the project keep their owners: the admins of the project manage them.
@@ -496,6 +560,10 @@ func (h handlers) transferProject(c *gin.Context) {
 	}
 	if !isProject(chain) {
 		badRequest(c, "Only a project has an owner to transfer.")
+		return
+	}
+	if isPersonal(chain) {
+		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project stays with its owner.", nil))
 		return
 	}
 	if !atLeast(chain[0].Role, repo.RoleOwner) {
@@ -592,7 +660,37 @@ func (h handlers) documentAccess(c *gin.Context) {
 		internalErr(c, err)
 		return
 	}
+	if err := h.hideUnseenFolderSources(c, items); err != nil {
+		internalErr(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, accessResponse{Items: items, CurrentRole: role})
+}
+
+// hideUnseenFolderSources removes the title and the ID of each folder that
+// gives access to a document when the caller cannot view that folder: a
+// document shared alone tells nothing of the folders around it.
+func (h handlers) hideUnseenFolderSources(c *gin.Context, items []repo.EffectiveAccessItem) error {
+	seen := map[string]bool{}
+	for i := range items {
+		for j := range items[i].Sources {
+			src := &items[i].Sources[j]
+			if src.ResourceType != "folder" {
+				continue
+			}
+			if _, ok := seen[src.ResourceID]; !ok {
+				role, err := h.deps.repository.RoleForFolder(c.Request.Context(), *current(c), src.ResourceID)
+				if err != nil {
+					return err
+				}
+				seen[src.ResourceID] = atLeast(role, repo.RoleViewer)
+			}
+			if !seen[src.ResourceID] {
+				src.ResourceID, src.ResourceTitle = "", ""
+			}
+		}
+	}
+	return nil
 }
 
 func (h handlers) listFolderDocs(c *gin.Context) {
@@ -691,7 +789,7 @@ func (h handlers) moveDocToRoot(c *gin.Context) {
 // @Router /v1/folders/{id}/grants [post]
 func (h handlers) createFolderGrant(c *gin.Context) {
 	chain, ok := h.needProjectAdmin(c, c.Param("id"))
-	if !ok {
+	if !ok || refusePersonalMembers(c, chain) {
 		return
 	}
 	if !isProject(chain) {
@@ -741,7 +839,7 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 // @Router /v1/folders/{id}/grants/{grant_id} [patch]
 func (h handlers) patchFolderGrant(c *gin.Context) {
 	chain, ok := h.needProjectAdmin(c, c.Param("id"))
-	if !ok {
+	if !ok || refusePersonalMembers(c, chain) {
 		return
 	}
 	var in struct {
