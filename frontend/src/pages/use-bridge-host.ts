@@ -4,6 +4,7 @@ import { docWidthStore } from "@/lib/doc-prefs";
 import { useResolvedTheme } from "@/lib/theme";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { errorMessage } from "@/lib/errors";
+import { useLanguage } from "@/i18n";
 
 // useBridgeHost is the app side of the render bridge that every embedded
 // document needs, wherever it is shown. It passes the theme and the pointer
@@ -45,7 +46,8 @@ export function useBridgeHost(
   // Stable handlers read the latest theme and readiness from refs. Handlers
   // that re-register can miss a bochord:ready sent during the teardown.
   const width = docWidthStore.useStore();
-  const themeMessage = { type: "bochord:theme", theme, pointer, width };
+  const lang = useLanguage();
+  const themeMessage = { type: "bochord:theme", theme, pointer, width, lang };
   const themeMessageRef = useRef(themeMessage);
   themeMessageRef.current = themeMessage;
   const readyRef = useRef(ready);
@@ -88,13 +90,13 @@ export function useBridgeHost(
     }
   }, [renderURL]);
 
-  // The theme and the width are in the frame URL, so the bridge applies them
+  // The theme, the width and the language are in the frame URL, so the bridge applies them
   // before the first paint. Later changes go by message, so a theme change never reloads.
   const frameSrc = useMemo(() => {
     if (!renderURL) return undefined;
     const sep = renderURL.includes("?") ? "&" : "?";
-    const { theme, width } = themeMessageRef.current;
-    return `${renderURL}${sep}bochord_theme=${theme}&bochord_width=${width}`;
+    const { theme, width, lang } = themeMessageRef.current;
+    return `${renderURL}${sep}bochord_theme=${theme}&bochord_width=${width}&bochord_lang=${lang}`;
   }, [renderURL]);
 
   useEffect(() => {
@@ -111,7 +113,7 @@ export function useBridgeHost(
 
   useEffect(() => {
     if (ready) postToFrame(themeMessageRef.current);
-  }, [theme, pointer, width, ready, postToFrame]);
+  }, [theme, pointer, width, lang, ready, postToFrame]);
 
   // A frame that is not ready yet reads the current KV state when it
   // hydrates, so it misses no change.

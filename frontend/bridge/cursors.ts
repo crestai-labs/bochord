@@ -11,6 +11,7 @@ import {
   union,
 } from "./dom.ts";
 import { BRIDGE_NODE } from "./source-map.ts";
+import { bt, onBridgeLanguage } from "./i18n.ts";
 
 // Live cursors of other viewers. A cursor names the element under the pointer
 // and a place in that element's box, so it lands on the same content in every
@@ -424,8 +425,12 @@ export function createCursorChat(
   const input = document.createElement("textarea");
   input.rows = 1;
   input.maxLength = MAX_CURSOR_MESSAGE;
-  input.placeholder = "Say something";
-  input.setAttribute("aria-label", "Cursor chat message");
+  const label = () => {
+    input.placeholder = bt("saySomething");
+    input.setAttribute("aria-label", bt("cursorChat"));
+  };
+  label();
+  onBridgeLanguage(label);
   box.appendChild(input);
   document.body.appendChild(box);
   let linger = 0;
@@ -759,10 +764,8 @@ export function createCursorLayer(
     }
     if (moved) showFlag(mark);
     Object.assign(mark, { path, c, a });
-    mark.label.textContent = own
-      ? "You are editing in another tab"
-      : `${name} is editing`;
-    mark.flag.textContent = own ? "You" : name;
+    mark.label.textContent = own ? bt("editingElsewhere") : bt("isEditing", { name });
+    mark.flag.textContent = own ? bt("you") : name;
     mark.el.style.setProperty("--c", color);
     mark.el.toggleAttribute("data-caret", c !== undefined);
   }
