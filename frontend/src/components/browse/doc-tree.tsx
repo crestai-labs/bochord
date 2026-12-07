@@ -11,13 +11,22 @@ import { queryKeys } from "@/lib/queryKeys";
 import { folderSortStore } from "@/lib/view-mode";
 import { sortEntries } from "./sort-entries";
 
-// The tree beside a document: the projects, and every folder and document in
-// them that the reader can open, with the open document marked. Each folder
-// loads its own contents, and stays open until the reader closes it.
-export function DocTree({ currentId }: { currentId?: string }) {
+// The tree beside a document: the shared projects, or what is in the folder
+// rootId (My project), and every folder and document in them that the reader
+// can open, with the open document marked. Each folder loads its own
+// contents, and stays open until the reader closes it.
+export function DocTree({
+  currentId,
+  rootId,
+  label = "Projects",
+}: {
+  currentId?: string;
+  rootId?: string;
+  label?: string;
+}) {
   return (
-    <nav aria-label="Projects" className="text-sm">
-      <TreeLevel currentId={currentId} depth={0} />
+    <nav aria-label={label} className="text-sm">
+      <TreeLevel folderId={rootId} currentId={currentId} depth={0} />
     </nav>
   );
 }
@@ -39,14 +48,6 @@ function TreeLevel({
     // The tree shows the error in the folder's place.
     meta: { suppressGlobalError: true },
   });
-  // The top level lists its folders only, so its documents come from the
-  // list of all documents: those of its first page that are in no folder.
-  const loose = useQuery({
-    queryKey: [...queryKeys.documents(), "tree"],
-    queryFn: () => api.listDocuments(),
-    enabled: !folderId,
-    meta: { suppressGlobalError: true },
-  });
   const order = folderSortStore.useStore()[folderId || ""];
   const pad = { paddingLeft: 8 + depth * 14 + 20 };
   if (!contents.data)
@@ -61,18 +62,9 @@ function TreeLevel({
         <Skeleton className="my-2 h-4 w-32" />
       </div>
     );
-  const items: FolderEntry[] = [
-    ...contents.data.items,
-    ...(folderId ? [] : loose.data?.items || [])
-      .filter((d) => !d.parent_folder_id)
-      .map((d) => ({
-        type: "document" as const,
-        document: d,
-        last_active: d.updated_at,
-      })),
-  ];
+  const items: FolderEntry[] = contents.data.items;
   if (!items.length)
-    return depth ? (
+    return depth || folderId ? (
       <p className="py-1.5 text-xs text-[var(--color-fg-muted)]" style={pad}>
         Empty
       </p>

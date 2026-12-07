@@ -139,3 +139,28 @@ it.each([
   await screen.findByRole("menuitem", { name: "New subfolder" });
   expect(!!screen.queryByRole("menuitem", { name: "Settings" })).toBe(members);
 });
+
+// My project takes no members and keeps its name: its owner has neither
+// Members nor Settings, and it says that only they see it.
+it("shows My project to its owner without Members or Settings", async () => {
+  const user = userEvent.setup();
+  const me = { type: "user" as const, id: "usr_me" };
+  vi.mocked(api.getFolder).mockResolvedValue({
+    id: "fld_reports",
+    title: "My project",
+    personal: true,
+    owner: me,
+  });
+  vi.mocked(api.me).mockResolvedValue({ principal: me });
+  renderFolder();
+  await screen.findByRole("heading", { name: "My project" });
+  expect(screen.getByText(/Only you see it/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Project members" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "More folder actions" }));
+  await screen.findByRole("menuitem", { name: "New subfolder" });
+  expect(
+    screen.getByRole("menuitem", { name: "Upload an HTML file" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: /Delete/ })).toBeNull();
+});

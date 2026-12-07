@@ -22,12 +22,12 @@ const levels: Record<string, FolderEntry[]> = {
   fld_report: [doc("doc_ch2", "Chapter 2")],
 };
 
-function renderTree(currentId?: string) {
+function renderTree(currentId?: string, rootId?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <DocTree currentId={currentId} />
+        <DocTree currentId={currentId} rootId={rootId} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -35,14 +35,6 @@ function renderTree(currentId?: string) {
 
 beforeEach(() => {
   closedFoldersStore.write([]);
-  // The top level takes its documents from the list of all documents.
-  vi.spyOn(api, "listDocuments").mockResolvedValue({
-    items: [
-      { id: "doc_top", title: "Overview" },
-      { id: "doc_notes", title: "Notes", parent_folder_id: "fld_mm" },
-    ],
-    has_more: false,
-  });
   vi.spyOn(api, "listFolders").mockImplementation(async (id) => ({
     items: levels[id || ""] || [],
     has_more: false,
@@ -74,11 +66,27 @@ it("keeps a folder closed after the reader closes it", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Collapse mm" }));
 
   expect(screen.queryByRole("link", { name: "Notes" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "mm" })).toBeInTheDocument();
   expect(closedFoldersStore.read()).toEqual(["fld_mm"]);
   cleanup();
   // The next document shows the tree as the reader left it.
   renderTree();
-  await screen.findByRole("link", { name: "Overview" });
+  await screen.findByRole("link", { name: "mm" });
   expect(screen.getByRole("button", { name: "Expand mm" })).toBeInTheDocument();
+});
+
+it("shows what is in a root folder, such as My project, from its top", async () => {
+  renderTree("doc_notes", "fld_mm");
+
+  const current = await screen.findByRole("link", { name: "Notes" });
+  expect(current).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "report" })).toBeInTheDocument();
+  // The root itself is the heading of the section, not a row.
+  expect(screen.queryByRole("link", { name: "mm" })).not.toBeInTheDocument();
+  expect(api.listFolders).not.toHaveBeenCalledWith(undefined);
+});
+
+it("says that an empty root folder is empty", async () => {
+  renderTree(undefined, "fld_empty");
+  expect(await screen.findByText("Empty")).toBeInTheDocument();
 });

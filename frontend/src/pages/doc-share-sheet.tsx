@@ -376,7 +376,9 @@ export function ShareSheet({
             </p>
             <p className="text-xs text-[var(--color-fg-muted)]">
               This access is inherited from{" "}
-              <span className="font-medium">{pendingChange.source.resource_title}</span>
+              <span className="font-medium">
+                {pendingChange.source.resource_title || "a project"}
+              </span>
               .
               {pendingChange.action === "revoke"
                 ? " Removing it will affect everyone who accesses items through that folder."
@@ -585,9 +587,9 @@ export function ShareSheet({
                           {isOwner ? null : (
                             <div className="truncate text-[11px] text-[var(--color-fg-muted)]">
                               {inherited && src
-                                ? `Inherited from ${src.resource_title}`
+                                ? `Inherited from ${src.resource_title || "a project"}`
                                 : folder
-                                  ? `Owner of ${folder.resource_title}`
+                                  ? `Owner of ${folder.resource_title || "a project"}`
                                   : isGroup
                                     ? "Google Group · direct access"
                                     : "Direct access"}
