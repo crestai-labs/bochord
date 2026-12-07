@@ -13,39 +13,40 @@ import {
 } from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/misc";
 import { publicURL } from "@/lib/config";
+import { useT } from "@/i18n";
 
 export function DevelopersPage() {
-  useTitle("Developers");
+  const t = useT();
+  useTitle(t("settings.developers"));
   const url = publicURL();
   return (
     <Page lane="focus">
       <SettingsNav />
       <PageHeader
-        title="Developers"
-        description="Use bochord from a terminal, or build directly against the API."
+        title={t("settings.developers")}
+        description={t("settings.developersDescription")}
       />
 
       <div className="enter space-y-4" style={beat(2)}>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Rocket className="h-4 w-4" /> Set up the CLI
+              <Rocket className="h-4 w-4" /> {t("settings.setUpCli")}
             </CardTitle>
-            <CardDescription>
-              Prefer working from a terminal or letting a local agent run bochord
-              commands? Install the CLI and bundled agent skill.
-            </CardDescription>
+            <CardDescription>{t("settings.setUpCliText")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
-              <div className="mb-1.5 text-sm font-medium">Install</div>
+              <div className="mb-1.5 text-sm font-medium">{t("settings.install")}</div>
               <CodeBlock>{`curl -fsSL ${url}/install.sh | sh`}</CodeBlock>
               <p className="mt-1.5 text-xs text-[var(--color-fg-muted)]">
-                Works on macOS and Linux.
+                {t("settings.installPlatforms")}
               </p>
             </div>
             <div>
-              <div className="mb-1.5 text-sm font-medium">Sign in once</div>
+              <div className="mb-1.5 text-sm font-medium">
+                {t("settings.signInOnce")}
+              </div>
               <CodeBlock>{`bochord auth login ${url}`}</CodeBlock>
             </div>
           </CardContent>
@@ -54,34 +55,35 @@ export function DevelopersPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4" /> Authentication model
+              <KeyRound className="h-4 w-4" /> {t("settings.authModel")}
             </CardTitle>
-            <CardDescription>
-              Interactive sign-in for people, bearer tokens for unattended agents.
-            </CardDescription>
+            <CardDescription>{t("settings.authModelText")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <div className="text-sm font-medium">Interactive sign-in</div>
+              <div className="text-sm font-medium">
+                {t("settings.interactiveSignIn")}
+              </div>
               <p className="mt-1 text-pretty text-xs text-[var(--color-fg-muted)]">
-                OpenID Connect through this server's configured identity provider. The
-                CLI uses it when you run{" "}
-                <code className="font-mono">bochord auth login</code>.
+                {t.rich("settings.interactiveSignInText", {
+                  command: <code className="font-mono">bochord auth login</code>,
+                })}
               </p>
             </div>
             <div>
-              <div className="text-sm font-medium">Bot token</div>
+              <div className="text-sm font-medium">{t("settings.botToken")}</div>
               <p className="mt-1 text-pretty text-xs text-[var(--color-fg-muted)]">
-                Bearer token for headless agents that can't run OAuth — n8n, scheduled
-                jobs, CI. Mint a key under{" "}
-                <Link
-                  className="font-medium text-[var(--color-fg)] underline-offset-2 hover:underline"
-                  to="/app/settings/service-accounts"
-                >
-                  Bots
-                </Link>{" "}
-                and pass it as{" "}
-                <code className="font-mono">Authorization: Bearer …</code>.
+                {t.rich("settings.botTokenText", {
+                  bots: (
+                    <Link
+                      className="font-medium text-[var(--color-fg)] underline-offset-2 hover:underline"
+                      to="/app/settings/service-accounts"
+                    >
+                      {t("settings.bots")}
+                    </Link>
+                  ),
+                  header: <code className="font-mono">Authorization: Bearer …</code>,
+                })}
               </p>
             </div>
           </CardContent>
@@ -90,26 +92,23 @@ export function DevelopersPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bot className="h-4 w-4" /> Bots
+              <Bot className="h-4 w-4" /> {t("settings.bots")}
             </CardTitle>
-            <CardDescription>
-              Bots (service accounts in the API) are headless identities for agents that
-              can’t run OAuth (n8n, CI, scheduled jobs). Mint bearer tokens here. Most
-              users should ignore this — the CLI handles interactive sign-in
-              automatically.
-            </CardDescription>
+            <CardDescription>{t("settings.botsCardText")}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline">
-              <Link to="/app/settings/service-accounts">Manage bots</Link>
+              <Link to="/app/settings/service-accounts">
+                {t("settings.manageBots")}
+              </Link>
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>API reference</CardTitle>
-            <CardDescription>OpenAPI spec and Swagger UI.</CardDescription>
+            <CardTitle>{t("settings.apiReference")}</CardTitle>
+            <CardDescription>{t("settings.apiReferenceText")}</CardDescription>
           </CardHeader>
           <CardContent className="flex gap-2">
             <Button asChild variant="outline">
@@ -127,10 +126,8 @@ export function DevelopersPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Example: raw HTTP</CardTitle>
-            <CardDescription>
-              List documents with the bearer token of a bot.
-            </CardDescription>
+            <CardTitle>{t("settings.rawHttpExample")}</CardTitle>
+            <CardDescription>{t("settings.rawHttpExampleText")}</CardDescription>
           </CardHeader>
           <CardContent>
             <CodeBlock>{`curl -H "Authorization: Bearer <YOUR_KEY>" \\
