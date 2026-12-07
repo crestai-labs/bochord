@@ -141,7 +141,11 @@ func TestPatchServiceAccountName(t *testing.T) {
 		rr := patch(name)
 		assertStatus(t, rr, http.StatusConflict)
 		assertJSON(t, rr.Body.Bytes(), `{
-		  "error": { "code": "address_taken", "message": "Someone already uses taken-bot@custom.test.bot. Try a different address." }
+		  "error": {
+		    "code": "address_taken",
+		    "message": "Someone already uses taken-bot@custom.test.bot. Try a different address.",
+		    "details": { "address": "taken-bot@custom.test.bot" }
+		  }
 		}`)
 	}
 	for _, tc := range []struct{ name, want string }{
@@ -154,16 +158,16 @@ func TestPatchServiceAccountName(t *testing.T) {
 			t.Fatalf("rename to %q: name = %q, want %q", tc.name, got, tc.want)
 		}
 	}
-	for _, tc := range []struct{ name, message string }{
-		{"Not A Valid Label", "Use letters, numbers, and hyphens for the bot's name."},
-		{"has_underscore", "Use letters, numbers, and hyphens for the bot's name."},
-		{"-start@custom.test.bot", "Use letters, numbers, and hyphens for the bot's name."},
-		{"admin@example.com", "Addresses must end in .bot."},
-		{"bot@notbot", "Addresses must end in .bot."},
+	for _, tc := range []struct{ name, code, message string }{
+		{"Not A Valid Label", "bot_name_invalid", "Use letters, numbers, and hyphens for the bot's name."},
+		{"has_underscore", "bot_name_invalid", "Use letters, numbers, and hyphens for the bot's name."},
+		{"-start@custom.test.bot", "bot_name_invalid", "Use letters, numbers, and hyphens for the bot's name."},
+		{"admin@example.com", "bot_address_suffix", "Addresses must end in .bot."},
+		{"bot@notbot", "bot_address_suffix", "Addresses must end in .bot."},
 	} {
 		rr := patch(tc.name)
 		assertStatus(t, rr, http.StatusBadRequest)
-		assertJSON(t, rr.Body.Bytes(), fmt.Sprintf(`{"error": {"code": "bad_request", "message": %q}}`, tc.message))
+		assertJSON(t, rr.Body.Bytes(), fmt.Sprintf(`{"error": {"code": %q, "message": %q}}`, tc.code, tc.message))
 	}
 }
 

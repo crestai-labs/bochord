@@ -2,6 +2,7 @@ import { describeAnchor, snapToWords } from "./anchoring/index.ts";
 import { placeClear, reducedMotion } from "./dom.ts";
 import type { SourceMap } from "./source-map.ts";
 import { SOURCE_ATTR, type Locator, type ScriptChange } from "./source-pieces.ts";
+import { bt } from "./i18n.ts";
 
 // Script text is text that a document's own script shows. The editor cannot
 // save it from the page, because the script writes it again on every load.
@@ -44,12 +45,12 @@ const SAME_TEXT = "bochord-same-text";
 const NOT_SHOWN = "script,style,template,noscript,title";
 // The sentence for script text that cannot change here. The app says the
 // same when there is no hint.
-const SCRIPT_WRITES = "A script on the page writes this text.";
+const SCRIPT_WRITES = () => bt("scriptWrites");
 // The sentence for fixed content. The app says the same when there is no
 // hint.
-const FIXED = "You cannot change this part of the page here.";
+const FIXED = () => bt("fixed");
 // What a screen reader says about script text that the reader can change.
-const EDITABLE = "A script on the page writes this text. You can change it here.";
+const EDITABLE = () => bt("editableScript");
 
 // The bridge's own elements carry a bochord- class or id, or are marked as
 // injected. A locator skips them, so that it finds the same element in a page
@@ -150,7 +151,7 @@ export function startScriptText(
       return;
     }
     if (!el.textContent?.trim()) return;
-    if (source.fixed(el)) readOnlyHint(el, FIXED);
+    if (source.fixed(el)) readOnlyHint(el, FIXED());
     else if (source.scriptOwned(el)) askAbout(el);
   }
 
@@ -178,9 +179,7 @@ export function startScriptText(
     asked = null;
     if (!el.isConnected) return;
     if (failed)
-      return showHint(el, "Could not check this text.", "Try again", () =>
-        askAbout(el),
-      );
+      return showHint(el, bt("checkFailed"), bt("tryAgain"), () => askAbout(el));
     if (!editable) return readOnlyHint(el);
     allowTyping(el, { locator, before: el.textContent ?? "" });
     noteOthers(el);
@@ -193,10 +192,7 @@ export function startScriptText(
   function noteOthers(el: Element): void {
     const others = textsShowing(el.textContent ?? "").filter((t) => !el.contains(t));
     if (!others.length) return;
-    showHint(
-      el,
-      `This text shows in ${others.length + 1} places. Your change goes to all of them.`,
-    );
+    showHint(el, bt("sameTextPlaces", { count: others.length + 1 }));
     mark(others);
   }
 
@@ -206,15 +202,15 @@ export function startScriptText(
     edits.set(el, { ...edit, was: el.getAttribute("contenteditable"), typed: 0 });
     if (editing) el.setAttribute("contenteditable", "true");
     el.setAttribute(EDIT_ATTR, "");
-    el.setAttribute("aria-description", EDITABLE);
+    el.setAttribute("aria-description", EDITABLE());
     typing.observe(el, { characterData: true, childList: true, subtree: true });
   }
 
-  function readOnlyHint(el: Element, message = SCRIPT_WRITES): void {
+  function readOnlyHint(el: Element, message = SCRIPT_WRITES()): void {
     const range = d.createRange();
     range.selectNodeContents(el);
     const anchor = describeAnchor(d.body, snapToWords(range));
-    showHint(el, message, anchor ? "Ask an agent to change this" : undefined, () =>
+    showHint(el, message, anchor ? bt("askAgent") : undefined, () =>
       post({ type: "bochord:ask-agent", anchor }),
     );
   }

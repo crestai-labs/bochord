@@ -14,6 +14,7 @@
 import { blockOf, placeClear, reducedMotion, viewOf } from "./dom.ts";
 import type { SourceMap } from "./source-map.ts";
 import { SOURCE_ATTR } from "./source-pieces.ts";
+import { bt } from "./i18n.ts";
 
 // A change that the editor makes to the DOM. blocks are the blocks it
 // changes: their highlights come off before run, which then reads the
@@ -531,8 +532,8 @@ export function createStructure(e: Editor) {
     const card = d.createElement("div");
     const field = d.createElement("input");
     field.type = "url";
-    field.placeholder = "Paste a link, then press Enter";
-    field.setAttribute("aria-label", "Link address");
+    field.placeholder = bt("pasteLink");
+    field.setAttribute("aria-label", bt("linkAddress"));
     field.value = a?.getAttribute("href") ?? "";
     const note = d.createElement("p");
     note.setAttribute("aria-live", "polite");
@@ -540,7 +541,7 @@ export function createStructure(e: Editor) {
     if (a) {
       const remove = d.createElement("button");
       remove.type = "button";
-      remove.textContent = "Remove link";
+      remove.textContent = bt("removeLink");
       // The field keeps the focus, so that a click does not cancel.
       remove.addEventListener("mousedown", (event) => event.preventDefault());
       remove.addEventListener("click", () => close(""));
@@ -569,7 +570,7 @@ export function createStructure(e: Editor) {
       const error = refused && "error" in target ? target.error : "";
       const preview =
         "href" in target && target.href !== field.value.trim()
-          ? `Links to ${target.href}`
+          ? bt("linksTo", { href: target.href })
           : "";
       note.toggleAttribute("data-error", !!error);
       note.textContent = error || preview;
@@ -997,13 +998,12 @@ function linkTarget(value: string): { href: string } | { error: string } {
   // A port, as in localhost:3000, is not a scheme.
   if (!/^[a-z][a-z\d+.-]*:(?!\d)/i.test(href) && !href.startsWith("#"))
     href = (/^[^/]+@[^/]+$/.test(href) ? "mailto:" : "https://") + href;
-  if (!SAFE_HREF.test(href))
-    return { error: "A link must start with http, https, mailto or #." };
+  if (!SAFE_HREF.test(href)) return { error: bt("linkScheme") };
   if (
     /\s/.test(href) ||
     (/^https?:/i.test(href) && !/[.:]|^localhost$/.test(hostOf(href)))
   )
-    return { error: "This is not a link." };
+    return { error: bt("notLink") };
   return { href };
 }
 

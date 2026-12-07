@@ -90,23 +90,23 @@ func (h handlers) createServiceAccount(c *gin.Context) {
 		return
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		badRequest(c, "Tell us a name for your bot.")
+		refuse(c, http.StatusBadRequest, "bot_name_missing", "Tell us a name for your bot.")
 		return
 	}
 	if err := bots.ValidateLabel(in.Label); err != nil {
-		badRequest(c, "Use letters, numbers, and hyphens for the bot's name.")
+		refuse(c, http.StatusBadRequest, "bot_name_invalid", "Use letters, numbers, and hyphens for the bot's name.")
 		return
 	}
 	if in.Domain != "" {
 		if err := bots.ValidateDomain(in.Domain); err != nil {
-			badRequest(c, "Addresses must end in .bot.")
+			refuse(c, http.StatusBadRequest, "bot_address_suffix", "Addresses must end in .bot.")
 			return
 		}
 	}
 	sa, fullName, err := allocateServiceAccountName(c, h.deps.repository, *p, in.Label, in.Domain)
 	if err != nil {
 		if errors.Is(err, repo.ErrConflict) && in.Domain != "" {
-			c.JSON(http.StatusConflict, errorResponse("address_taken", "Someone already uses "+fullName+". Try a different address.", nil))
+			c.JSON(http.StatusConflict, errorResponse("address_taken", "Someone already uses "+fullName+". Try a different address.", gin.H{"address": fullName}))
 			return
 		}
 		internalErr(c, err)
@@ -284,7 +284,7 @@ func (h handlers) patchServiceAccount(c *gin.Context) {
 	sa, err := h.deps.repository.UpdateServiceAccount(c.Request.Context(), c.Param("id"), name, in.Disabled)
 	if err != nil {
 		if errors.Is(err, repo.ErrConflict) {
-			c.JSON(http.StatusConflict, errorResponse("address_taken", "Someone already uses "+name+". Try a different address.", nil))
+			c.JSON(http.StatusConflict, errorResponse("address_taken", "Someone already uses "+name+". Try a different address.", gin.H{"address": name}))
 			return
 		}
 		internalErr(c, err)
@@ -317,11 +317,11 @@ func (h handlers) serviceAccountRename(c *gin.Context, id, name string) (string,
 		}
 	}
 	if bots.ValidateLabel(label) != nil {
-		badRequest(c, "Use letters, numbers, and hyphens for the bot's name.")
+		refuse(c, http.StatusBadRequest, "bot_name_invalid", "Use letters, numbers, and hyphens for the bot's name.")
 		return "", false
 	}
 	if bots.ValidateDomain(domain) != nil {
-		badRequest(c, "Addresses must end in .bot.")
+		refuse(c, http.StatusBadRequest, "bot_address_suffix", "Addresses must end in .bot.")
 		return "", false
 	}
 	return bots.Compose(label, domain), true

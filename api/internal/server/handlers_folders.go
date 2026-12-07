@@ -52,7 +52,7 @@ func refusePersonalMembers(c *gin.Context, chain []repo.FolderAccess) bool {
 	if !isPersonal(chain) {
 		return false
 	}
-	c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project takes no members. Share a document in it instead.", nil))
+	c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project takes no members. Share a document in it instead.", personalReason("no_members")))
 	return true
 }
 
@@ -202,7 +202,7 @@ func (h handlers) createFolder(c *gin.Context) {
 	f, err := h.deps.repository.CreateFolder(c.Request.Context(), *current(c), in.Title, in.ParentFolderID)
 	if err != nil {
 		if errors.Is(err, repo.ErrConflict) {
-			c.JSON(http.StatusConflict, errorResponse("conflict", "A folder named \""+in.Title+"\" already exists here.", nil))
+			c.JSON(http.StatusConflict, errorResponse("folder_name_taken", "A folder named \""+in.Title+"\" already exists here.", nil))
 			return
 		}
 		internalErr(c, err)
@@ -379,7 +379,7 @@ func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, par
 	case parent == nil:
 		return true
 	case *parent == "":
-		badRequest(c, "A folder can't be moved to the top. Create a project instead.")
+		refuse(c, http.StatusBadRequest, "folder_to_top", "A folder can't be moved to the top. Create a project instead.")
 		return false
 	}
 	dest, ok := h.needFolderChain(c, *parent, repo.RoleEditor)
@@ -392,7 +392,7 @@ func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, par
 	// A folder does not take what it holds between My project and a shared
 	// project: a document moves one at a time.
 	case isPersonal(chain) || isPersonal(dest):
-		badRequest(c, "A folder does not move between My project and a shared project. Move its documents instead.")
+		refuse(c, http.StatusBadRequest, "folder_leaves_personal", "A folder does not move between My project and a shared project. Move its documents instead.")
 	// A folder that leaves its project takes the access of that project away
 	// from what it holds, so the admins of the project decide.
 	case !atLeast(chain[0].Role, repo.RoleAdmin):
@@ -409,11 +409,11 @@ func (h handlers) canChangeFolder(c *gin.Context, chain []repo.FolderAccess, par
 func canChangeProject(c *gin.Context, chain []repo.FolderAccess, parent *string) bool {
 	switch {
 	case isPersonal(chain):
-		badRequest(c, "My project keeps its name.")
+		c.JSON(http.StatusBadRequest, errorResponse("personal_project", "My project keeps its name.", personalReason("keeps_name")))
 	case !atLeast(chain[0].Role, repo.RoleAdmin):
 		forbidden(c, "admin role on the project required")
 	case parent != nil:
-		badRequest(c, "A project can't be moved into a folder.")
+		refuse(c, http.StatusBadRequest, "project_into_folder", "A project can't be moved into a folder.")
 	default:
 		return true
 	}
@@ -438,7 +438,7 @@ func folderParentUpdate(raw json.RawMessage) (*string, error) {
 func respondFolderUpdateError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, repo.ErrConflict):
-		c.JSON(http.StatusConflict, errorResponse("conflict", "A folder with that name already exists in the destination.", nil))
+		refuse(c, http.StatusConflict, "folder_name_taken", "A folder with that name already exists in the destination.")
 	case errors.Is(err, repo.ErrNotFound):
 		notFound(c)
 	default:
@@ -464,7 +464,7 @@ func (h handlers) deleteFolder(c *gin.Context) {
 		return
 	}
 	if isProject(chain) && isPersonal(chain) {
-		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project can't be deleted.", nil))
+		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project can't be deleted.", personalReason("no_delete")))
 		return
 	}
 	if !ownerOrProjectAdmin(chain) {
@@ -528,7 +528,7 @@ func (h handlers) listProjects(c *gin.Context) {
 func (h handlers) personalProject(c *gin.Context) {
 	p := current(c)
 	if p.Type != auth.PrincipalUser {
-		c.JSON(http.StatusNotFound, errorResponse("not_found", "A bot has no My project. It writes to the projects that it is a member of.", nil))
+		refuse(c, http.StatusNotFound, "bot_no_personal", "A bot has no My project. It writes to the projects that it is a member of.")
 		return
 	}
 	f, err := h.deps.repository.PersonalProject(c.Request.Context(), *p)
@@ -559,11 +559,11 @@ func (h handlers) transferProject(c *gin.Context) {
 		return
 	}
 	if !isProject(chain) {
-		badRequest(c, "Only a project has an owner to transfer.")
+		refuse(c, http.StatusBadRequest, "not_a_project", "Only a project has an owner to transfer.")
 		return
 	}
 	if isPersonal(chain) {
-		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project stays with its owner.", nil))
+		c.JSON(http.StatusForbidden, errorResponse("personal_project", "My project stays with its owner.", personalReason("keeps_owner")))
 		return
 	}
 	if !atLeast(chain[0].Role, repo.RoleOwner) {
@@ -582,7 +582,7 @@ func (h handlers) transferProject(c *gin.Context) {
 	}
 	target, err := h.projectOwnerAt(c, in.Address)
 	if errors.Is(err, errNotAPerson) {
-		badRequest(c, "A project goes to a person, not to a bot.")
+		refuse(c, http.StatusBadRequest, "owner_not_person", "A project goes to a person, not to a bot.")
 		return
 	}
 	if err != nil {
@@ -591,13 +591,13 @@ func (h handlers) transferProject(c *gin.Context) {
 	}
 	from := *current(c)
 	if target.Type == from.Type && target.ID == from.ID {
-		badRequest(c, "You own this project already.")
+		refuse(c, http.StatusBadRequest, "already_owner", "You own this project already.")
 		return
 	}
 	f, err := h.deps.repository.TransferProject(c.Request.Context(), c.Param("id"), from, target, from)
 	switch {
 	case errors.Is(err, repo.ErrConflict):
-		c.JSON(http.StatusConflict, errorResponse("conflict", "They own a project of the same name already.", nil))
+		refuse(c, http.StatusConflict, "project_name_taken", "They own a project of the same name already.")
 		return
 	case errors.Is(err, repo.ErrForbidden):
 		forbidden(c, "owner role required")
@@ -771,7 +771,7 @@ func (h handlers) moveDocToRoot(c *gin.Context) {
 	if !h.needDocRole(c, c.Param("doc_id"), repo.RoleViewer) {
 		return
 	}
-	badRequest(c, "A document stays in a project. Move it to another folder instead.")
+	refuse(c, http.StatusBadRequest, "document_in_project", "A document stays in a project. Move it to another folder instead.")
 }
 
 // CreateFolderGrant godoc
@@ -793,7 +793,7 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 		return
 	}
 	if !isProject(chain) {
-		badRequest(c, "A folder in a project takes no grants of its own. Share the project instead.")
+		refuse(c, http.StatusBadRequest, "folder_no_grants", "A folder in a project takes no grants of its own. Share the project instead.")
 		return
 	}
 	var in projectGrantInput
@@ -811,7 +811,7 @@ func (h handlers) createFolderGrant(c *gin.Context) {
 		return
 	}
 	if !validGrantRoleFor(in.Role, resolved) {
-		badRequest(c, "Admin is for a person or a bot, not for everyone.")
+		refuse(c, http.StatusBadRequest, "admin_not_everyone", "Admin is for a person or a bot, not for everyone.")
 		return
 	}
 	g, err := h.deps.repository.CreateGrant(c.Request.Context(), "folder", c.Param("id"), resolved, in.Role, *current(c))
@@ -864,7 +864,7 @@ func (h handlers) patchFolderGrant(c *gin.Context) {
 		}
 		for _, g := range grants {
 			if g.ID == c.Param("grant_id") && !validGrantRoleFor(in.Role, g.Principal) {
-				badRequest(c, "Admin is for a person or a bot, not for everyone.")
+				refuse(c, http.StatusBadRequest, "admin_not_everyone", "Admin is for a person or a bot, not for everyone.")
 				return
 			}
 		}

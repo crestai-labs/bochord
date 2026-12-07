@@ -298,7 +298,7 @@ function UsersSection({ self }: { self: string }) {
               lastSignIn,
               "",
             ]}
-            widths={{ [status]: "w-28", [projects]: "w-24", [bots]: "w-20" }}
+            widths={{ [status]: "w-28", [projects]: "w-28", [bots]: "w-20" }}
             wideOnly={[status, projects, bots, firstSignIn, lastSignIn]}
           >
             {data.items.map((u) => (

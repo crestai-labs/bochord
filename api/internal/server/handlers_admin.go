@@ -142,7 +142,7 @@ func (h handlers) adminSetUserDisabled(disabled bool) gin.HandlerFunc {
 		me := current(c)
 		id := c.Param("id")
 		if disabled && id == me.ID {
-			badRequest(c, "You cannot stop yourself.")
+			refuse(c, http.StatusBadRequest, "cannot_stop_self", "You cannot stop yourself.")
 			return
 		}
 		err := h.adminStore().AdminSetUserDisabled(c.Request.Context(), id, disabled, *me)
@@ -287,7 +287,7 @@ func (h handlers) adminTransferProject(c *gin.Context) {
 	}
 	target, err := h.projectOwnerAt(c, in.Address)
 	if errors.Is(err, errNotAPerson) {
-		badRequest(c, "A project goes to a person, not to a bot.")
+		refuse(c, http.StatusBadRequest, "owner_not_person", "A project goes to a person, not to a bot.")
 		return
 	}
 	if err != nil {
@@ -301,9 +301,9 @@ func (h handlers) adminTransferProject(c *gin.Context) {
 	case errors.Is(err, repo.ErrOwnerActive):
 		c.JSON(http.StatusConflict, errorResponse("owner_active", "Only the project of a stopped person moves to another owner.", nil))
 	case errors.Is(err, repo.ErrUserDisabled):
-		badRequest(c, "That person is stopped.")
+		refuse(c, http.StatusBadRequest, "person_stopped", "That person is stopped.")
 	case errors.Is(err, repo.ErrConflict):
-		c.JSON(http.StatusConflict, errorResponse("conflict", "They own a project of the same name already.", nil))
+		refuse(c, http.StatusConflict, "project_name_taken", "They own a project of the same name already.")
 	case err != nil:
 		internalErr(c, err)
 	default:

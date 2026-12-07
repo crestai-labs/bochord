@@ -194,7 +194,7 @@ func TestAssignApproverUnknownEmail(t *testing.T) {
 	rr := assignApprover(t, e, e.doc.ID, `{"principal": {"type": "user", "email": "reviewer@nowhere.example"}}`, fixtureOwner)
 	assertStatus(t, rr, http.StatusBadRequest)
 	assertJSON(t, rr.Body.Bytes(), `{
-	  "error": { "code": "bad_request", "message": "No bochord user exists for that email. Ask them to sign in once, then try again." }
+	  "error": { "code": "no_such_user", "message": "No bochord user exists for that email. Ask them to sign in once, then try again." }
 	}`)
 }
 

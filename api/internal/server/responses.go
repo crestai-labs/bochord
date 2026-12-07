@@ -28,6 +28,13 @@ func badRequest(c *gin.Context, msg string) {
 	c.JSON(http.StatusBadRequest, errorResponse("bad_request", msg, nil))
 }
 
+// refuse answers a request that the server does not take, with a code that
+// names why. The message is for people, in English: a client in another
+// language tells the same thing in its own words, by the code.
+func refuse(c *gin.Context, status int, code, msg string) {
+	c.JSON(status, errorResponse(code, msg, nil))
+}
+
 func forbidden(c *gin.Context, msg string) {
 	c.JSON(http.StatusForbidden, errorResponse("forbidden", msg, nil))
 }
@@ -48,4 +55,10 @@ func internalErr(c *gin.Context, err error) {
 
 func errorResponse(code, message string, details any) errorEnvelope {
 	return errorEnvelope{Error: errorBody{Code: code, Message: message, Details: details}}
+}
+
+// personalReason is the details of a personal_project error: which rule of
+// My project the request breaks, for a client that tells it in its own words.
+func personalReason(reason string) gin.H {
+	return gin.H{"reason": reason}
 }

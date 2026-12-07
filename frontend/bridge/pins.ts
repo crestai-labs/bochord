@@ -14,6 +14,7 @@ import {
   textLines,
   viewOf,
 } from "./dom.ts";
+import { bt } from "./i18n.ts";
 
 // Comment pins: point comments drawn over the document, in the bridge window,
 // as live cursors are. A pin names an element and a spot in its box. On each
@@ -485,16 +486,22 @@ function plusIcon(): SVGSVGElement {
 }
 
 // pinLabel names a pin for assistive tech.
+// The label of a point is data: one beside a block starts with BESIDE, in
+// English, in every language.
 function pinLabel(pin: Pin, moved: boolean): string {
-  if (pin.draft) return "Unsent comment";
+  if (pin.draft) return bt("unsentComment");
   const on = pin.anchor.point.label || normalize(pin.anchor.quote ?? "").slice(0, 40);
   const label = on.startsWith(BESIDE)
-    ? ` beside ${on.slice(BESIDE.length)}`
+    ? bt("pinBeside", { name: on.slice(BESIDE.length) })
     : on
-      ? ` on ${on}`
-      : "";
-  const replies = pin.replies === 1 ? "1 reply" : `${pin.replies} replies`;
-  return `Comment${label}${moved ? ", moved" : ""}${pin.replies ? `, ${replies}` : ""}${pin.unread ? ", unread" : ""}`;
+      ? bt("pinOn", { name: on })
+      : bt("pinComment");
+  return (
+    label +
+    (moved ? bt("pinMoved") : "") +
+    (pin.replies ? bt("pinReplies", { count: pin.replies }) : "") +
+    (pin.unread ? bt("pinUnread") : "")
+  );
 }
 
 // A pin on screen: its element and the ancestors that clip it, or no element
@@ -872,7 +879,7 @@ export function createPinLayer(host: PinHost) {
     count.textContent = members.length > 99 ? "99+" : String(members.length);
     if (members.length > 99) b.dataset.many = "";
     b.append(document.createElement("s"), count);
-    b.setAttribute("aria-label", `${members.length} comment threads`);
+    b.setAttribute("aria-label", bt("threads", { count: members.length }));
     // The app lists the cluster's threads next to it.
     const open = () =>
       host.post({
@@ -1027,7 +1034,7 @@ export function createPinLayer(host: PinHost) {
       placeHint = document.createElement("div");
       placeHint.className = "sd-place-hint";
       placeHint.setAttribute("role", "status");
-      placeHint.textContent = `Click ${moving ? "the new spot" : "a spot"}, or use Tab and Enter. Esc to cancel.`;
+      placeHint.textContent = bt(moving ? "placeNewSpot" : "placeSpot");
       layer.after(placeHint);
     }
     host.post({ type: "bochord:pin-placing", on: placing, move: moving });

@@ -1,4 +1,5 @@
 import { textLinkAnchor } from "./text-link.ts";
+import { bt, setBridgeLanguage, onBridgeLanguage } from "./i18n.ts";
 import { renderedTextFromRange } from "./anchoring/rendered-text.ts";
 import { snapshotForPrint } from "./document-export.ts";
 import { dispatchPublicEvent, PUBLIC_NAMES } from "./public-names.ts";
@@ -810,7 +811,7 @@ type Theme = "dark" | "light";
       const requestId = `export-${++exportID}`;
       const timer = setTimeout(() => {
         exportPending.delete(requestId);
-        reject(new Error("Download request timed out."));
+        reject(new Error(bt("downloadTimedOut")));
       }, 5000);
       exportPending.set(requestId, {
         resolve: () => {
@@ -819,11 +820,7 @@ type Theme = "dark" | "light";
         },
         reject: () => {
           clearTimeout(timer);
-          reject(
-            new Error(
-              "Download needs a click, a valid filename, and a file no larger than 20 MB. Please try again.",
-            ),
-          );
+          reject(new Error(bt("downloadRefused")));
         },
       });
       parent.postMessage(
@@ -1954,7 +1951,7 @@ type Theme = "dark" | "light";
         [data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition:opacity .14s ease-out .5s,transform .14s ease-out .5s,display .14s allow-discrete .5s!important}
         @starting-style{[data-bochord-tooltip]:hover::after,[data-bochord-tooltip]:focus-visible::after{opacity:0!important;transform:translate(var(--bochord-tip-shift,-50%),var(--bochord-tip-enter-y,3px))!important}}
         [data-bochord-tooltip]:focus-visible::after{transition-delay:0s!important}
-        [data-bochord-tooltip][data-bochord-copied]::after{content:"Copied"!important;display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition-delay:0s!important}
+        [data-bochord-tooltip][data-bochord-copied]::after{content:attr(data-bochord-copied-label)!important;display:block!important;opacity:1!important;transform:translate(var(--bochord-tip-shift,-50%),0)!important;transition-delay:0s!important}
         @media(prefers-reduced-motion:reduce){[data-bochord-tooltip]::after{transition-duration:0s!important;transform:translateX(var(--bochord-tip-shift,-50%))!important}}
         @media print{[data-bochord-tooltip]::after{display:none!important}}`;
       d.head.appendChild(style);
@@ -1969,40 +1966,40 @@ type Theme = "dark" | "light";
   const FORMATS = [
     {
       type: "formatBold",
-      name: "Bold",
+      name: "bold",
       keys: MAC ? "⌘B" : "Ctrl+B",
       on: "strong,b",
       icon: "M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8",
     },
     {
       type: "formatItalic",
-      name: "Italic",
+      name: "italic",
       keys: MAC ? "⌘I" : "Ctrl+I",
       on: "em,i",
       icon: "M19 4h-9M14 20H5M15 4 9 20",
     },
     {
       type: "insertLink",
-      name: "Link",
+      name: "link",
       keys: MAC ? "⌘K" : "Ctrl+K",
       on: "a[href]",
       icon: "M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8",
     },
     {
       type: "insertUnorderedList",
-      name: "Bulleted list",
+      name: "bulletedList",
       keys: MAC ? "⌘⇧8" : "Ctrl+Shift+8",
       on: "ul>li",
       icon: "M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13",
     },
     {
       type: "insertOrderedList",
-      name: "Numbered list",
+      name: "numberedList",
       keys: MAC ? "⌘⇧7" : "Ctrl+Shift+7",
       on: "ol>li",
       icon: "M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1",
     },
-  ];
+  ] as const;
   let selectionAction: HTMLDivElement | null = null;
   let actionRange: Range | null = null;
   let selectionDismissed = false;
@@ -2069,7 +2066,7 @@ type Theme = "dark" | "light";
       selectionAction = d.createElement("div");
       selectionAction.className = "bochord-selection-action";
       selectionAction.setAttribute("role", "group");
-      selectionAction.setAttribute("aria-label", "Selected text actions");
+      selectionAction.setAttribute("aria-label", bt("selectedActions"));
       selectionAction.addEventListener("mousedown", (e) => e.preventDefault());
       selectionAction.addEventListener("click", (e) => e.stopPropagation());
       const addAction = (label: string, path: string, click: () => void) => {
@@ -2089,15 +2086,15 @@ type Theme = "dark" | "light";
       };
       if (textEditing)
         for (const format of FORMATS) {
-          const button = addAction(format.name, format.icon, () => {
+          const button = addAction(bt(format.name), format.icon, () => {
             textEditor?.run(format.type);
             selection();
           });
           button.dataset.bochordFormat = format.on;
-          labelIcon(button, `${format.name} ${format.keys}`);
+          labelIcon(button, `${bt(format.name)} ${format.keys}`);
         }
       const comment = addAction(
-        "Comment on selected text",
+        bt("commentOnSelected"),
         "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9H13a8.48 8.48 0 0 1 8 8v.5Z",
         () => {
           if (actionRange) commitSelection(actionRange);
@@ -2106,13 +2103,13 @@ type Theme = "dark" | "light";
       // The main action says its name and its key, as a menu item does. When
       // they do not fit in one row, it is an icon with a tooltip.
       const name = d.createElement("span");
-      name.textContent = "Comment";
+      name.textContent = bt("comment");
       comment.append(name, d.createElement("kbd"));
       comment.classList.add("bochord-comment");
-      labelIcon(comment, "Comment");
+      labelIcon(comment, bt("comment"));
       // A hash, as at headings, so that it differs from the Link action.
       const copy = addAction(
-        "Copy link to selected text",
+        bt("copyLinkToSelected"),
         "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18",
         () => {
           if (!actionRange) return;
@@ -2120,7 +2117,7 @@ type Theme = "dark" | "light";
           parent.postMessage({ type: "bochord:copy-text", anchor }, targetOrigin());
         },
       );
-      labelIcon(copy, "Copy link to text");
+      labelIcon(copy, bt("copyLinkToText"));
       if (!d.getElementById("bochord-selection-style")) {
         const style = d.createElement("style");
         style.id = "bochord-selection-style";
@@ -2161,7 +2158,7 @@ type Theme = "dark" | "light";
     const key = typing ? COMMENT_CHORD : "C";
     const comment = selectionAction.querySelector<HTMLElement>(".bochord-comment")!;
     comment.querySelector("kbd")!.textContent = key;
-    comment.dataset.bochordTooltip = `Comment ${key}`;
+    comment.dataset.bochordTooltip = bt("commentKey", { key });
     // The formatting actions show for editable text, and are pressed when
     // the whole selection has their format.
     const ends = [range.startContainer, range.endContainer];
@@ -2243,6 +2240,24 @@ type Theme = "dark" | "light";
   curTheme = initialTheme();
   let setupDoc: Document | null = null;
 
+  // A change of the language of the app gives the controls on the document
+  // its words: the actions of a selection come again, and the heading links
+  // take new labels.
+  onBridgeLanguage(() => {
+    if (selectionAction) {
+      selectionAction.remove();
+      selectionAction = null;
+      if (!selectionDismissed) selection();
+    }
+    doc()
+      ?.querySelectorAll<HTMLButtonElement>(".bochord-heading-link")
+      .forEach((button) => {
+        const name = button.parentElement?.textContent?.trim() || bt("heading");
+        button.setAttribute("aria-label", bt("copyLinkTo", { name }));
+        button.dataset.bochordTooltip = bt("copyLinkToHeading");
+      });
+  });
+
   let pendingHeading = "";
   let headingFlash: Animation | undefined;
   function prepareHeadings(d: Document): void {
@@ -2282,9 +2297,9 @@ type Theme = "dark" | "light";
         button.addEventListener("mousedown", (event) => event.preventDefault());
         button.setAttribute(
           "aria-label",
-          `Copy link to ${heading.textContent?.trim() || "heading"}`,
+          bt("copyLinkTo", { name: heading.textContent?.trim() || bt("heading") }),
         );
-        labelIcon(button, "Copy link to heading");
+        labelIcon(button, bt("copyLinkToHeading"));
         button.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -2322,13 +2337,17 @@ type Theme = "dark" | "light";
   let copiedTimer: number | undefined;
   function showCopied(id: string): void {
     clearTimeout(copiedTimer);
-    if (copied) delete copied.dataset.bochordCopied;
+    if (copied) {
+      delete copied.dataset.bochordCopied;
+      delete copied.dataset.bochordCopiedLabel;
+    }
     copied =
       doc()
         ?.getElementById(id)
         ?.querySelector<HTMLElement>(":scope > .bochord-heading-link") ?? undefined;
     if (!copied) return;
     copied.dataset.bochordCopied = "";
+    copied.dataset.bochordCopiedLabel = bt("copied");
     copiedTimer = window.setTimeout(() => showCopied(""), COPIED_MS);
   }
 
@@ -3052,6 +3071,7 @@ type Theme = "dark" | "light";
     if (e.data.type === "bochord:paint") paint(e.data.comments, e.data.active);
     else if (e.data.type === "bochord:theme") {
       hostPointer = String(e.data.pointer ?? "");
+      setBridgeLanguage(e.data.lang);
       applyTheme(e.data.theme);
       applyLayout(e.data.width);
     } else if (e.data.type === "bochord:kv-response") {
