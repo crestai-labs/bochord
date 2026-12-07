@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/i18n";
 // Esc-leader keyboard chords for the document viewer. Timing and effects live
 // in use-esc-chord.ts so this state machine remains deterministic and testable.
 
@@ -14,6 +15,15 @@ export const CHORD_KEYS: ReadonlyArray<{ key: ChordKey; hint: string }> = [
   { key: "m", hint: "cursors" },
   { key: "h", hint: "home" },
 ];
+
+// What each letter after Esc does, in a word.
+export const CHORD_HINTS = {
+  t: "doc.chordTheme",
+  f: "doc.chordFullScreen",
+  c: "doc.chordComments",
+  m: "doc.chordCursors",
+  h: "doc.chordHome",
+} as const satisfies Record<ChordKey, MessageKey>;
 
 const KEYS: ReadonlySet<string> = new Set(CHORD_KEYS.map((item) => item.key));
 // Keys that are no letter of their own, as Shift on the way to a capital C.

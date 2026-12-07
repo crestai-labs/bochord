@@ -20,14 +20,16 @@ import { api, APIError, type Version } from "@/api";
 import { useEditDraft } from "@/lib/edit-drafts";
 import type { ShowSaved } from "./use-show-saved";
 import { queryKeys } from "@/lib/queryKeys";
+import { t as tNow, useT } from "@/i18n";
 
 // The menu item only asks for the sheet to open. The sheet is rendered by the
 // toolbar outside the dropdown, because a dropdown closes when the window loses
 // focus (opening the OS file picker does that) and unmounts everything inside.
 export function UploadVersionMenuItem({ onSelect }: { onSelect: () => void }) {
+  const t = useT();
   return (
     <DropdownItem onSelect={onSelect}>
-      <Upload className="h-4 w-4" /> Replace with an HTML file
+      <Upload className="h-4 w-4" /> {t("doc.replaceWithHtml")}
     </DropdownItem>
   );
 }
@@ -56,11 +58,12 @@ export function UploadVersionSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>Replace with an HTML file</SheetTitle>
+          <SheetTitle>{t("doc.replaceWithHtml")}</SheetTitle>
         </SheetHeader>
         <SheetBody>
           <UploadVersionForm {...form} onClose={() => onOpenChange(false)} />
@@ -89,6 +92,7 @@ function UploadVersionForm({
   showSaved?: ShowSaved;
   onClose: () => void;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const summary = useEditDraft(`version-summary:${docId}`, docId);
   const [file, setFile] = useState<File | null>(null);
@@ -106,10 +110,9 @@ function UploadVersionForm({
     onSuccess: (uploaded, sent) => {
       summary.sent(sent.summary);
       // A file that is the document as it is makes no version.
-      if (uploaded.unchanged)
-        return void toast.info("The file is the same as the document.");
+      if (uploaded.unchanged) return void toast.info(tNow("doc.sameFile"));
       sent.show?.(uploaded);
-      toast.success("Uploaded. The previous content is in the history.");
+      toast.success(tNow("doc.uploaded"));
       q.invalidateQueries({ queryKey: queryKeys.versions(docId) });
       q.invalidateQueries({ queryKey: queryKeys.document(docId) });
       q.invalidateQueries({ queryKey: queryKeys.comments(docId) });
@@ -121,7 +124,7 @@ function UploadVersionForm({
     onError: (e) => {
       const refused =
         e instanceof APIError && (e.code === "version_conflict" || e.code === "stale");
-      if (!refused) return void toast.error(errorMessage(e, "Upload failed"));
+      if (!refused) return void toast.error(errorMessage(e, tNow("doc.uploadFailed")));
       const { current_version_id: version, seq } = (e.details ?? {}) as {
         current_version_id?: string;
         seq?: number;
@@ -145,25 +148,22 @@ function UploadVersionForm({
       }}
     >
       <Input
-        placeholder="Change summary"
-        aria-label="Change summary"
+        placeholder={t("doc.changeSummary")}
+        aria-label={t("doc.changeSummary")}
         value={summary.value}
         onChange={(e) => summary.setValue(e.target.value)}
       />
-      <DraftNotice
-        draft={summary}
-        cameBack="Your summary from earlier came back. Choose the file again."
-      />
+      <DraftNotice draft={summary} cameBack={t("doc.summaryCameBack")} />
       <HtmlFileInput file={file} onFile={setFile} />
       {refused ? (
-        <Notice say="This document changed after you opened this form.">
+        <Notice say={t("doc.changedAfterOpen")}>
           <NoticeAction onClick={() => upload(refused.latest ?? live)}>
-            Replace anyway
+            {t("doc.replaceAnyway")}
           </NoticeAction>
         </Notice>
       ) : null}
       <Button type="submit" disabled={!file} busy={m.isPending}>
-        Upload
+        {t("doc.upload")}
       </Button>
     </form>
   );

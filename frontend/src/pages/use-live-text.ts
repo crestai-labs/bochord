@@ -63,6 +63,7 @@ import {
 } from "./live-screen";
 import { useApprovalNotes } from "./use-approval-notes";
 import { copyAction } from "./use-earlier-draft";
+import { t, type MessageKey } from "@/i18n";
 
 // A change in the frame goes to the server after this long, so that the
 // events of one key are one operation. It is too short to see.
@@ -85,16 +86,17 @@ const ASK_MS = 1_000;
 const REFUSED_TOAST = "live-text-refused";
 
 // The edits do not fit the document that the server has, or its source.
-const UNFIT = "This edit no longer fits the document, so it cannot save.";
+const unfit = () => t("doc.unfit");
 
 // The messages of an operation that the server refused, by the status of
 // the response, and for another status.
-const SERVER_REFUSALS: Record<number, string> = {
-  403: "You can no longer edit this document, so your text cannot save.",
-  404: "This document no longer exists, so your text cannot save.",
-  413: "This change is too large to save.",
+const SERVER_REFUSALS: Record<number, MessageKey> = {
+  403: "doc.refusedNoEdit",
+  404: "doc.refusedGone",
+  413: "doc.refusedTooLarge",
 };
-const REFUSED = "The server did not take this change, so it cannot save.";
+const refusedBy = (status: number) =>
+  (t as (key: MessageKey) => string)(SERVER_REFUSALS[status] ?? "doc.refusedByServer");
 
 // useLiveText keeps the rendered document and the server together, for
 // readers and editors. There is no save step: send gives what the editor
@@ -351,7 +353,7 @@ export function useLiveText(options: {
         return result ? draftText(refused.text?.base.tree, result) : "";
       }),
       cancel: {
-        label: "Discard my change",
+        label: t("doc.discardMyChange"),
         onClick: () => {
           refused.dirty = false;
           refused.unsent = refused.refusal = undefined;
@@ -474,14 +476,14 @@ export function useLiveText(options: {
               s.sync = "lost";
             } else lose(s);
             if (s.sync === "lost") s.dirty = true;
-            else if (!held) s.refusal = UNFIT;
+            else if (!held) s.refusal = unfit();
             break;
           }
           case "unfit":
-            s.refusal = UNFIT;
+            s.refusal = unfit();
             break;
           case "refused":
-            s.refusal = SERVER_REFUSALS[(e as APIError).status] ?? REFUSED;
+            s.refusal = refusedBy((e as APIError).status);
         }
       }
       report(s);

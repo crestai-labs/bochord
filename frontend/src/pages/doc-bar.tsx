@@ -70,7 +70,8 @@ import {
   type Document,
   type Principal,
 } from "@/api";
-import { canManageSharing } from "@/lib/constants";
+import { canManageSharing, folderTitle } from "@/lib/constants";
+import { usePersonalProject } from "@/components/browse/use-personal-project";
 import { useDocumentRole } from "@/lib/hooks";
 import { useEditDraft } from "@/lib/edit-drafts";
 import { queryKeys } from "@/lib/queryKeys";
@@ -87,6 +88,7 @@ import { useShowSaved } from "./use-show-saved";
 import { ModeButton } from "./doc-mode-button";
 import { HistoryDialog } from "./doc-history";
 import type { Viewer } from "./use-document-stream";
+import { t as tNow, useT } from "@/i18n";
 
 export function DocBar({
   title,
@@ -155,6 +157,7 @@ export function DocBar({
   shareOpen: boolean;
   onShareOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const nav = useNavigate();
   const q = useQueryClient();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -164,6 +167,9 @@ export function DocBar({
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [approvalsDialogOpen, setApprovalsDialogOpen] = useState(!!approvalsOpen);
   const backTo = parentFolder ? `/app/folders/${parentFolder.id}` : "/app/documents";
+  // A document in My project names it in the language of the reader. Only
+  // a folder of that name asks which project is the reader's.
+  const personal = usePersonalProject(parentFolder?.title === "My project");
   const config = useQuery({ queryKey: queryKeys.config(), queryFn: api.getConfig });
   const {
     isOwner: canManage,
@@ -216,10 +222,10 @@ export function DocBar({
   const del = useMutation({
     mutationFn: () => api.deleteDocument(docId),
     onSuccess: () => {
-      toast.success(`Deleted “${title}”.`);
+      toast.success(t("doc.deleted", { title }));
       q.invalidateQueries({ queryKey: queryKeys.documents() });
     },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onError: (e) => toast.error(errorMessage(e, t("doc.deleteFailed"))),
   });
   const labelsEnabled = config.data?.labels_enabled === true;
   const viewerActions = {
@@ -235,7 +241,10 @@ export function DocBar({
       folder={
         parentFolder && {
           to: `/app/folders/${parentFolder.id}`,
-          title: parentFolder.title,
+          title: folderTitle({
+            ...parentFolder,
+            personal: parentFolder.id === personal.data?.id,
+          }),
         }
       }
       title={
@@ -258,7 +267,7 @@ export function DocBar({
           {!previewing && accessUnknown ? (
             <LoadErrorLine query={accessUnknown} className="shrink-0 gap-2">
               <span className="sr-only lg:not-sr-only">
-                Could not check your access
+                {t("doc.accessCheckFailed")}
               </span>
             </LoadErrorLine>
           ) : null}
@@ -295,19 +304,19 @@ export function DocBar({
                   variant="chrome"
                   size="icon-sm"
                   className="relative shrink-0"
-                  tooltip="Share"
+                  tooltip={t("doc.share")}
                   aria-label={
                     requestsFailed
-                      ? "Share, requests for access did not load"
+                      ? t("doc.shareRequestsFailed")
                       : requestCount
-                        ? `Share, ${requestCount} ${requestCount === 1 ? "request" : "requests"} for access`
-                        : "Share"
+                        ? t("doc.shareRequests", { count: requestCount })
+                        : t("doc.share")
                   }
                   onPointerDown={() => {
                     const active = document.activeElement;
                     shareFrameFocusRef.current =
                       active instanceof HTMLIFrameElement &&
-                      active.title === "Rendered document"
+                      active.title === t("doc.renderedDocument")
                         ? active
                         : null;
                   }}
@@ -343,7 +352,7 @@ export function DocBar({
                   const target = event.target;
                   if (
                     target instanceof HTMLIFrameElement &&
-                    target.title === "Rendered document"
+                    target.title === t("doc.renderedDocument")
                   ) {
                     event.preventDefault();
                   }
@@ -359,8 +368,8 @@ export function DocBar({
             variant="chrome"
             size="icon-sm"
             className="relative shrink-0"
-            aria-label="More"
-            tooltip="More document actions"
+            aria-label={t("doc.more")}
+            tooltip={t("doc.moreActions")}
           >
             <MoreHorizontal className="size-4" />
             {/* A phone bar has no approvals icon: More carries its badge. */}
@@ -385,10 +394,13 @@ export function DocBar({
               {hasApprovals || canManage ? (
                 <DropdownItem onSelect={() => setApprovalsDialogOpen(true)}>
                   <ClipboardCheck className="size-4" />
-                  {hasApprovals ? "Approvals" : "Request approval"}
+                  {hasApprovals ? t("doc.approvals") : t("doc.requestApproval")}
                   {shownApprovals.total ? (
                     <span className="ml-auto pl-4 text-xs tabular-nums text-[var(--color-fg-muted)]">
-                      {shownApprovals.approved ?? 0} of {shownApprovals.total}
+                      {t("doc.approvedOf", {
+                        approved: shownApprovals.approved ?? 0,
+                        total: shownApprovals.total,
+                      })}
                     </span>
                   ) : null}
                 </DropdownItem>
@@ -399,12 +411,12 @@ export function DocBar({
           ) : null}
           {signIn ? null : <FavoriteItem docId={docId} />}
           <DropdownItem onSelect={() => setHistoryOpen(true)}>
-            <History className="size-4" /> History
+            <History className="size-4" /> {t("doc.history")}
           </DropdownItem>
           <DropdownItem
             onSelect={() => nav(`/app/d/${docId}?fullscreen=1&version=${current}`)}
           >
-            <Maximize2 className="size-4" /> Full screen
+            <Maximize2 className="size-4" /> {t("doc.fullScreen")}
             <Shortcut keys="Esc F" />
           </DropdownItem>
           <CursorsItem />
@@ -417,25 +429,25 @@ export function DocBar({
               )
             }
           >
-            <ExternalLink className="size-4" /> Open raw HTML
+            <ExternalLink className="size-4" /> {t("doc.openRawHtml")}
           </DropdownItem>
           <DropdownItem onSelect={() => void exportPDF()}>
-            <FileDown className="size-4" /> Export as PDF
+            <FileDown className="size-4" /> {t("doc.exportPdf")}
           </DropdownItem>
           <DropdownItem className="hidden sm:flex" onSelect={onShowShortcuts}>
-            <Keyboard className="size-4" /> Keyboard shortcuts
+            <Keyboard className="size-4" /> {t("doc.keyboardShortcuts")}
             <Shortcut keys="?" />
           </DropdownItem>
           {labelsEnabled || canManage || canEdit ? <DropdownSeparator /> : null}
           {labelsEnabled ? (
             <DropdownItem onSelect={() => setLabelsOpen(true)}>
-              <Tag className="size-4" /> Document labels
+              <Tag className="size-4" /> {t("doc.documentLabels")}
             </DropdownItem>
           ) : null}
           {canManage ? (
             <>
               <DropdownItem onSelect={() => (renameOnClose.current = true)}>
-                <Pencil className="size-4" /> Rename
+                <Pencil className="size-4" /> {t("doc.rename")}
               </DropdownItem>
               {canChangeContent ? (
                 <UploadVersionMenuItem onSelect={openUpload} />
@@ -446,23 +458,21 @@ export function DocBar({
             <DropdownItem disabled>
               <Pencil className="size-4" />
               <span className="flex flex-col">
-                Rename
-                <span className="text-xs">Only the owner can rename</span>
+                {t("doc.rename")}
+                <span className="text-xs">{t("doc.onlyOwnerRename")}</span>
               </span>
             </DropdownItem>
           ) : null}
           {canMove ? (
             <DropdownItem onSelect={() => setMoveOpen(true)}>
-              <FolderInput className="size-4" /> Move to folder
+              <FolderInput className="size-4" /> {t("doc.moveToFolder")}
             </DropdownItem>
           ) : canEdit ? (
             <DropdownItem disabled>
               <FolderInput className="size-4" />
               <span className="flex flex-col">
-                Move to folder
-                <span className="text-xs">
-                  Only an editor of its folder can move it
-                </span>
+                {t("doc.moveToFolder")}
+                <span className="text-xs">{t("doc.onlyFolderEditorMove")}</span>
               </span>
             </DropdownItem>
           ) : null}
@@ -473,7 +483,7 @@ export function DocBar({
                 onSelect={() => setDeleteOpen(true)}
                 className="text-[var(--color-danger)] data-[highlighted]:bg-red-50 dark:data-[highlighted]:bg-red-950/40"
               >
-                <Trash2 className="size-4" /> Delete document
+                <Trash2 className="size-4" /> {t("doc.deleteDocument")}
               </DropdownItem>
             </>
           ) : null}
@@ -544,7 +554,7 @@ export function DocBar({
       )}
       {signIn && (
         <Button size="sm" className="shrink-0" onClick={signIn}>
-          Sign in
+          {t("account.signIn")}
         </Button>
       )}
     </DocBarFrame>
@@ -577,6 +587,7 @@ function TitleField({
   title: string;
   onDone: (how: "enter" | "escape" | "away") => void;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const name = useEditDraft(`title:${docId}`, title, title);
   const key = queryKeys.document(docId);
@@ -594,7 +605,7 @@ function TitleField({
       q.setQueryData<Document>(key, (doc) =>
         doc?.title === next && context?.before ? context.before : doc,
       );
-      toast.error(errorMessage(e, "Rename failed"));
+      toast.error(errorMessage(e, t("doc.renameFailed")));
     },
     onSettled: () => {
       q.invalidateQueries({ queryKey: key });
@@ -607,7 +618,7 @@ function TitleField({
     <div className="relative w-full max-w-sm">
       <Input
         ref={field}
-        aria-label="Document title"
+        aria-label={t("doc.documentTitle")}
         value={name.value}
         onChange={(e) => name.setValue(e.target.value)}
         autoFocus
@@ -643,12 +654,12 @@ function TitleField({
         >
           <DraftNotice
             draft={name}
-            cameBack="Your title from earlier came back."
+            cameBack={t("doc.titleCameBack")}
             stale={{
-              say: "The document was renamed elsewhere. It is now:",
+              say: t("doc.renamedElsewhere"),
               quote: title,
-              take: "Use the new title",
-              keep: "Keep mine",
+              take: t("doc.useNewTitle"),
+              keep: t("common.keepMine"),
               onTake: () => {
                 name.discard();
                 onDone("away");
@@ -679,6 +690,7 @@ function DocTitle({
   renaming: boolean;
   onRenamingChange: (renaming: boolean) => void;
 }) {
+  const t = useT();
   // Enter and Esc give the focus back to the title, as a click away does not.
   // After a rename that a click started, the title gets no focus ring: the
   // browser shows one after any field, and it looks like the field stays.
@@ -712,7 +724,7 @@ function DocTitle({
       ref={button}
       type="button"
       title={title}
-      aria-label={`Rename ${title}`}
+      aria-label={t("doc.renameTitle", { title })}
       onClick={(e) => {
         // A click from the keyboard has no detail.
         clicked.current = e.detail > 0;
@@ -750,6 +762,7 @@ function Viewers({
   latest,
   ...actions
 }: { viewers: Viewer[]; latest: string } & ViewerActions) {
+  const t = useT();
   const shown = useWideScreen() ? 3 : 2;
   if (!viewers.length) return null;
   const hidden = viewers.slice(shown);
@@ -757,7 +770,7 @@ function Viewers({
     <motion.div
       layout="position"
       role="group"
-      aria-label="People viewing this document"
+      aria-label={t("doc.peopleViewing")}
       className="hidden shrink-0 items-center -space-x-1.5 sm:flex"
     >
       {viewers.slice(0, shown).map((viewer) => (
@@ -773,7 +786,7 @@ function Viewers({
           <DropdownTrigger asChild>
             <button
               type="button"
-              aria-label={`${hidden.length} more ${hidden.length === 1 ? "viewer" : "viewers"}`}
+              aria-label={t("doc.moreViewers", { count: hidden.length })}
               aria-pressed={hidden.some(
                 (viewer) => viewer.session === actions.followedSession,
               )}
@@ -806,14 +819,15 @@ function ViewerAvatar({
   latest,
   ...actions
 }: { viewer: Viewer; latest: string } & ViewerActions) {
+  const t = useT();
   // A context menu opens the same menu.
   const [menuOpen, setMenuOpen] = useState(false);
   const name = principalLabel(viewer.principal);
   const earlier = !!viewer.version && viewer.version !== latest;
   const following = viewer.session === actions.followedSession;
   const color = principalColor(viewer.principal);
-  let label = earlier ? `${name} · viewing an earlier edit` : name;
-  if (following) label = `Following ${name}`;
+  let label = earlier ? t("doc.viewingEarlier", { name }) : name;
+  if (following) label = t("doc.following", { name });
   return (
     <Dropdown open={menuOpen} onOpenChange={setMenuOpen}>
       <Tooltip label={label}>
@@ -868,19 +882,20 @@ function ViewerItems({
   onUnfollow,
   followedSession,
 }: { viewer: Viewer } & ViewerActions) {
+  const t = useT();
   const name = principalLabel(viewer.principal);
   return (
     <>
       <DropdownItem onSelect={() => onFollow(viewer)}>
-        <LocateFixed className="size-4" /> Jump to {name}
+        <LocateFixed className="size-4" /> {t("doc.jumpTo", { name })}
       </DropdownItem>
       {viewer.session === followedSession ? (
         <DropdownItem onSelect={onUnfollow}>
-          <EyeOff className="size-4" /> Stop following {name}
+          <EyeOff className="size-4" /> {t("doc.stopFollowing", { name })}
         </DropdownItem>
       ) : (
         <DropdownItem onSelect={() => onFollow(viewer, true)}>
-          <Eye className="size-4" /> Follow {name}
+          <Eye className="size-4" /> {t("doc.follow", { name })}
         </DropdownItem>
       )}
     </>
@@ -897,6 +912,7 @@ function StopFollowing({
   viewer: Viewer;
   onUnfollow: () => void;
 }) {
+  const t = useT();
   const name = principalLabel(viewer.principal);
   return (
     <motion.div className="shrink-0" {...rise}>
@@ -904,13 +920,15 @@ function StopFollowing({
         variant="ghost"
         size="sm"
         onClick={onUnfollow}
-        aria-label={`Stop following ${name}`}
-        tooltip={`Stop following ${name} (Esc)`}
+        aria-label={t("doc.stopFollowing", { name })}
+        tooltip={t("doc.stopFollowingEsc", { name })}
         style={{ background: principalColor(viewer.principal) }}
         className="gap-1.5 rounded-full pl-1 pr-2 text-white hover:opacity-90 touch:h-10"
       >
         <PersonAvatar who={viewer.principal} size={22} />
-        <span className="hidden max-w-32 truncate sm:inline">Following {name}</span>
+        <span className="hidden max-w-32 truncate sm:inline">
+          {t("doc.following", { name })}
+        </span>
         <X className="size-3.5" />
       </Button>
     </motion.div>
@@ -919,6 +937,7 @@ function StopFollowing({
 
 // FavoriteItem adds the document to the reader's favorites, or removes it.
 function FavoriteItem({ docId }: { docId: string }) {
+  const t = useT();
   const { unknown, loading, isFavorite, toggleFavorite } = useToggleFavorite(
     "document",
     docId,
@@ -929,18 +948,19 @@ function FavoriteItem({ docId }: { docId: string }) {
       onSelect={() => toggleFavorite.mutate(!isFavorite)}
     >
       <Star className={cn("size-4", isFavorite && "fill-current")} />
-      {isFavorite ? "Remove from favorites" : "Add to favorites"}
+      {isFavorite ? t("doc.removeFavorite") : t("doc.addFavorite")}
     </DropdownItem>
   );
 }
 
 // CursorsItem shows or hides the cursors of the other viewers.
 function CursorsItem() {
+  const t = useT();
   const shown = cursorsShownStore.useStore();
   const Icon = shown ? MousePointer2 : MousePointer2Off;
   return (
     <DropdownItem onSelect={() => cursorsShownStore.write(!shown)}>
-      <Icon className="size-4" /> {shown ? "Hide cursors" : "Show cursors"}
+      <Icon className="size-4" /> {shown ? t("doc.hideCursors") : t("doc.showCursors")}
       <Shortcut keys="Esc M" />
     </DropdownItem>
   );
@@ -959,15 +979,13 @@ function LabelsDialog({
   labels: string[];
   canEdit: boolean;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Document labels</DialogTitle>
-          <DialogDescription>
-            Add comma-separated labels. Labels are normalized to lowercase and can be
-            used from the documents search page.
-          </DialogDescription>
+          <DialogTitle>{t("doc.documentLabels")}</DialogTitle>
+          <DialogDescription>{t("doc.labelsDescription")}</DialogDescription>
         </DialogHeader>
         <LabelsForm
           docId={docId}
@@ -996,6 +1014,7 @@ function LabelsForm({
   canEdit: boolean;
   onSaved: () => void;
 }) {
+  const t = useT();
   const saved = labels.join(", ");
   const draft = useEditDraft(`labels:${docId}`, saved, saved);
   const qc = useQueryClient();
@@ -1013,12 +1032,12 @@ function LabelsForm({
       qc.invalidateQueries({ queryKey: queryKeys.document(docId) });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not update labels")),
+    onError: (e) => toast.error(errorMessage(e, t("doc.labelsUpdateFailed"))),
   });
   return (
     <>
       <Input
-        aria-label="Labels"
+        aria-label={t("doc.labels")}
         value={draft.value}
         onChange={(event) => draft.setValue(event.target.value)}
         placeholder="runbook, payments, onboarding"
@@ -1026,12 +1045,12 @@ function LabelsForm({
       />
       <DraftNotice
         draft={draft}
-        cameBack="Your labels from earlier came back. They are not saved yet."
+        cameBack={t("doc.labelsCameBack")}
         stale={{
-          say: "The labels changed elsewhere. They now say:",
-          quote: saved || "No labels",
-          take: "Use the new labels",
-          keep: "Keep mine",
+          say: t("doc.labelsChanged"),
+          quote: saved || t("doc.noLabels"),
+          take: t("doc.useNewLabels"),
+          keep: t("common.keepMine"),
         }}
       />
       <DialogFooter>
@@ -1041,7 +1060,7 @@ function LabelsForm({
             disabled={draft.stale}
             busy={save.isPending}
           >
-            Save labels
+            {t("doc.saveLabels")}
           </Button>
         ) : null}
       </DialogFooter>
@@ -1050,9 +1069,9 @@ function LabelsForm({
 }
 
 function principalLabel(p?: Principal) {
-  if (!p) return "Unknown";
+  if (!p) return tNow("doc.unknown");
   if (p.name) return p.name;
   if (p.email) return p.email;
-  if (p.type === "service_account") return p.id || "Service account";
-  return p.id || "Unknown";
+  if (p.type === "service_account") return p.id || tNow("common.serviceAccount");
+  return p.id || tNow("doc.unknown");
 }

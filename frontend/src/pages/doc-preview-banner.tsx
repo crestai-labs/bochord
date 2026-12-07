@@ -8,6 +8,7 @@ import { DocBanner } from "./doc-banner";
 import { useDoc } from "./doc-context";
 import { RestoreButton } from "./doc-history";
 import { useVersions } from "./use-versions";
+import { useT } from "@/i18n";
 
 // A reader who previews an earlier entry of the history (a shared ?version=
 // link, the History dialog, or a held comment draft) must not mistake it for
@@ -22,6 +23,7 @@ export function PreviewBanner({
   version?: Version;
   canRestore: boolean;
 }) {
+  const t = useT();
   const { showCurrent } = useDoc();
   // The entry, with its date and Restore, comes from the history. When the
   // history did not load, the banner says so, with Retry.
@@ -38,20 +40,16 @@ export function PreviewBanner({
             <RestoreButton docId={docId} version={version} />
           ) : null}
           <Button size="sm" variant="outline" onClick={showCurrent}>
-            Current document
+            {t("doc.currentDocument")}
           </Button>
         </>
       }
     >
-      {version?.created_at ? (
-        <>
-          This is the document as it was <RelativeTime iso={version.created_at} />.
-        </>
-      ) : failed ? (
-        "This is an earlier state of the document. The history did not load."
-      ) : (
-        "This is an earlier state of the document."
-      )}
+      {version?.created_at
+        ? t.rich("doc.asItWas", { time: <RelativeTime iso={version.created_at} /> })
+        : failed
+          ? t("doc.earlierHistoryFailed")
+          : t("doc.earlierState")}
     </DocBanner>
   );
 }

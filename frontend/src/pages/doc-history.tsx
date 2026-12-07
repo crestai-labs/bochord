@@ -21,6 +21,7 @@ import { principalLabel, principalNames } from "@/lib/principals";
 import { queryKeys } from "@/lib/queryKeys";
 import { useShowSaved } from "./use-show-saved";
 import { useVersions } from "./use-versions";
+import { t as tNow, useT } from "@/i18n";
 
 // HistoryDialog lists the versions of the document, the newest first. A
 // version is one sitting of editing, a push, an upload or a restore, and
@@ -43,6 +44,7 @@ export function HistoryDialog({
   canRestore: boolean;
   onSelectVersion: (versionID: string) => void;
 }) {
+  const t = useT();
   const versions = useVersions(docId);
   // The people and the line of the newest version change while people
   // type. The page does not read the versions again for each operation, so
@@ -63,20 +65,21 @@ export function HistoryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[12vh] max-w-2xl translate-y-0">
         <DialogHeader>
-          <DialogTitle>History</DialogTitle>
+          <DialogTitle>{t("doc.history")}</DialogTitle>
           <DialogDescription>
-            Open an entry to see the document as it was
-            {canRestore ? ", and restore it to bring it back." : "."}
+            {canRestore
+              ? t("doc.historyDescriptionRestore")
+              : t("doc.historyDescription")}
           </DialogDescription>
         </DialogHeader>
         {versions.isPending ? (
-          <div className="space-y-2" aria-label="Loading the history">
+          <div className="space-y-2" aria-label={t("doc.loadingHistory")}>
             <Skeleton className="h-24 rounded-xl" />
             <Skeleton className="h-24 rounded-xl" />
           </div>
         ) : versions.error ? (
           <LoadError
-            title="Could not load the history"
+            title={t("doc.historyFailed")}
             error={versions.error}
             query={versions}
           />
@@ -109,6 +112,7 @@ function HistoryRow({
   latest: string;
   onSelect: (versionID: string) => void;
 }) {
+  const t = useT();
   const viewing = version.id === current && current !== latest;
   // The people who typed in the version, or else the person who made it.
   const people = version.authors?.length
@@ -131,10 +135,12 @@ function HistoryRow({
         </span>
         {viewing ? (
           <Badge variant="accent">
-            <Check className="h-3 w-3" /> Viewing
+            <Check className="h-3 w-3" /> {t("doc.viewing")}
           </Badge>
         ) : null}
-        {version.id === latest ? <Badge variant="muted">Current</Badge> : null}
+        {version.id === latest ? (
+          <Badge variant="muted">{t("doc.current")}</Badge>
+        ) : null}
       </div>
       <span className="text-xs text-[var(--color-fg-muted)]">
         {people.length ? principalNames(people) : principalLabel()}
@@ -145,6 +151,7 @@ function HistoryRow({
 }
 
 function ChangeSummary({ version }: { version: Version }) {
+  const t = useT();
   const lines = changeSummaryLines(version.change_summary);
   const className = "text-sm text-[var(--color-fg-muted)]";
   if (lines.length > 1) {
@@ -158,7 +165,7 @@ function ChangeSummary({ version }: { version: Version }) {
   }
   return (
     <p className={className}>
-      {lines[0] || (version.number === 1 ? "Created" : "Edited")}
+      {lines[0] || (version.number === 1 ? t("doc.created") : t("doc.edited"))}
     </p>
   );
 }
@@ -175,6 +182,7 @@ export function RestoreButton({
   docId: string;
   version?: Version;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const showSaved = useShowSaved();
   const newest = useVersions(docId).data?.items.at(-1);
@@ -192,9 +200,9 @@ export function RestoreButton({
   };
   const undo = (previous: Version, title: string) =>
     toast.promise(restoreTo(previous).then(showSaved()), {
-      loading: "Undoing the restore…",
-      success: `Undid the restore of “${title}”.`,
-      error: (e) => errorMessage(e, "Could not undo the restore."),
+      loading: tNow("doc.undoingRestore"),
+      success: tNow("doc.undidRestore", { title }),
+      error: (e) => errorMessage(e, tNow("doc.undoRestoreFailed")),
     });
   const restore = useMutation({
     mutationFn: ({ to }: { to: Version; previous?: Version; title: string }) =>
@@ -202,14 +210,14 @@ export function RestoreButton({
     onSuccess: (restored, { previous, title }) =>
       restored.unchanged
         ? // The entry is the document as it is: nothing was restored.
-          toast.info(`“${title}” already has this content.`)
+          toast.info(tNow("doc.alreadyHasContent", { title }))
         : toast.success(
-            `Restored an earlier version of “${title}”.`,
+            tNow("doc.restoredEarlier", { title }),
             previous && {
-              action: { label: "Undo", onClick: () => undo(previous, title) },
+              action: { label: tNow("doc.undo"), onClick: () => undo(previous, title) },
             },
           ),
-    onError: (e) => toast.error(errorMessage(e, "Could not restore this entry.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.restoreFailed"))),
   });
   if (!version) return null;
   return (
@@ -229,7 +237,7 @@ export function RestoreButton({
       }
     >
       <RotateCcw className="h-4 w-4" />
-      Restore
+      {t("doc.restore")}
     </Button>
   );
 }

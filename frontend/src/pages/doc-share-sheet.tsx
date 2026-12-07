@@ -48,8 +48,10 @@ import {
   ROLE_RANK,
   BOT_DOMAIN_SUFFIX,
   ADDRESS_PATTERN,
+  roleLabel,
 } from "@/lib/constants";
 import { PersonAvatar } from "./doc-comment-parts";
+import { t as tNow, useT } from "@/i18n";
 
 const GENERAL_ACCESS_OPTIONS = [
   { value: GENERAL_ACCESS_NONE, label: "No access" },
@@ -87,6 +89,7 @@ export function ShareSheet({
     typeof SheetContent
   >["onInteractOutside"];
 }) {
+  const t = useT();
   const id = resourceId || docId || "";
   const isFolder = resourceType === "folder";
   const q = useQueryClient();
@@ -184,13 +187,13 @@ export function ShareSheet({
         : api.createGrant(id, address, role),
     // Only the words that were sent go from their field.
     onSuccess: (_, { address }) => {
-      if (!form.current) toast.success(`Shared with ${address}.`);
+      if (!form.current) toast.success(tNow("doc.sharedWith", { address }));
       draft.sent(address);
       invalidateAccess();
     },
     // The error shows under the field while the sheet is open.
     onError: (e) => {
-      if (!form.current) toast.error(errorMessage(e, "Couldn't share."));
+      if (!form.current) toast.error(errorMessage(e, tNow("doc.shareFailed")));
     },
   });
   // A confirmed change to inherited access. Its success closes only its own
@@ -216,7 +219,9 @@ export function ShareSheet({
       toast.error(
         errorMessage(
           e,
-          `Couldn't ${action === "revoke" ? "revoke" : "update"} access.`,
+          action === "revoke"
+            ? tNow("doc.revokeAccessFailed")
+            : tNow("doc.updateAccessFailed"),
         ),
       ),
   });
@@ -228,7 +233,7 @@ export function ShareSheet({
     onSuccess: () => {
       invalidateAccess();
     },
-    onError: (e) => toast.error(errorMessage(e, "Couldn't update access.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.updateAccessFailed"))),
   });
   const revokeDirectGrant = useMutation({
     mutationFn: (grantId: string) =>
@@ -236,7 +241,7 @@ export function ShareSheet({
     onSuccess: () => {
       invalidateAccess();
     },
-    onError: (e) => toast.error(errorMessage(e, "Couldn't revoke access.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.revokeAccessFailed"))),
   });
   const general = useMutation({
     mutationFn: async (next: string) => {
@@ -251,7 +256,7 @@ export function ShareSheet({
       else await api.setGeneralAccess(id, next);
     },
     onSuccess: invalidateAccess,
-    onError: (e) => toast.error(errorMessage(e, "Couldn't update general access.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.updateGeneralFailed"))),
   });
 
   // The inherited grant of a pending change, as the access list says now.
@@ -277,7 +282,7 @@ export function ShareSheet({
       item.principal?.name ||
       item.principal?.email ||
       item.principal?.id ||
-      "this principal";
+      tNow("doc.thisPrincipal");
     if (nextValue === "revoke") {
       setPendingChange({ label, source: src, action: "revoke" });
     } else {
@@ -293,7 +298,7 @@ export function ShareSheet({
   const handleGeneralInheritedChange = (nextValue: string) => {
     if (!canManageAccess) return;
     if (!anyoneInheritedSource?.grant_id) return;
-    const label = config.data?.everyone_label || "Everyone on this server";
+    const label = config.data?.everyone_label || tNow("doc.everyoneOnServer");
     if (nextValue === GENERAL_ACCESS_NONE) {
       setPendingChange({
         label,
@@ -340,11 +345,10 @@ export function ShareSheet({
       detail: u.name ? u.email : undefined,
       address: u.email || "",
       icon: <GrantAvatar principal={u} />,
-      disabledNote: grantees.has(u.email || "") ? "Has access" : undefined,
+      disabledNote: grantees.has(u.email || "") ? t("doc.hasAccess") : undefined,
     }));
 
-  const everyoneLabel = config.data?.everyone_label || "Everyone on this server";
-  const resourceLabel = project ? "project" : isFolder ? "folder" : "document";
+  const everyoneLabel = config.data?.everyone_label || t("doc.everyoneOnServer");
   const roleOptions = project ? PROJECT_ROLES : ROLES;
   // No user matches the field. The search finds every user, so the share
   // would fail.
@@ -354,9 +358,7 @@ export function ShareSheet({
     userSearch.isSuccess &&
     !userSearch.isFetching &&
     userSuggestions.length === 0;
-  const hint = noAccount
-    ? "No bochord user matches. They need to sign in once before you can share with them."
-    : "Search existing bochord users by email, or add a bot by its address.";
+  const hint = noAccount ? t("doc.noUserMatches") : t("doc.searchHint");
 
   return (
     <SheetContent
@@ -365,31 +367,48 @@ export function ShareSheet({
       onInteractOutside={onInteractOutside}
     >
       <SheetHeader>
-        <SheetTitle>{project ? "Members" : `Share ${resourceLabel}`}</SheetTitle>
+        <SheetTitle>
+          {project
+            ? t("doc.members")
+            : isFolder
+              ? t("doc.shareFolder")
+              : t("doc.shareDocument")}
+        </SheetTitle>
       </SheetHeader>
       <SheetBody>
         {pendingChange ? (
           <div className="space-y-3 rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-bg,var(--color-surface-muted))] p-4">
             <p className="text-sm font-medium">
-              {pendingChange.action === "revoke" ? "Remove" : "Change"} access for{" "}
-              {pendingChange.label}?
+              {pendingChange.action === "revoke"
+                ? t("doc.removeAccessFor", { name: pendingChange.label })
+                : t("doc.changeAccessFor", { name: pendingChange.label })}
             </p>
             <p className="text-xs text-[var(--color-fg-muted)]">
-              This access is inherited from{" "}
-              <span className="font-medium">
-                {pendingChange.source.resource_title || "a project"}
-              </span>
-              .
-              {pendingChange.action === "revoke"
-                ? " Removing it will affect everyone who accesses items through that folder."
-                : " Changing it will affect everyone who accesses items through that folder."}
+              {t.rich(
+                pendingChange.action === "revoke"
+                  ? "doc.inheritedRemove"
+                  : "doc.inheritedChange",
+                {
+                  source: (
+                    <span className="font-medium">
+                      {pendingChange.source.resource_title || t("doc.aProject")}
+                    </span>
+                  ),
+                },
+              )}
             </p>
             {pendingMoved ? (
               <Notice
-                say={`This access changed elsewhere. It is ${pendingNow ? `${pendingNow.role} now` : "removed now"}.`}
+                say={
+                  pendingNow
+                    ? t("doc.accessChangedTo", {
+                        role: roleLabel(pendingNow.role).toLowerCase(),
+                      })
+                    : t("doc.accessRemovedNow")
+                }
               >
                 <NoticeAction onClick={() => setPendingChange(null)}>
-                  Cancel the change
+                  {t("doc.cancelChange")}
                 </NoticeAction>
               </Notice>
             ) : null}
@@ -399,7 +418,7 @@ export function ShareSheet({
                 variant="outline"
                 onClick={() => setPendingChange(null)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 size="sm"
@@ -411,8 +430,8 @@ export function ShareSheet({
                 onClick={confirmPending}
               >
                 {pendingChange.action === "revoke"
-                  ? "Remove from folder"
-                  : "Change on folder"}
+                  ? t("doc.removeFromFolder")
+                  : t("doc.changeOnFolder")}
               </Button>
             </div>
           </div>
@@ -425,13 +444,9 @@ export function ShareSheet({
               >
                 <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]" />
                 <div>
-                  <p className="font-medium">
-                    Sharing is read-only for your access level.
-                  </p>
+                  <p className="font-medium">{t("doc.readOnlySharing")}</p>
                   <p className="mt-1 text-xs leading-5 text-[var(--color-fg-muted)]">
-                    {project
-                      ? "You can see who has access and copy the link, but only an admin of the project changes its members."
-                      : "You can see who has access and copy the link, but you need at least editor access to change sharing."}
+                    {project ? t("doc.readOnlyProject") : t("doc.readOnlyDoc")}
                   </p>
                 </div>
               </div>
@@ -452,9 +467,9 @@ export function ShareSheet({
               >
                 <div>
                   <Combobox
-                    aria-label="Person or bot"
+                    aria-label={t("doc.personOrBot")}
                     aria-invalid={!!m.error || undefined}
-                    placeholder="Email or bot address"
+                    placeholder={t("doc.emailOrBot")}
                     value={address}
                     onValueChange={(next) => {
                       draft.setValue(next);
@@ -466,7 +481,7 @@ export function ShareSheet({
                   {m.error ? (
                     <div className="mt-1.5 flex items-start gap-2">
                       <p role="alert" className="text-xs text-[var(--color-danger)]">
-                        {errorMessage(m.error, "Couldn't share.")}
+                        {errorMessage(m.error, t("doc.shareFailed"))}
                       </p>
                       {/* With no account to share with, the link is the next step. */}
                       {noAccount ? (
@@ -477,26 +492,26 @@ export function ShareSheet({
                           className="shrink-0"
                           onClick={() => invite.copy(shareURL)}
                         >
-                          <CopyLabel copied={invite.copied} idle="Copy invite link" />
+                          <CopyLabel
+                            copied={invite.copied}
+                            idle={t("doc.copyInviteLink")}
+                          />
                         </Button>
                       ) : null}
                     </div>
                   ) : userSearch.isError ? (
                     <LoadErrorLine query={userSearch} className="mt-1.5">
-                      Could not search people. You can still enter a full email.
+                      {t("doc.searchFailedEmail")}
                     </LoadErrorLine>
                   ) : (
                     <p className="mt-1.5 text-xs text-[var(--color-fg-muted)]">
                       {hint}
                     </p>
                   )}
-                  <DraftNotice
-                    draft={draft}
-                    cameBack="Your words from earlier came back. Nothing is shared yet."
-                  />
+                  <DraftNotice draft={draft} cameBack={t("doc.shareCameBack")} />
                 </div>
                 <RoleMenu
-                  label="Access role"
+                  label={t("doc.accessRole")}
                   value={role}
                   options={roleOptions}
                   onChange={setRole}
@@ -512,19 +527,19 @@ export function ShareSheet({
                   }
                   busy={m.isPending}
                 >
-                  Share
+                  {t("doc.share")}
                 </Button>
               </fieldset>
             </form>
             {accessRequests.data?.items.length || accessRequests.isError ? (
               <div className="mt-6">
                 <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-fg-muted)]">
-                  Requests for access
+                  {t("doc.requestsForAccess")}
                 </h4>
                 <div className="space-y-1">
                   {accessRequests.isError && !accessRequests.data ? (
                     <LoadErrorLine query={accessRequests}>
-                      Could not load the requests for access.
+                      {t("doc.requestsLoadFailed")}
                     </LoadErrorLine>
                   ) : null}
                   {accessRequests.data?.items.map((request) => (
@@ -540,7 +555,7 @@ export function ShareSheet({
             ) : null}
             <div className="mt-6">
               <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-fg-muted)]">
-                People and groups with access
+                {t("doc.peopleWithAccess")}
               </h4>
               <div className="space-y-1">
                 {access.isLoading ? (
@@ -550,11 +565,11 @@ export function ShareSheet({
                   </>
                 ) : access.error && !access.data ? (
                   <LoadErrorLine query={access}>
-                    Could not load who has access. Access changes wait until it loads.
+                    {t("doc.accessLoadFailed")}
                   </LoadErrorLine>
                 ) : namedItems.length === 0 ? (
                   <div className="text-xs text-[var(--color-fg-muted)]">
-                    No people or bots added yet.
+                    {t("doc.noPeopleYet")}
                   </div>
                 ) : (
                   namedItems.map((item) => {
@@ -567,7 +582,7 @@ export function ShareSheet({
                     const principalLabel =
                       item.principal.name ||
                       item.principal.email ||
-                      (isOwner ? "Owner" : item.principal.id);
+                      (isOwner ? t("common.roleOwner") : item.principal.id);
                     return (
                       <div
                         key={item.principal.type + ":" + item.principal.id}
@@ -577,7 +592,9 @@ export function ShareSheet({
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium">
                             {principalLabel}
-                            {item.principal?.type === "service_account" ? " (bot)" : ""}
+                            {item.principal?.type === "service_account"
+                              ? t("doc.botSuffix")
+                              : ""}
                           </div>
                           {item.principal?.name && item.principal?.email ? (
                             <div className="truncate text-xs text-[var(--color-fg-muted)]">
@@ -587,22 +604,26 @@ export function ShareSheet({
                           {isOwner ? null : (
                             <div className="truncate text-[11px] text-[var(--color-fg-muted)]">
                               {inherited && src
-                                ? `Inherited from ${src.resource_title || "a project"}`
+                                ? t("doc.inheritedFromShort", {
+                                    title: src.resource_title || t("doc.aProject"),
+                                  })
                                 : folder
-                                  ? `Owner of ${folder.resource_title || "a project"}`
+                                  ? t("doc.ownerOf", {
+                                      title: folder.resource_title || t("doc.aProject"),
+                                    })
                                   : isGroup
-                                    ? "Google Group · direct access"
-                                    : "Direct access"}
+                                    ? t("doc.googleGroupDirect")
+                                    : t("doc.directAccess")}
                             </div>
                           )}
                         </div>
                         {isOwner ? (
                           <span className="text-xs font-medium text-[var(--color-fg-muted)]">
-                            Owner
+                            {t("common.roleOwner")}
                           </span>
                         ) : (
                           <RoleMenu
-                            label="Access role"
+                            label={t("doc.accessRole")}
                             value={item.effective_role}
                             options={roleOptions}
                             disabled={
@@ -624,13 +645,13 @@ export function ShareSheet({
             </div>
             <div className="mt-6">
               <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-fg-muted)]">
-                General access
+                {t("doc.generalAccess")}
               </h4>
               <div className="flex items-center justify-between gap-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm">
                 <span className="truncate">{everyoneLabel}</span>
                 {anyoneEffectiveRole ? (
                   <RoleMenu
-                    label="General access role"
+                    label={t("doc.generalAccessRole")}
                     value={anyoneEffectiveRole}
                     options={GENERAL_ACCESS_OPTIONS}
                     disabled={!canManageAccess || general.isPending}
@@ -648,7 +669,7 @@ export function ShareSheet({
                   />
                 ) : access.isError ? (
                   <span className="shrink-0 text-xs text-[var(--color-fg-muted)]">
-                    Unknown
+                    {t("doc.unknown")}
                   </span>
                 ) : (
                   <Skeleton className="h-8 w-24" />
@@ -659,7 +680,11 @@ export function ShareSheet({
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-medium">
-                    {project ? "Project" : isFolder ? "Folder" : "Document"} link
+                    {project
+                      ? t("doc.projectLink")
+                      : isFolder
+                        ? t("doc.folderLink")
+                        : t("doc.documentLink")}
                   </div>
                   <p
                     ref={link.ref}
@@ -675,7 +700,7 @@ export function ShareSheet({
                   className="shrink-0"
                   onClick={() => link.copy(shareURL)}
                 >
-                  <CopyLabel copied={link.copied} idle="Copy link" />
+                  <CopyLabel copied={link.copied} idle={t("doc.copyLink")} />
                 </Button>
               </div>
             </div>
@@ -695,10 +720,11 @@ function CopyLabel({
   copied: ReturnType<typeof useCopy>["copied"];
   idle: string;
 }) {
+  const t = useT();
   if (copied === "done")
     return (
       <>
-        <Check className="h-4 w-4" /> Copied
+        <Check className="h-4 w-4" /> {t("common.copied")}
       </>
     );
   if (copied === "failed")
@@ -707,7 +733,7 @@ function CopyLabel({
         role="status"
         className="flex items-center gap-1.5 text-[var(--color-danger)]"
       >
-        <X className="h-4 w-4" /> Could not copy
+        <X className="h-4 w-4" /> {t("common.copyFailed")}
       </span>
     );
   return (
@@ -740,18 +766,19 @@ function AccessRequestRow({
   request: AccessRequest;
   onDone: () => void;
 }) {
+  const t = useT();
   const [role, setRole] = useState<string>(DEFAULT_ROLE);
   // A bot has no email. Its name is its address.
   const address = requester.email || requester.name || "";
   const share = useMutation({
     mutationFn: () => api.createGrant(docId, address, role),
     onSuccess: onDone,
-    onError: (e) => toast.error(errorMessage(e, "Couldn't share.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.shareFailed"))),
   });
   const decline = useMutation({
     mutationFn: () => api.declineAccessRequest(docId, requester),
     onSuccess: onDone,
-    onError: (e) => toast.error(errorMessage(e, "Couldn't decline the request.")),
+    onError: (e) => toast.error(errorMessage(e, tNow("doc.declineFailed"))),
   });
   const busy = share.isPending || decline.isPending;
   return (
@@ -761,16 +788,16 @@ function AccessRequestRow({
       <div className="min-w-0 flex-1 basis-28">
         <div className="truncate font-medium">
           {requester.name || requester.email || requester.id}
-          {requester.type === "service_account" ? " (bot)" : ""}
+          {requester.type === "service_account" ? t("doc.botSuffix") : ""}
         </div>
         <div className="truncate text-xs text-[var(--color-fg-muted)]">
           {requester.name && requester.email ? `${requester.email} · ` : null}
-          <RelativeTime iso={requested_at} prefix="Asked" />
+          <RelativeTime iso={requested_at} prefix={t("account.asked")} />
         </div>
       </div>
       <div className="ml-auto flex items-center gap-2">
         <RoleMenu
-          label={`Role for ${address}`}
+          label={t("doc.roleFor", { address })}
           value={role}
           options={ROLES}
           onChange={setRole}
@@ -783,20 +810,20 @@ function AccessRequestRow({
           className="shrink-0"
           disabled={!address || busy}
           busy={share.isPending}
-          aria-label={`Share with ${address}`}
+          aria-label={t("doc.shareWith", { address })}
           onClick={() => share.mutate()}
         >
-          Share
+          {t("doc.share")}
         </Button>
         <Button
           type="button"
           size="icon"
           variant="ghost"
           className="h-8 w-8 shrink-0"
-          tooltip="Decline"
+          tooltip={t("doc.decline")}
           disabled={busy}
           busy={decline.isPending}
-          aria-label={`Decline ${address}`}
+          aria-label={t("doc.declineName", { address })}
           onClick={() => decline.mutate()}
         >
           <X className="h-4 w-4" />
@@ -826,7 +853,11 @@ function RoleMenu({
   disabled?: boolean;
   className?: string;
 }) {
-  const current = options.find((o) => o.value === value)?.label ?? value;
+  const t = useT();
+  // The labels of the options are in English: the words come from the role.
+  const word = (role: string) =>
+    role === GENERAL_ACCESS_NONE ? t("doc.noAccessNote") : roleLabel(role);
+  const current = word(value);
   return (
     <Dropdown>
       <DropdownTrigger asChild disabled={disabled}>
@@ -849,7 +880,7 @@ function RoleMenu({
             onSelect={() => o.value !== value && onChange(o.value)}
           >
             <Check className={cn("h-4 w-4", o.value !== value && "invisible")} />
-            {o.label}
+            {word(o.value)}
           </DropdownItem>
         ))}
         {onRemove ? (
@@ -859,7 +890,7 @@ function RoleMenu({
               onSelect={onRemove}
               className="pl-8 text-[var(--color-danger)] data-[highlighted]:bg-red-50 dark:data-[highlighted]:bg-red-950/40"
             >
-              Remove access
+              {t("doc.removeAccess")}
             </DropdownItem>
           </>
         ) : null}

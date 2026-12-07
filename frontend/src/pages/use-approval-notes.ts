@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, type Principal } from "@/api";
 import { principalNames, samePrincipal } from "@/lib/principals";
 import { queryKeys } from "@/lib/queryKeys";
+import { t } from "@/i18n";
 
 const APPROVALS_TOAST = "live-text-approvals";
 
@@ -43,7 +44,7 @@ export function useApprovalNotes(docId: string) {
       noted.current = version;
       const approvers = await approvedOn(version);
       if (approvers.length)
-        toast.info(`Your change asks ${principalNames(approvers)} to approve again.`, {
+        toast.info(t("doc.asksApproveAgain", { names: principalNames(approvers) }), {
           id: APPROVALS_TOAST,
         });
     },
@@ -75,6 +76,8 @@ export function useApprovalNotes(docId: string) {
 // approvalsText says that the approvals of people are reset or restored.
 function approvalsText(people: Principal[], change: "reset" | "restored") {
   if (!people.length) return "";
-  const many = people.length > 1;
-  return `The ${many ? "approvals" : "approval"} of ${principalNames(people)} ${many ? "are" : "is"} ${change}.`;
+  const vars = { count: people.length, names: principalNames(people) };
+  return change === "reset"
+    ? t("doc.approvalsReset", vars)
+    : t("doc.approvalsRestored", vars);
 }

@@ -54,6 +54,7 @@ import {
 } from "./doc-comment-parts";
 import { CommentBody } from "./doc-comment-text";
 import { READ_DELAY_MS } from "./use-comment-reads";
+import { useT } from "@/i18n";
 
 const QUOTE_PREVIEW = 160;
 // How long a reply that a link names stays tinted.
@@ -83,15 +84,16 @@ function PlacementBadge({
   moved: boolean;
   className?: string;
 }) {
+  const t = useT();
   if (moved)
     return (
       <Badge variant="muted" className={className}>
-        Moved: its element is gone
+        {t("comments.movedElementGone")}
       </Badge>
     );
   return lost ? (
     <Badge variant="warning" className={className}>
-      Not found in this version
+      {t("comments.notFoundInVersion")}
     </Badge>
   ) : null;
 }
@@ -121,6 +123,7 @@ export function CommentComposer({
   draft: CommentDraft;
   onPosted?: (id: string) => void;
 }) {
+  const t = useT();
   const {
     docId,
     version,
@@ -170,9 +173,9 @@ export function CommentComposer({
     // The words go back in the field, and the toast sends them again.
     onError: (e, sent) => {
       edit((now) => sentBack(sent, now));
-      toast.error(errorMessage(e, "Could not add comment"), {
+      toast.error(errorMessage(e, t("comments.addFailed")), {
         id: draft.id,
-        action: { label: "Retry", onClick: () => post(sent) },
+        action: { label: t("common.retry"), onClick: () => post(sent) },
       });
     },
   });
@@ -194,14 +197,14 @@ export function CommentComposer({
       <div className="flex min-h-6 items-center gap-2">
         {self ? <PersonAvatar who={self} /> : null}
         <span className="min-w-0 flex-1 truncate text-xs font-semibold">
-          {self ? principalLabel(self) : "New comment"}
+          {self ? principalLabel(self) : t("comments.newComment")}
         </span>
-        <CloseButton label="Discard comment" onClick={discard} />
+        <CloseButton label={t("comments.discardComment")} onClick={discard} />
       </div>
       <div className="ml-7">
         {unanchoredComments.has(draft.id) && (
           <Badge variant="warning" className="mt-1">
-            Not found in this version
+            {t("comments.notFoundInVersion")}
           </Badge>
         )}
         <Quote
@@ -214,7 +217,7 @@ export function CommentComposer({
         ) : null}
         {isAgentRequest(text.body) ? (
           <p className="mt-1 text-xs text-[var(--color-fg-muted)]">
-            Agents with access to this document read comments.
+            {t("comments.agentsRead")}
           </p>
         ) : null}
       </div>
@@ -224,8 +227,8 @@ export function CommentComposer({
           onChange={edit}
           onSubmit={post}
           pending={create.isPending}
-          placeholder="Add a comment…"
-          sendLabel="Post comment"
+          placeholder={t("comments.addPlaceholder")}
+          sendLabel={t("comments.postComment")}
           autoFocus
           conflict={conflict}
           // Words that the app put in an agent request did not come back.
@@ -249,6 +252,7 @@ export function CommentThread({
   // The reader posted the thread just now, and goes on in its reply field.
   focusReply?: boolean;
 }) {
+  const t = useT();
   const {
     docId,
     signIn,
@@ -296,7 +300,7 @@ export function CommentThread({
             className="h-auto p-0 text-xs"
             onClick={() => setPlacingPin(c.id)}
           >
-            Move pin
+            {t("comments.movePin")}
           </Button>
         ) : null}
       </div>
@@ -310,7 +314,7 @@ export function CommentThread({
               <ResolveButton c={c} docId={docId} className={HEADER_ACTION} />
             ) : null}
             <MoreMenu c={c} docId={docId} thread className={HEADER_ACTION} />
-            <CloseButton label="Close comment" onClick={onClose} />
+            <CloseButton label={t("comments.closeComment")} onClick={onClose} />
           </>
         }
       />
@@ -343,17 +347,18 @@ export function DeletedThread({
   texts: MentionDraft[];
   onClose: () => void;
 }) {
+  const t = useT();
   const { docId } = useDoc();
   return (
     <div className="px-3 pb-3 pt-3">
       <div className="flex min-h-6 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-xs font-semibold">
-          Thread deleted
+          {t("comments.threadDeleted")}
         </span>
-        <CloseButton label="Close" onClick={onClose} />
+        <CloseButton label={t("common.close")} onClick={onClose} />
       </div>
       <LostWords
-        what="This thread was deleted."
+        what={t("comments.threadWasDeleted")}
         texts={texts}
         onDiscard={() => {
           forgetWords(docId, { id });
@@ -382,6 +387,7 @@ type Unsent = {
 // reach after its view closed, also when its thread is gone. A thread counts
 // as gone only once the comments load.
 function useUnsent(): Unsent[] {
+  const t = useT();
   const { docId, comments, commentsLoading, commentsError, drafts, discardDraft } =
     useDoc();
   const replies = useReplyDrafts(docId);
@@ -394,9 +400,9 @@ function useUnsent(): Unsent[] {
       commentsLoading || commentsError
         ? undefined
         : !c
-          ? "Thread deleted"
+          ? t("comments.threadDeleted")
           : !kept
-            ? "Reply deleted"
+            ? t("comments.replyDeletedShort")
             : undefined;
     return { open: thread, gone, quote: c ? anchorLabel(c) : "" };
   };
@@ -406,7 +412,7 @@ function useUnsent(): Unsent[] {
       .map((d) => ({
         key: d.id,
         open: d.id,
-        label: "Draft",
+        label: t("comments.draft"),
         quote: anchorLabel({ selected_text: d.quote, anchor: d.anchor }),
         texts: textsOf(d),
         updatedAt: d.updatedAt,
@@ -414,7 +420,7 @@ function useUnsent(): Unsent[] {
       })),
     ...Object.entries(replies).map(([thread, reply]) => ({
       key: `reply:${thread}`,
-      label: "Draft reply",
+      label: t("comments.draftReply"),
       ...place(thread),
       texts: textsOf(reply),
       updatedAt: reply.updatedAt,
@@ -424,7 +430,7 @@ function useUnsent(): Unsent[] {
       .filter(([, edit]) => changed(edit))
       .map(([id, edit]) => ({
         key: `edit:${id}`,
-        label: "Unsent edit",
+        label: t("comments.unsentEdit"),
         ...place(edit.thread, id),
         texts: textsOf(edit),
         updatedAt: edit.updatedAt,
@@ -436,7 +442,12 @@ function useUnsent(): Unsent[] {
 const LIST_FILTERS = [...COMMENT_FILTERS, "for you"] as const;
 const LIST_ROW =
   "w-full rounded-lg px-2 py-2 text-left transition-colors hover:bg-[var(--color-surface-muted)] focus-visible:-outline-offset-2 aria-[current]:bg-[var(--color-accent-muted)]";
-const countLabel = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const FILTER_LABELS = {
+  all: "comments.filterAll",
+  open: "comments.filterOpen",
+  resolved: "comments.filterResolved",
+  "for you": "comments.filterForYou",
+} as const;
 type ListFilter = (typeof LIST_FILTERS)[number];
 
 // mentions tells whether a thread mentions the reader, in its first comment
@@ -465,6 +476,7 @@ export function CommentsList({
   retry: RetryQuery;
   onClose: () => void;
 }) {
+  const t = useT();
   const {
     comments,
     commentsLoading,
@@ -509,18 +521,26 @@ export function CommentsList({
   // Drafts are the reader's own words in open threads, not yet sent.
   const all = useUnsent();
   const unsent = filter === "all" || filter === COMMENT_STATUS.open ? all : [];
-  const drafted = unsent.length ? countLabel(unsent.length, "draft") : "";
+  const drafted = unsent.length
+    ? t("comments.draftCount", { count: unsent.length })
+    : "";
   return (
     <div className="flex max-h-full min-h-0 flex-col">
       <div className="shrink-0 border-b border-[var(--color-border)] px-4 pt-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">Comments</h2>
+          <h2 className="text-sm font-semibold">{t("comments.comments")}</h2>
           {!commentsLoading && !commentsError && (
             <span
               className="text-xs text-[var(--color-fg-muted)] tabular-nums"
-              aria-label={[`${items.length} comment threads (${filter})`, drafted]
+              aria-label={[
+                t("comments.threadCountFiltered", {
+                  count: items.length,
+                  filter: t(FILTER_LABELS[filter]),
+                }),
+                drafted,
+              ]
                 .filter(Boolean)
-                .join(", ")}
+                .join(t("comments.listSeparator"))}
             >
               {items.length}
               {drafted && ` · ${drafted}`}
@@ -529,7 +549,7 @@ export function CommentsList({
           <span className="ml-auto flex items-center gap-1">
             {signIn ? (
               <Button type="button" variant="outline" size="sm" onClick={onPlacePin}>
-                Sign in to comment
+                {t("comments.signInToComment")}
               </Button>
             ) : (
               <Button
@@ -537,19 +557,19 @@ export function CommentsList({
                 variant="ghost"
                 size="icon"
                 onClick={onPlacePin}
-                aria-label="Comment on a spot"
-                tooltip="Comment on a spot (C)"
+                aria-label={t("comments.commentOnSpot")}
+                tooltip={t("comments.commentOnSpotKey")}
                 className="h-8 w-8 text-[var(--color-fg-muted)]"
               >
                 <MapPin className="h-4 w-4" />
               </Button>
             )}
-            <CloseButton label="Close comments" onClick={onClose} />
+            <CloseButton label={t("comments.closeComments")} onClick={onClose} />
           </span>
         </div>
         <div
           role="group"
-          aria-label="Filter comments"
+          aria-label={t("comments.filterComments")}
           className="mt-1 flex gap-4 text-xs"
         >
           {(signIn ? COMMENT_FILTERS : LIST_FILTERS).map((f) => (
@@ -565,14 +585,14 @@ export function CommentsList({
                   : "border-transparent text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]",
               )}
             >
-              {f}
+              {t(FILTER_LABELS[f])}
             </button>
           ))}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {unsent.length ? (
-          <ul aria-label="Drafts" className="mb-1 space-y-1">
+          <ul aria-label={t("comments.drafts")} className="mb-1 space-y-1">
             {unsent.map((d) => (
               <li key={d.key} className="relative">
                 <button
@@ -600,7 +620,7 @@ export function CommentsList({
                     ))}
                     {d.gone || d.texts.length > 1 ? (
                       <Badge variant={d.gone ? "warning" : "muted"} className="mt-1">
-                        {d.gone ?? "Two versions, from two tabs"}
+                        {d.gone ?? t("comments.twoVersions")}
                       </Badge>
                     ) : null}
                   </span>
@@ -613,7 +633,7 @@ export function CommentsList({
                     onClick={() => copyWords(d.texts)}
                     className="h-7 px-2 text-xs text-[var(--color-fg-muted)]"
                   >
-                    Copy my text
+                    {t("common.copyMyText")}
                   </Button>
                   <Button
                     type="button"
@@ -622,7 +642,7 @@ export function CommentsList({
                     onClick={d.discard}
                     className="h-7 px-2 text-xs text-[var(--color-fg-muted)]"
                   >
-                    Discard
+                    {t("common.discard")}
                   </Button>
                 </span>
               </li>
@@ -637,8 +657,8 @@ export function CommentsList({
         ) : commentsError ? (
           <EmptyState
             icon={<CloudOff className="h-5 w-5" />}
-            title="Could not load comments"
-            description="Check your connection, then try again."
+            title={t("comments.loadFailed")}
+            description={t("common.checkConnection")}
             action={<RetryButton query={retry} variant="outline" size="sm" />}
           />
         ) : items.length === 0 ? (
@@ -673,13 +693,13 @@ export function CommentsList({
                       <span className="ml-auto flex shrink-0 items-center gap-2 empty:hidden">
                         {c.status === COMMENT_STATUS.resolved ? (
                           <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                            Resolved
+                            {t("comments.resolved")}
                           </span>
                         ) : null}
                         {c.unread ? (
                           <span
                             role="img"
-                            aria-label="Unread"
+                            aria-label={t("comments.unread")}
                             className="size-2 rounded-full bg-[var(--color-accent)]"
                           />
                         ) : null}
@@ -697,8 +717,7 @@ export function CommentsList({
                       />
                       {c.replies?.length ? (
                         <span className="mt-0.5 block text-xs text-[var(--color-fg-muted)]">
-                          {c.replies.length}{" "}
-                          {c.replies.length === 1 ? "reply" : "replies"}
+                          {t("comments.replyCount", { count: c.replies.length })}
                         </span>
                       ) : null}
                     </span>
@@ -720,11 +739,12 @@ function CommentsEmptyState({
   filter: ListFilter;
   signedOut: boolean;
 }) {
+  const t = useT();
   const titles: Record<ListFilter, string> = {
-    all: "No comments yet",
-    open: "No open comments",
-    resolved: "No resolved comments yet",
-    "for you": "No comments mention you",
+    all: t("comments.emptyAll"),
+    open: t("comments.emptyOpen"),
+    resolved: t("comments.emptyResolved"),
+    "for you": t("comments.emptyForYou"),
   };
   return (
     <EmptyState
@@ -732,10 +752,10 @@ function CommentsEmptyState({
       title={titles[filter]}
       description={
         filter === COMMENT_STATUS.resolved
-          ? "Resolved conversations will appear here."
+          ? t("comments.emptyResolvedText")
           : signedOut
-            ? "Sign in to start a thread."
-            : "Select text, or press C and click a spot, to start a thread."
+            ? t("comments.emptySignedOut")
+            : t("comments.emptyText")
       }
     />
   );

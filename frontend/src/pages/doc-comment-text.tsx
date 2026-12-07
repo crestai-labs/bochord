@@ -26,6 +26,7 @@ import {
   type MentionDraft,
   type TextSelection,
 } from "@/lib/comment-mentions";
+import { useT } from "@/i18n";
 
 // The text of a comment: the field that writes it, with @mention suggestions,
 // and the body that shows it, with mentions and web links marked.
@@ -52,6 +53,7 @@ export function MentionTextarea({
   // field do not move it.
   action?: ReactNode;
 }) {
+  const t = useT();
   const ref = useRef<HTMLTextAreaElement>(null);
   const beforeInputSelection = useRef<TextSelection | null>(null);
   // Caret position to apply right after the commit that renders an accepted
@@ -180,7 +182,7 @@ export function MentionTextarea({
   const accept = (user: UserPrincipal) => {
     if (!target) return;
     if (draft.mentions.length >= MAX_COMMENT_MENTIONS) {
-      toast.error(`A comment can mention up to ${MAX_COMMENT_MENTIONS} people.`);
+      toast.error(t("comments.mentionLimit", { count: MAX_COMMENT_MENTIONS }));
       setClosed(query);
       return;
     }
@@ -266,7 +268,7 @@ export function MentionTextarea({
             <div
               id={listID}
               role="listbox"
-              aria-label="Mention people"
+              aria-label={t("comments.mentionPeople")}
               style={position}
               className="fixed z-[100] max-h-60 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-lg"
             >
@@ -311,25 +313,26 @@ export function MentionTextarea({
         : null}
       {draft.mentions.length > 0 && (
         <p className="mt-1 text-xs text-[var(--color-accent)]" aria-live="polite">
-          Mentioned:{" "}
-          {[
-            ...new Map(
-              draft.mentions.map((m) => [
-                m.principal.id,
-                mentionPrincipalLabel(m.principal),
-              ]),
-            ).values(),
-          ].join(", ")}
+          {t("comments.mentioned", {
+            names: [
+              ...new Map(
+                draft.mentions.map((m) => [
+                  m.principal.id,
+                  mentionPrincipalLabel(m.principal),
+                ]),
+              ).values(),
+            ].join(t("comments.listSeparator")),
+          })}
         </p>
       )}
       {target && !visible && (
         <div className="mt-1 flex items-center gap-2 text-xs text-[var(--color-fg-muted)]">
           <p className="min-w-0 flex-1" role={result?.failed ? "alert" : undefined}>
             {result?.failed
-              ? "Could not search people. Your words stay."
+              ? t("comments.peopleSearchFailed")
               : result && suggestions.length === 0
-                ? `No one matches @${query}.`
-                : "Choose a person from suggestions to notify them."}
+                ? t("comments.noOneMatches", { query })
+                : t("comments.chooseToNotify")}
           </p>
           {result?.failed ? (
             <Button
@@ -341,7 +344,7 @@ export function MentionTextarea({
                 setAttempt((n) => n + 1);
               }}
             >
-              Retry
+              {t("common.retry")}
             </Button>
           ) : null}
         </div>

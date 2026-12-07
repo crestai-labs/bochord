@@ -3,6 +3,7 @@ import type { DefaultTreeAdapterTypes as P5 } from "parse5";
 import { parseSource, tagSource, type SourceTree } from "@/lib/source-edits";
 import type { ProbeResult } from "../../bridge/script-text";
 import type { Locator, ScriptChange } from "../../bridge/source-pieces";
+import { t } from "@/i18n";
 
 // Script text is text that a document's own script shows. When it comes from
 // one string in the source, an editor can change that string. These helpers
@@ -235,9 +236,8 @@ export async function checkScriptChange(
   render: Render,
 ): Promise<{ places: number } | { refused: string }> {
   const found = await findLiterals(loaded.source, before);
-  if (found.length !== 1)
-    return { refused: "This text does not come from one string in the script." };
-  if (!after.trim()) return { refused: "Script text cannot be empty." };
+  if (found.length !== 1) return { refused: t("doc.scriptNotOneString") };
+  if (!after.trim()) return { refused: t("doc.scriptEmpty") };
   const changed = replaceLiteral(loaded.source, found[0], after);
   // The elements after the string move by the change in its length. The
   // probe gives them their loaded offsets, so that the locator finds them.
@@ -252,7 +252,7 @@ export async function checkScriptChange(
   if ("refused" in shown) return shown;
   return shown.text?.trim() === after.trim()
     ? { places: shown.places }
-    : { refused: NOT_SHOWN };
+    : { refused: t("doc.scriptNotShown") };
 }
 
 // checkCodeChange makes sure that the page shows a change of the code of a
@@ -278,8 +278,6 @@ export async function checkCodeChange(
   return "refused" in shown ? shown : { places: shown.places };
 }
 
-const NOT_SHOWN = "The page does not show the new text where you typed it.";
-
 // placesOf renders two tagged sources, and gives the number of places where
 // the second shows to in place of from, and the text at locator. As many
 // places must stop showing from as start showing to. The scripts must throw
@@ -295,9 +293,9 @@ async function placesOf(
     sources.map((html) => render(html, locator, strings)),
   );
   if (now.errors > was.errors || now.texts < was.texts)
-    return { refused: "This change stops a script on the page." };
+    return { refused: t("doc.scriptStops") };
   const places = now.counts[1] - was.counts[1];
   return places >= 1 && was.counts[0] - now.counts[0] === places
     ? { places, text: now.text }
-    : { refused: NOT_SHOWN };
+    : { refused: t("doc.scriptNotShown") };
 }

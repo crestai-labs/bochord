@@ -13,6 +13,7 @@ import { principalColor, principalLabel } from "@/lib/principals";
 import { queryKeys } from "@/lib/queryKeys";
 import { useDoc } from "./doc-context";
 import { useFrameMessage } from "./use-frame-message";
+import { t } from "@/i18n";
 
 // Typing in these, or in an open dialog or menu, keeps its keys.
 const TYPING = 'input,textarea,select,[contenteditable="true"],[contenteditable=""]';
@@ -128,7 +129,7 @@ export function useCommentPins(
       }
       api
         .patchComment(docId, id, { anchor: { ...anchor, quote: anchor.quote ?? "" } })
-        .catch(() => toast.error("Could not move the comment."))
+        .catch(() => toast.error(t("comments.moveFailed")))
         .finally(() => q.invalidateQueries({ queryKey: queryKeys.comments(docId) }));
     },
     [drafts, moveDraft, docId, q],

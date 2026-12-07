@@ -6,6 +6,7 @@ import { commentTicks } from "@/lib/comment-ticks";
 import { useClientHeight } from "@/lib/use-client-height";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { useDoc } from "./doc-context";
+import { useT } from "@/i18n";
 
 const SNIPPET_LENGTH = 80;
 // Ticks closer than the height of one tick's target would stack, so they
@@ -23,6 +24,7 @@ const snippet = (c: Comment) => {
 // scrolling, and open one. Threads at one place share a tick with their
 // count, which opens each of them in turn.
 export function CommentMap({ comments }: { comments: Comment[] }) {
+  const t = useT();
   const {
     commentPositions,
     documentHeight,
@@ -70,8 +72,10 @@ export function CommentMap({ comments }: { comments: Comment[] }) {
         const quotes = ids.map((id) => snippet(byId.get(id)!)).filter(Boolean);
         const total = ticks!.length;
         const label = many
-          ? `Comments ${first} to ${first + ids.length - 1} of ${total}`
-          : `Comment ${first} of ${total}${quotes[0] ? `: ${quotes[0]}` : ""}`;
+          ? t("comments.mapRange", { first, last: first + ids.length - 1, total })
+          : quotes[0]
+            ? t("comments.mapOneQuote", { first, total, quote: quotes[0] })
+            : t("comments.mapOne", { first, total });
         return (
           <button
             key={ids[0]}

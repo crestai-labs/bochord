@@ -13,6 +13,7 @@ import {
 } from "@/lib/text-drafts";
 import { randomId } from "@/lib/uuid";
 import { applied, passing } from "./live-load";
+import { t } from "@/i18n";
 
 const COPIED_TOAST = "live-text-copied";
 const EARLIER_TOAST = "live-text-earlier";
@@ -52,12 +53,12 @@ export function useEarlierDraft(docId: string, owner?: string) {
         if (done) ids.delete(id);
       }
       if (!on || !failed.size) return;
-      toast.error("You have text in this document that was not saved.", {
+      toast.error(t("doc.unsavedText"), {
         id: EARLIER_TOAST,
         duration: Infinity,
         action: copyAction(async () => [...failed.values()].join("\n\n")),
         cancel: {
-          label: "Discard my change",
+          label: t("doc.discardMyChange"),
           onClick: () => failed.forEach((_, id) => removeTextDraft(owner, docId, id)),
         },
       });
@@ -151,7 +152,7 @@ const sourceAt = (docId: string, version: string, seq: number) =>
 // stays after a copy, so that the reader can still choose.
 export function copyAction(text: () => Promise<string>): ExternalToast["action"] {
   return {
-    label: "Copy my text",
+    label: t("common.copyMyText"),
     onClick: (event) => {
       event.preventDefault();
       void copy(text);
@@ -162,8 +163,8 @@ export function copyAction(text: () => Promise<string>): ExternalToast["action"]
 async function copy(text: () => Promise<string>) {
   try {
     await navigator.clipboard.writeText(await text());
-    toast.success("Your text is copied.", { id: COPIED_TOAST });
+    toast.success(t("common.textCopied"), { id: COPIED_TOAST });
   } catch {
-    toast.error("Could not copy your text.", { id: COPIED_TOAST });
+    toast.error(t("common.textCopyFailed"), { id: COPIED_TOAST });
   }
 }
