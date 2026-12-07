@@ -229,10 +229,11 @@ async function expectCleanupResponse(response: APIResponse, operation: string) {
   );
 }
 
+let sharedProject: Promise<string> | undefined;
+
 export class BochordAPI {
   private readonly documentIDs = new Set<string>();
   private readonly folderIDs = new Set<string>();
-  private projectID?: Promise<string>;
 
   constructor(private readonly request: APIRequestContext) {}
 
@@ -252,11 +253,18 @@ export class BochordAPI {
     this.folderIDs.delete(id);
   }
 
-  // project is a project of the test, made on first use: a document lives
-  // in a project.
+  // project is the project of the documents of the tests, made once for each
+  // worker and kept: a document lives in a project, and a delete of a folder
+  // for each test would spend the budget of access changes.
   project(): Promise<string> {
-    this.projectID ??= this.createFolder(uniqueName("E2E project")).then((f) => f.id);
-    return this.projectID;
+    sharedProject ??= this.request
+      .post("/v1/folders", {
+        headers: this.writeHeaders(),
+        data: { title: uniqueName("E2E project") },
+      })
+      .then((r) => responseJSON<{ id: string }>(r, "create the project of the tests"))
+      .then((f) => f.id);
+    return sharedProject;
   }
 
   async createFolder(title: string, parentFolderID?: string): Promise<{ id: string }> {
