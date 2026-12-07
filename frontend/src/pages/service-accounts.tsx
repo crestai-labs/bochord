@@ -123,7 +123,13 @@ export function ServiceAccountsPage() {
                           </div>
                         )}
                       </div>
-                      {sa.disabled && <Badge variant="warning">disabled</Badge>}
+                      {sa.disabled && (
+                        <Badge variant="warning">
+                          {sa.admin_disabled
+                            ? "suspended by an administrator"
+                            : "disabled"}
+                        </Badge>
+                      )}
                     </button>
                   </li>
                 );

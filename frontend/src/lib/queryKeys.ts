@@ -41,4 +41,7 @@ export const queryKeys = {
     ["approvals", doc, version || "current"] as const,
   // Prefix key matching approval decisions for every version of a document.
   approvalsAll: (doc: string) => ["approvals", doc] as const,
+  // Prefix key matching every list of the administration.
+  adminAll: () => ["admin"] as const,
+  admin: (list: string) => ["admin", list] as const,
 };
