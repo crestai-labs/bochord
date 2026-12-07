@@ -4,6 +4,8 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { FileText, Folder as FolderIcon } from "lucide-react";
 import { api, docTitle, type Favorite } from "@/api";
 import { queryKeys } from "@/lib/queryKeys";
+import { folderTitle } from "@/lib/constants";
+import { useT } from "@/i18n";
 
 // The reader's favorite documents and folders, each a link of an icon and a
 // title on one line, so that the list also fits a narrow sidebar. The
@@ -19,6 +21,7 @@ export function FavoritesList({
   className?: string;
   listClassName?: string;
 }) {
+  const t = useT();
   const favorites = useQuery({
     queryKey: queryKeys.favorites(),
     queryFn: api.listFavorites,
@@ -27,7 +30,7 @@ export function FavoritesList({
   const titles = useQueries({
     queries: items.map((f) => ({
       queryKey: titleKey(f),
-      queryFn: (): Promise<{ title?: string }> =>
+      queryFn: (): Promise<{ title?: string; personal?: boolean }> =>
         f.resource_type === "folder"
           ? api.getFolder(f.resource_id)
           : api.getDocument(f.resource_id),
@@ -38,11 +41,13 @@ export function FavoritesList({
   const rows = items.flatMap((f, i) => {
     const title = titles[i];
     // A failed refresh keeps the last data: the row goes all the same.
-    return title?.data && !title.isError ? [{ ...f, title: title.data.title }] : [];
+    return title?.data && !title.isError
+      ? [{ ...f, title: title.data.title, personal: title.data.personal }]
+      : [];
   });
   if (!rows.length) return null;
   return (
-    <nav aria-label="Favorites" className={className}>
+    <nav aria-label={t("browse.favorites")} className={className}>
       {heading}
       <ul className={listClassName}>
         {rows.map((row) => {
@@ -63,7 +68,12 @@ export function FavoritesList({
                   <FileText className="h-4 w-4 shrink-0 text-[var(--color-fg-muted)]" />
                 )}
                 <span className="truncate">
-                  {folder ? row.title || "Untitled" : docTitle(row)}
+                  {folder
+                    ? folderTitle({
+                        title: row.title || t("browse.untitled"),
+                        personal: row.personal,
+                      })
+                    : docTitle(row)}
                 </span>
               </Link>
             </li>

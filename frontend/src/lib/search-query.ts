@@ -1,14 +1,16 @@
 // Helpers for the Slack-style document search language. The server owns the
 // meaning of a query; these helpers only find, mark, and replace its tokens.
 
+// The keys are the syntax of the search, in every language. The hint is the
+// key of a message.
 export const SEARCH_MODIFIERS = [
-  { key: "title", hint: "Documents with a word in the title" },
-  { key: "from", hint: "Documents from a person" },
-  { key: "in", hint: "Documents in a folder" },
-  { key: "before", hint: "Updated before a date" },
-  { key: "after", hint: "Updated after a date" },
-  { key: "on", hint: "Updated on a date" },
-  { key: "during", hint: "Updated during a week, month, or year" },
+  { key: "title", hint: "browse.searchHintTitle" },
+  { key: "from", hint: "browse.searchHintFrom" },
+  { key: "in", hint: "browse.searchHintIn" },
+  { key: "before", hint: "browse.searchHintBefore" },
+  { key: "after", hint: "browse.searchHintAfter" },
+  { key: "on", hint: "browse.searchHintOn" },
+  { key: "during", hint: "browse.searchHintDuring" },
 ] as const;
 
 export const DATE_KEYS = new Set(["before", "after", "on", "during"]);

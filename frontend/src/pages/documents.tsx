@@ -30,6 +30,7 @@ import {
   hasDocumentSearchOperators,
   searchTokens,
 } from "@/lib/search-query";
+import { t, useT } from "@/i18n";
 
 // useDocumentPages is the documents of a search, a page at a time.
 function useDocumentPages(q: string, enabled: boolean) {
@@ -47,7 +48,8 @@ function useDocumentPages(q: string, enabled: boolean) {
 }
 
 export function DocumentsPage() {
-  useTitle("Projects");
+  const t = useT();
+  useTitle(t("browse.projects"));
   // The search is in the URL, so Back from a result returns to the results.
   // Each key writes the field to the URL at once, in place of the history
   // entry, so that a result opened at once keeps the whole query, and Back
@@ -152,13 +154,13 @@ export function DocumentsPage() {
     <Page>
       <section className="pb-12 pt-8 text-center md:pb-16 md:pt-16">
         <p className="enter text-lg text-[var(--color-fg-muted)]">
-          {name ? `Hi, ${name}` : "Welcome back"}
+          {name ? t("browse.greeting", { name }) : t("browse.welcomeBack")}
         </p>
         <h1
           className="enter mt-2 text-[32px] font-normal leading-tight tracking-[-0.02em] md:text-[44px]"
           style={beat(1)}
         >
-          What did your agents publish?
+          {t("browse.heroTitle")}
         </h1>
         <div className="enter mx-auto mt-8 max-w-2xl" style={beat(2)}>
           <DocumentSearchInput value={q} onChange={search} />
@@ -170,7 +172,7 @@ export function DocumentsPage() {
             className="enter mb-4 flex items-center justify-between gap-2"
             style={beat(3)}
           >
-            <h2 className="text-base font-semibold">Results</h2>
+            <h2 className="text-base font-semibold">{t("browse.results")}</h2>
             <ViewModeToggle />
           </div>
           <SearchResults
@@ -191,11 +193,13 @@ export function DocumentsPage() {
           <FavoritesList
             className="enter mb-8"
             listClassName="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
-            heading={<h2 className="mb-2 text-base font-semibold">Favorites</h2>}
+            heading={
+              <h2 className="mb-2 text-base font-semibold">{t("browse.favorites")}</h2>
+            }
           />
           {favorites.isError ? (
             <LoadErrorLine boxed query={favorites}>
-              Could not load your favorites. The stars do not show.
+              {t("browse.favoritesFailedStars")}
             </LoadErrorLine>
           ) : null}
           {/* A bot has no My project. */}
@@ -206,22 +210,26 @@ export function DocumentsPage() {
               favoriteIds={favoriteIds}
             />
           ) : null}
-          <section className="enter mb-10" style={beat(3)} aria-label="Projects">
-            <SectionHeading title="Projects">
+          <section
+            className="enter mb-10"
+            style={beat(3)}
+            aria-label={t("browse.projects")}
+          >
+            <SectionHeading title={t("browse.projects")}>
               <Button
                 variant="outline"
                 size="md"
-                aria-label="New project"
+                aria-label={t("browse.newProject")}
                 onClick={() => setNewProjectOpen(true)}
                 className="shrink-0 px-3 sm:px-4"
               >
                 <Plus className="h-3.5 w-3.5 sm:mr-1.5" />{" "}
-                <span className="hidden sm:inline">New project</span>
+                <span className="hidden sm:inline">{t("browse.newProject")}</span>
               </Button>
             </SectionHeading>
             {projects.error && !projects.data ? (
               <LoadError
-                title="Could not load projects"
+                title={t("browse.projectsFailed")}
                 error={projects.error}
                 query={projects}
               />
@@ -265,38 +273,35 @@ function SearchResults({
   favoriteIds: Set<string>;
   clear: () => void;
 }) {
+  const t = useT();
   return (
     <>
       {foldersFailed ? (
         <LoadErrorLine boxed query={folderResults}>
-          Could not load folders. Documents show below.
+          {t("browse.foldersFailedDocsBelow")}
         </LoadErrorLine>
       ) : null}
       {docs.isRefetchError ? (
         <LoadErrorLine boxed query={docs}>
-          Could not refresh the documents. The list may be out of date.
+          {t("browse.refreshFailed")}
         </LoadErrorLine>
       ) : null}
       {docs.error && !docs.data ? (
         invalidSearch ? (
           <EmptyState
-            title="Search query not valid"
+            title={t("browse.invalidQuery")}
             description={errorMessage(docs.error)}
           />
         ) : (
-          <LoadError
-            title="Could not search documents"
-            error={docs.error}
-            query={docs}
-          />
+          <LoadError title={t("browse.searchFailed")} error={docs.error} query={docs} />
         )
       ) : entries.length === 0 ? (
         <EmptyState
-          title="No matches"
+          title={t("browse.noMatches")}
           description={noMatches(q)}
           action={
             <Button variant="outline" onClick={clear}>
-              Clear search
+              {t("browse.clearSearch")}
             </Button>
           }
         />
@@ -315,7 +320,7 @@ function SearchResults({
           query={{ isFetching: docs.isFetchingNextPage, refetch: docs.fetchNextPage }}
           className="mx-auto mt-6 max-w-md"
         >
-          Could not load more documents.
+          {t("browse.moreFailed")}
         </LoadErrorLine>
       ) : docs.hasNextPage && !docs.isPlaceholderData ? (
         <div className="mt-6 flex justify-center">
@@ -324,7 +329,7 @@ function SearchResults({
             disabled={docs.isFetchingNextPage}
             onClick={() => docs.fetchNextPage()}
           >
-            Show more documents
+            {t("browse.showMore")}
           </Button>
         </div>
       ) : null}
@@ -335,14 +340,15 @@ function SearchResults({
 // The page of a reader with no project: a project holds the documents, and
 // the agent publishes into one.
 function EmptyDocs({ onNewProject }: { onNewProject: () => void }) {
+  const t = useT();
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <EmptyState
-        title="No projects yet"
-        description="A project holds documents and the people who see them. Make one, or ask an admin of a project to add you."
+        title={t("browse.noProjects")}
+        description={t("browse.noProjectsText")}
         action={
           <Button variant="outline" onClick={onNewProject}>
-            <Plus className="h-4 w-4" /> New project
+            <Plus className="h-4 w-4" /> {t("browse.newProject")}
           </Button>
         }
       />
@@ -350,14 +356,13 @@ function EmptyDocs({ onNewProject }: { onNewProject: () => void }) {
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-[var(--color-accent-muted)] text-[var(--color-accent)]">
           <Sparkles className="h-5 w-5" />
         </div>
-        <h3 className="text-base font-semibold">Set up your agent</h3>
+        <h3 className="text-base font-semibold">{t("browse.setUpAgent")}</h3>
         <p className="mt-1 text-sm text-[var(--color-fg-muted)]">
-          Documents are published by your AI agent into a project. Install the bochord
-          CLI on the machine where it runs, and sign in once.
+          {t("browse.setUpAgentText")}
         </p>
         <div className="mt-4">
           <Button asChild>
-            <Link to="/app/settings/developers">Set up the CLI</Link>
+            <Link to="/app/settings/developers">{t("browse.setUpCli")}</Link>
           </Button>
         </div>
       </div>
@@ -370,13 +375,12 @@ function EmptyDocs({ onNewProject }: { onNewProject: () => void }) {
 function noMatches(q: string) {
   const tokens = searchTokens(q);
   const words = tokens
-    .filter((t) => !t.key)
-    .map((t) => t.text)
+    .filter((tk) => !tk.key)
+    .map((tk) => tk.text)
     .join(" ");
-  const filters = tokens.filter((t) => t.key).map((t) => t.text);
-  if (!filters.length)
-    return `We read every page of every document. "${words}" is not on any of them.`;
-  const named = `the ${filters.length === 1 ? "filter" : "filters"} ${filters.join(" ")}`;
-  if (!words) return `No documents match ${named}.`;
-  return `No documents that match ${named} have "${words}" on a page.`;
+  const filters = tokens.filter((tk) => tk.key).map((tk) => tk.text);
+  if (!filters.length) return t("browse.noMatchWords", { words });
+  const named = { count: filters.length, filters: filters.join(" ") };
+  if (!words) return t("browse.noMatchFilters", named);
+  return t("browse.noMatchBoth", { ...named, words });
 }
