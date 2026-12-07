@@ -388,9 +388,82 @@ export type ServiceAccount = {
   id: string;
   name: string;
   disabled?: boolean;
+  // Stopped by an administrator: only an administrator starts it again.
+  admin_disabled?: boolean;
   owner?: Principal;
 };
 export type ServiceAccountKey = { id: string; name: string };
+
+// The administration of the deployment (/v1/admin), for an administrator. It
+// names people, bots and projects, never what is in a project.
+export type AdminPerson = {
+  id: string;
+  email: string;
+  name: string;
+  disabled: boolean;
+};
+export type AdminPrincipal = {
+  type: Principal["type"];
+  id: string;
+  email?: string;
+  name: string;
+  disabled: boolean;
+};
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string;
+  first_login_at?: string;
+  last_login_at?: string;
+  disabled: boolean;
+  disabled_at?: string;
+  admin: boolean;
+  projects: number;
+  service_accounts: number;
+};
+export type AdminServiceAccount = {
+  id: string;
+  name: string;
+  owner: AdminPerson;
+  created_at: string;
+  disabled: boolean;
+  // Stopped by an administrator, not by its owner.
+  admin_disabled: boolean;
+  last_used_at?: string;
+};
+// A project. Of My project of a person, only its owner and its documents.
+export type AdminProject = {
+  id: string;
+  title?: string;
+  personal: boolean;
+  owner: AdminPrincipal;
+  members?: number;
+  everyone: boolean;
+  documents: number;
+  last_updated?: string;
+};
+export type AdminMember = { principal: AdminPrincipal; role: string };
+// A document whose scripts run. The title only of one the reader may read.
+export type AdminScript = {
+  document_id: string;
+  readable: boolean;
+  title?: string;
+  project_id: string;
+  project_title?: string;
+  project_personal: boolean;
+  owner: AdminPrincipal;
+  allowed_at?: string;
+};
+export type AdminAction = {
+  id: string;
+  actor: AdminPerson;
+  action: string;
+  target_type: string;
+  target_id: string;
+  target_label: string;
+  detail?: string;
+  at: string;
+};
 
 export class APIError extends Error {
   constructor(
@@ -479,6 +552,8 @@ export const api = {
       principal: Principal;
       user?: Principal;
       service_account?: unknown;
+      // An administrator of the deployment.
+      admin?: boolean;
     }>("/v1/me"),
   loginURL: (redirect: string = location.pathname + location.search) =>
     `/v1/auth/google/start?mode=web&redirect=${encodeURIComponent(redirect)}`,
@@ -879,6 +954,36 @@ export const api = {
       `/v1/documents/${doc}/access-requests/${requester.type}/${encodeURIComponent(requester.id)}`,
       { method: "DELETE" },
     ),
+  // Administration, for an administrator of the deployment.
+  adminUsers: () => request<{ items: AdminUser[] }>("/v1/admin/users"),
+  adminSetUserDisabled: (id: string, disabled: boolean) =>
+    request<void>(`/v1/admin/users/${id}/${disabled ? "disable" : "enable"}`, {
+      method: "POST",
+    }),
+  adminServiceAccounts: () =>
+    request<{ items: AdminServiceAccount[] }>("/v1/admin/service-accounts"),
+  adminSetServiceAccountDisabled: (id: string, disabled: boolean) =>
+    request<void>(
+      `/v1/admin/service-accounts/${id}/${disabled ? "disable" : "enable"}`,
+      { method: "POST" },
+    ),
+  adminProjects: () => request<{ items: AdminProject[] }>("/v1/admin/projects"),
+  adminProjectMembers: (id: string) =>
+    request<{ items: AdminMember[] }>(`/v1/admin/projects/${id}/members`),
+  // Only the project of a stopped person moves.
+  adminTransferProject: (id: string, address: string) =>
+    request<void>(`/v1/admin/projects/${id}/owner`, {
+      method: "POST",
+      body: JSON.stringify({ address }),
+    }),
+  adminScripts: () =>
+    request<{ items: AdminScript[]; per_document: boolean }>("/v1/admin/scripts"),
+  adminSetScriptsAllowed: (doc: string, allowed: boolean) =>
+    request<void>(
+      `/v1/admin/scripts/${encodeURIComponent(doc)}/${allowed ? "allow" : "revoke"}`,
+      { method: "POST" },
+    ),
+  adminActions: () => request<{ items: AdminAction[] }>("/v1/admin/actions"),
   // Favorites
   listFavorites: () => request<{ items: Favorite[] }>("/v1/favorites"),
   putFavorite: (resourceType: string, resourceId: string) =>

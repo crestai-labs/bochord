@@ -8,6 +8,7 @@ import {
   Monitor,
   Moon,
   RotateCw,
+  ShieldCheck,
   Sun,
   Terminal,
   User as UserIcon,
@@ -222,6 +223,7 @@ export function AccountItems({ user }: { user: Principal }) {
   const nav = useNavigate();
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
+  const admin = useMe().data?.admin;
   return (
     <>
       <div className="px-2 py-2">
@@ -240,6 +242,11 @@ export function AccountItems({ user }: { user: Principal }) {
       <DropdownItem onSelect={() => nav("/app/settings/service-accounts")}>
         <Bot className="h-4 w-4" /> Bots
       </DropdownItem>
+      {admin ? (
+        <DropdownItem onSelect={() => nav("/app/admin")}>
+          <ShieldCheck className="h-4 w-4" /> Administration
+        </DropdownItem>
+      ) : null}
       <DropdownSeparator />
       <DropdownLabel>Theme</DropdownLabel>
       {(

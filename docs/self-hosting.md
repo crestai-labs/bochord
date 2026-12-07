@@ -658,7 +658,8 @@ address they sign in with (any case):
 BOCHORD_ADMIN_EMAILS=alice@acme.com,bob@acme.com
 ```
 
-An administrator gets the `/v1/admin` API; anyone else gets 404 from it. Remove an address and restart the server: that person is no
+An administrator gets Administration in the account menu (`/app/admin`) and the
+`/v1/admin` API; anyone else gets neither (404). Remove an address and restart the server: that person is no
 longer an administrator. Nothing else makes one, and a bot never is one, even
 a bot that an administrator owns.
 
@@ -686,7 +687,8 @@ administration shows no document titles, no names of folders below a project,
 no bodies and no comments.
 
 Each action of an administrator is recorded: who, when, what, and on whom. The
-newest 200 are at `GET /v1/admin/actions`.
+newest 200 show at the bottom of the Administration page
+(`GET /v1/admin/actions`).
 
 ## Disabling users and revoking sessions
 

@@ -42,3 +42,9 @@ staticPasswords:
     hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
     username: reviewer
     userID: 5b0d2c1e-7f4a-4c39-9a8e-2f6d1b3c4e5a
+  # A person whom the administration e2e suspends, as one who left.
+  - email: retiree@example.com
+    # bcrypt of "password"
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+    username: retiree
+    userID: 9c3e1f7a-2b4d-4e6f-8a1c-3d5e7f9b1c2d

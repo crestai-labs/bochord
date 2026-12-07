@@ -111,6 +111,8 @@ services:
       BOCHORD_OIDC_PROVIDER_NAME: Dex
       # The login gate: the domain of the Dex dev users.
       BOCHORD_ORG_DOMAINS: example.com
+      # The administrator of the server: the first Dex dev user.
+      BOCHORD_ADMIN_EMAILS: ${BOCHORD_ADMIN_EMAILS:-admin@example.com}
 
       # Dev-only value; generate your own for anything beyond localhost.
       SESSION_SECRET: dev-only-session-secret-0123456789abcdef

@@ -16,6 +16,7 @@ import { FolderPage } from "@/pages/folder";
 import { ServiceAccountsPage } from "@/pages/service-accounts";
 import { DevelopersPage } from "@/pages/developers";
 import { ProfilePage } from "@/pages/profile";
+import { AdminPage } from "@/pages/admin";
 import { NotFoundPage } from "@/pages/not-found";
 import { retryQuery, toastQueryError } from "@/lib/query-retry";
 import { finishLegacySignOut } from "@/lib/auth-state";
@@ -52,6 +53,7 @@ function App() {
                 />
                 <Route path="settings/profile" element={<ProfilePage />} />
                 <Route path="settings/developers" element={<DevelopersPage />} />
+                <Route path="admin" element={<AdminPage />} />
                 <Route
                   path="developers"
                   element={<Navigate to="/app/settings/developers" replace />}
