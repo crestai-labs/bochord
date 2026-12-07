@@ -10,6 +10,7 @@ import (
 
 	"github.com/crestai-labs/bochord/api/internal/auth"
 	"github.com/crestai-labs/bochord/api/internal/repo"
+	"github.com/crestai-labs/bochord/api/internal/server"
 )
 
 // personalEnv is My project of fixtureOwner with a folder "Secret plans" in
@@ -315,4 +316,33 @@ func TestBotsDoNotWriteToTheirOwnersPersonalProject(t *testing.T) {
 	})
 	assertStatus(t, rr, http.StatusNotFound)
 	assertStatus(t, p.as(bot, http.MethodGet, "/v1/documents/"+p.hidden, ""), http.StatusForbidden)
+}
+
+// TestPersonalProjectSkipsTheDefaultSharing: a server that shares each new
+// document with everyone does not share what is put in My project. The
+// uploader may still ask for it.
+func TestPersonalProjectSkipsTheDefaultSharing(t *testing.T) {
+	e := newConfiguredTestEnv(t, server.Config{Environment: "test", DefaultDocPermission: repo.RoleViewer})
+	rr := do(t, e.h, http.MethodGet, "/v1/projects/personal", "", map[string]string{"X-Test-Principal": principalHeader(fixtureOwner)})
+	assertStatus(t, rr, http.StatusOK)
+	personal := jsonField(t, rr.Body.Bytes(), "id")
+	upload := func(folder string, fields map[string]string) string {
+		fields["title"], fields["folder_id"] = "doc", folder
+		body, contentType := multipartBody(t, fields, "file", "doc.html", "<p>doc</p>")
+		rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
+			"Content-Type":     contentType,
+			"X-Test-Principal": principalHeader(fixtureOwner),
+		})
+		assertStatus(t, rr, http.StatusCreated)
+		return rr.Body.String()
+	}
+	if got := upload(personal, map[string]string{}); strings.Contains(got, "default_grant") {
+		t.Errorf("a document in My project got the default sharing: %s", got)
+	}
+	if got := upload(personal, map[string]string{"default_permission": "viewer"}); !strings.Contains(got, "default_grant") {
+		t.Errorf("an asked-for sharing in My project was dropped: %s", got)
+	}
+	if got := upload(e.project(fixtureOwner), map[string]string{}); !strings.Contains(got, "default_grant") {
+		t.Errorf("a document in a project lost the default sharing: %s", got)
+	}
 }

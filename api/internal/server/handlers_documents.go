@@ -46,8 +46,8 @@ type defaultGrantPrincipal struct {
 // @Produce json
 // @Param title formData string true "Document title"
 // @Param file formData file true "Single-file HTML"
-// @Param folder_id formData string false "The folder for the document. The caller needs editor on it. The default is the root."
-// @Param default_permission formData string false "Default sharing applied at create: viewer, commenter, editor or private. Overrides the server-wide default."
+// @Param folder_id formData string true "The project, or a folder in one, for the document. The caller needs editor on it. GET /v1/projects/personal gives the ID of My project."
+// @Param default_permission formData string false "Default sharing applied at create: viewer, commenter, editor or private. Overrides the server-wide default, which does not apply in My project."
 // @Success 201 {object} createDocumentResponse
 // @Router /v1/documents [post]
 func (h handlers) createDocument(c *gin.Context) {
@@ -69,8 +69,9 @@ func (h handlers) createDocument(c *gin.Context) {
 	// The request override beats the server-wide default: a caller who sets
 	// the field makes an explicit per-document choice.
 	permission := h.deps.defaultDocPermission
-	if raw, ok := c.GetPostForm("default_permission"); ok {
-		role, valid := ParseDefaultDocPermission(raw)
+	rawPermission, explicit := c.GetPostForm("default_permission")
+	if explicit {
+		role, valid := ParseDefaultDocPermission(rawPermission)
 		if !valid {
 			badRequest(c, "default_permission must be viewer, commenter, editor or private")
 			return
@@ -87,8 +88,14 @@ func (h handlers) createDocument(c *gin.Context) {
 		badRequest(c, errDocumentNeedsFolder)
 		return
 	}
-	if !h.needFolderRole(c, folderID, repo.RoleEditor) {
+	chain, ok := h.needFolderChain(c, folderID, repo.RoleEditor)
+	if !ok {
 		return
+	}
+	// What is put in My project stays its owner's until they share it: the
+	// server-wide default does not apply there.
+	if isPersonal(chain) && !explicit {
+		permission = repo.RoleNone
 	}
 	observeHTML("document_create", len(html))
 	d, _, err := h.deps.repository.CreateDocument(c.Request.Context(), *p, title, folderID, html)
