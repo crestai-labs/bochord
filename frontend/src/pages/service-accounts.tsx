@@ -37,6 +37,7 @@ import { BOT_DOMAIN_SUFFIX } from "@/lib/constants";
 import { useEditDraft } from "@/lib/edit-drafts";
 import { headlessCLI, keepOneTimeKey } from "@/lib/one-time-keys";
 import { useIsMobile } from "@/lib/use-media-query";
+import { t as gt, useT } from "@/i18n";
 
 // A bot address or a typed name: the label before the @, and the domain
 // after it, if there is one.
@@ -48,7 +49,8 @@ function splitAddress(name: string) {
 }
 
 export function ServiceAccountsPage() {
-  useTitle("Bots");
+  const t = useT();
+  useTitle(t("settings.bots"));
   const sas = useQuery({
     queryKey: queryKeys.serviceAccounts(),
     queryFn: api.listServiceAccounts,
@@ -68,11 +70,11 @@ export function ServiceAccountsPage() {
     <Page lane="focus">
       <SettingsNav />
       <PageHeader
-        title="Bots"
-        description="Bots (service accounts in the API) are their own identities — share docs with them just like you would with a person. Use them for n8n workflows, scheduled jobs, or anything that runs without you."
+        title={t("settings.bots")}
+        description={t("settings.botsDescription")}
         actions={
           <Button onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" /> New bot
+            <Plus className="h-4 w-4" /> {t("settings.newBot")}
           </Button>
         }
       />
@@ -91,10 +93,10 @@ export function ServiceAccountsPage() {
               <Skeleton className="h-12 w-full" />
             </>
           ) : sas.error ? (
-            <LoadError title="Could not load bots" query={sas} />
+            <LoadError title={t("settings.botsLoadFailed")} query={sas} />
           ) : items.length === 0 ? (
             <div className="rounded-md border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-fg-muted)]">
-              No bots yet. Create one to share docs with it.
+              {t("settings.botsEmpty")}
             </div>
           ) : (
             <ul className="space-y-1">
@@ -126,8 +128,8 @@ export function ServiceAccountsPage() {
                       {sa.disabled && (
                         <Badge variant="warning">
                           {sa.admin_disabled
-                            ? "suspended by an administrator"
-                            : "disabled"}
+                            ? t("settings.suspendedByAdmin")
+                            : t("settings.disabled")}
                         </Badge>
                       )}
                     </button>
@@ -158,6 +160,7 @@ export function ServiceAccountsPage() {
 // a response comes. Those callbacks run after it unmounts too. Each new
 // reveal brings it into view, with the focus on its heading.
 function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: number }) {
+  const t = useT();
   const { id, name, disabled = false } = sa;
   const q = useQueryClient();
   const url = publicURL();
@@ -191,24 +194,24 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
       keyName.sent(sent);
       q.invalidateQueries({ queryKey: queryKeys.serviceAccountKeys(id) });
     },
-    onError: (e) => toast.error(errorMessage(e, `Could not make a key for ${name}`)),
+    onError: (e) => toast.error(errorMessage(e, gt("settings.keyFailed", { name }))),
   });
   const revokeKey = useMutation({
     mutationFn: (key: { id: string; name: string }) =>
       api.revokeServiceAccountKey(id, key.id),
     onSuccess: (_, key) => {
-      toast.success(`Revoked key “${key.name}” of ${name}.`);
+      toast.success(gt("settings.keyRevoked", { key: key.name, name }));
       q.invalidateQueries({ queryKey: queryKeys.serviceAccountKeys(id) });
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not revoke key")),
+    onError: (e) => toast.error(errorMessage(e, gt("settings.revokeFailed"))),
   });
   const toggle = useMutation({
     mutationFn: (off: boolean) => api.updateServiceAccount(id, name, off),
     onSuccess: (_, off) => {
-      toast.success(`${off ? "Disabled" : "Enabled"} ${name}.`);
+      toast.success(gt(off ? "settings.botDisabled" : "settings.botEnabled", { name }));
       q.invalidateQueries({ queryKey: queryKeys.serviceAccounts() });
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not update bot")),
+    onError: (e) => toast.error(errorMessage(e, gt("settings.updateFailed"))),
   });
 
   return (
@@ -232,22 +235,20 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="sm" busy={toggle.isPending}>
                 <Power className="h-3.5 w-3.5" />
-                {disabled ? "Enable" : "Disable"}
+                {disabled ? t("settings.enable") : t("settings.disable")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogTitle>
-                {disabled ? "Enable" : "Disable"} “{name}”?
+                {t(disabled ? "settings.enableAsk" : "settings.disableAsk", { name })}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {disabled
-                  ? "Agents using active keys will be able to authenticate again."
-                  : "All agents using this bot will immediately lose access. Keys and grants are retained."}
+                {disabled ? t("settings.enableText") : t("settings.disableText")}
               </AlertDialogDescription>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("settings.cancel")}</AlertDialogCancel>
                 <AlertDialogAction onClick={() => toggle.mutate(!disabled)}>
-                  {disabled ? "Enable" : "Disable"}
+                  {disabled ? t("settings.enable") : t("settings.disable")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -258,7 +259,7 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
-            <KeyRound className="h-4 w-4" /> API keys
+            <KeyRound className="h-4 w-4" /> {t("settings.apiKeys")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -272,8 +273,8 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
             <Input
               value={keyName.value}
               onChange={(e) => keyName.setValue(e.target.value)}
-              placeholder="Key name"
-              aria-label="Key name"
+              placeholder={t("settings.keyName")}
+              aria-label={t("settings.keyName")}
               className="min-w-0 flex-1 basis-40"
             />
             <Button
@@ -281,13 +282,10 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
               disabled={!keyName.value.trim() || !!keyName.conflict}
               busy={createKey.isPending}
             >
-              <Plus className="h-4 w-4" /> New key
+              <Plus className="h-4 w-4" /> {t("settings.newKey")}
             </Button>
           </form>
-          <DraftNotice
-            draft={keyName}
-            cameBack="Your key name from earlier came back."
-          />
+          <DraftNotice draft={keyName} cameBack={t("settings.keyNameCameBack")} />
           <div className="space-y-1">
             {keys.isLoading ? (
               <>
@@ -295,7 +293,7 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
                 <Skeleton className="h-10 w-full" />
               </>
             ) : keys.error ? (
-              <LoadError title="Could not load keys" query={keys} />
+              <LoadError title={t("settings.keysLoadFailed")} query={keys} />
             ) : keys.data?.items?.length ? (
               keys.data.items.map((k) => (
                 <div
@@ -312,7 +310,7 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Revoke key ${k.name}`}
+                        aria-label={t("settings.revokeKey", { name: k.name })}
                         busy={revokeKey.isPending && revokeKey.variables.id === k.id}
                         className="text-[var(--color-fg-muted)] hover:text-[var(--color-danger)]"
                       >
@@ -320,17 +318,19 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
-                      <AlertDialogTitle>Revoke key “{k.name}”?</AlertDialogTitle>
+                      <AlertDialogTitle>
+                        {t("settings.revokeKeyAsk", { name: k.name })}
+                      </AlertDialogTitle>
                       <AlertDialogDescription>
-                        Agents using this key will immediately lose access.
+                        {t("settings.revokeKeyText")}
                       </AlertDialogDescription>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t("settings.cancel")}</AlertDialogCancel>
                         <AlertDialogAction
                           variant="danger"
                           onClick={() => revokeKey.mutate(k)}
                         >
-                          Revoke
+                          {t("settings.revoke")}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -339,7 +339,7 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
               ))
             ) : (
               <div className="rounded-md border border-dashed border-[var(--color-border)] p-4 text-center text-xs text-[var(--color-fg-muted)]">
-                No keys yet. Mint one to start using the CLI.
+                {t("settings.keysEmpty")}
               </div>
             )}
           </div>
@@ -348,15 +348,16 @@ function ServiceAccountDetail({ sa, reveal }: { sa: ServiceAccount; reveal: numb
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Headless agent quickstart</CardTitle>
+          <CardTitle className="text-sm">{t("settings.quickstart")}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="mb-2 text-xs text-[var(--color-fg-muted)]">
-            The CLI reads the server and the key from the environment, so it needs no
-            login:
+            {t("settings.quickstartText")}
           </p>
           <CodeBlock>{headlessCLI(url, "<YOUR_KEY>")}</CodeBlock>
-          <p className="mt-3 text-xs text-[var(--color-fg-muted)]">For raw HTTP:</p>
+          <p className="mt-3 text-xs text-[var(--color-fg-muted)]">
+            {t("settings.rawHttp")}
+          </p>
           <CodeBlock>{`curl -H "Authorization: Bearer <YOUR_KEY>" \\
   ${url}/v1/documents`}</CodeBlock>
         </CardContent>
@@ -395,6 +396,7 @@ function NewBotForm({
   onCreated: (sa: CreatedBot) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const name = useEditDraft("bot-name", "");
   const trimmed = name.value.trim();
@@ -416,16 +418,14 @@ function NewBotForm({
       name.sent(sent);
       q.invalidateQueries({ queryKey: queryKeys.serviceAccounts() });
     },
-    onError: (e) => toast.error(errorMessage(e, `Could not create ${label}`)),
+    onError: (e) =>
+      toast.error(errorMessage(e, gt("settings.createFailed", { name: label }))),
   });
   return (
     <>
       <DialogHeader>
-        <DialogTitle>New bot</DialogTitle>
-        <DialogDescription>
-          Bots are their own identities — share docs with them just like you would with
-          a person.
-        </DialogDescription>
+        <DialogTitle>{t("settings.newBot")}</DialogTitle>
+        <DialogDescription>{t("settings.newBotDescription")}</DialogDescription>
       </DialogHeader>
       <form
         onSubmit={(e) => {
@@ -443,18 +443,14 @@ function NewBotForm({
         className="space-y-4"
       >
         <Field
-          label="Name"
-          hint={
-            <>
-              Letters, numbers, and hyphens. Add{" "}
-              <code className="font-mono">@something.bot</code> to pick your bot's
-              address, or skip it and we'll pick one for you.
-            </>
-          }
+          label={t("settings.name")}
+          hint={t.rich("settings.nameHint", {
+            domain: <code className="font-mono">@something.bot</code>,
+          })}
           error={
             hasDomain &&
             !domainLooksValid &&
-            `Addresses must end in ${BOT_DOMAIN_SUFFIX}.`
+            t("settings.addressSuffix", { suffix: BOT_DOMAIN_SUFFIX })
           }
         >
           <Input
@@ -467,18 +463,18 @@ function NewBotForm({
             autoFocus
           />
         </Field>
-        <DraftNotice draft={name} cameBack="Your bot name from earlier came back." />
+        <DraftNotice draft={name} cameBack={t("settings.botNameCameBack")} />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("settings.cancel")}
           </Button>
           <Button
             type="submit"
             disabled={!label || !domainLooksValid || !!name.conflict}
             busy={create.isPending}
           >
-            Create bot
+            {t("settings.createBot")}
           </Button>
         </DialogFooter>
       </form>
