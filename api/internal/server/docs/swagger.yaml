@@ -32,6 +32,89 @@ definitions:
       requester:
         $ref: '#/definitions/auth.Principal'
     type: object
+  repo.AdminAction:
+    properties:
+      action:
+        description: Action is one of the AdminAction* constants.
+        type: string
+      actor:
+        $ref: '#/definitions/repo.AdminPerson'
+      at:
+        type: string
+      detail:
+        type: string
+      id:
+        type: string
+      target_id:
+        type: string
+      target_label:
+        description: |-
+          TargetLabel names the target when the action was taken: the email of a
+          user, the address of a bot, the name of a project, or the ID of a
+          document.
+        type: string
+      target_type:
+        type: string
+    type: object
+  repo.AdminPerson:
+    properties:
+      disabled:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  repo.AdminServiceAccount:
+    properties:
+      admin_disabled:
+        description: |-
+          AdminDisabled marks a bot that an administrator stopped; Disabled
+          without it, one that its owner stopped.
+        type: boolean
+      created_at:
+        type: string
+      disabled:
+        type: boolean
+      id:
+        type: string
+      last_used_at:
+        type: string
+      name:
+        type: string
+      owner:
+        $ref: '#/definitions/repo.AdminPerson'
+    type: object
+  repo.AdminUser:
+    properties:
+      admin:
+        description: Admin marks an administrator of the deployment.
+        type: boolean
+      disabled:
+        type: boolean
+      disabled_at:
+        type: string
+      email:
+        type: string
+      first_login_at:
+        description: |-
+          FirstLoginAt and LastLoginAt are empty for someone who never signed in,
+          as a person whom a document was shared with before.
+        type: string
+      id:
+        type: string
+      last_login_at:
+        type: string
+      name:
+        type: string
+      projects:
+        description: Projects counts the shared projects that the user owns.
+        type: integer
+      service_accounts:
+        type: integer
+    type: object
   repo.Anchor:
     properties:
       dom_path:
@@ -321,6 +404,11 @@ definitions:
     - RoleOwner
   repo.ServiceAccount:
     properties:
+      admin_disabled:
+        description: |-
+          AdminDisabled marks a bot that an administrator stopped. Only an
+          administrator starts it again.
+        type: boolean
       disabled:
         type: boolean
       id:
@@ -943,6 +1031,27 @@ definitions:
           $ref: '#/definitions/repo.AccessRequest'
         type: array
     type: object
+  server.listResponse-repo_AdminAction:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminAction'
+        type: array
+    type: object
+  server.listResponse-repo_AdminServiceAccount:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminServiceAccount'
+        type: array
+    type: object
+  server.listResponse-repo_AdminUser:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminUser'
+        type: array
+    type: object
   server.listResponse-repo_CLICredential:
     properties:
       items:
@@ -1029,6 +1138,9 @@ definitions:
     type: object
   server.meResponse:
     properties:
+      admin:
+        description: Admin marks an administrator of the deployment.
+        type: boolean
       principal:
         $ref: '#/definitions/server.principalRef'
       service_account:
@@ -1311,6 +1423,169 @@ paths:
       summary: List requests for access to the documents that the caller manages
       tags:
       - documents
+  /v1/admin/actions:
+    get:
+      description: The newest 200 records of what the administrators did, the newest
+        first. Only an administrator of the deployment; 404 for anyone else.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_AdminAction'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: What the administrators did
+      tags:
+      - admin
+  /v1/admin/service-accounts:
+    get:
+      description: Every bot with its owner, when it was made, whether it is stopped
+        and by whom, and when a key of it was used last. Only an administrator of
+        the deployment; 404 for anyone else.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_AdminServiceAccount'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List bots (administrators)
+      tags:
+      - admin
+  /v1/admin/service-accounts/{id}/disable:
+    post:
+      description: 'disable stops the bot: its keys stop working, and its owner cannot
+        start it again. enable starts it again.'
+      parameters:
+      - description: Service account ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Stop or start a bot (administrators)
+      tags:
+      - admin
+  /v1/admin/service-accounts/{id}/enable:
+    post:
+      description: 'disable stops the bot: its keys stop working, and its owner cannot
+        start it again. enable starts it again.'
+      parameters:
+      - description: Service account ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Stop or start a bot (administrators)
+      tags:
+      - admin
+  /v1/admin/users:
+    get:
+      description: Every user, signed in or not, with the first and the last sign-in,
+        whether they are stopped, and how many shared projects and bots each owns.
+        Only an administrator of the deployment; 404 for anyone else.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_AdminUser'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List users (administrators)
+      tags:
+      - admin
+  /v1/admin/users/{id}/disable:
+    post:
+      description: 'disable stops the user: they cannot sign in, and their sessions,
+        CLI and MCP tokens, and the keys of the bots they own stop working. enable
+        lets them sign in again; the ended sessions and tokens stay ended. An administrator
+        cannot stop themselves.'
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Stop or start a user (administrators)
+      tags:
+      - admin
+  /v1/admin/users/{id}/enable:
+    post:
+      description: 'disable stops the user: they cannot sign in, and their sessions,
+        CLI and MCP tokens, and the keys of the bots they own stop working. enable
+        lets them sign in again; the ended sessions and tokens stay ended. An administrator
+        cannot stop themselves.'
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Stop or start a user (administrators)
+      tags:
+      - admin
   /v1/auth/cli/credentials:
     get:
       produces:

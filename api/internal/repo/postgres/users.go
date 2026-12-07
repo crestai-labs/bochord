@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	dbsqlc "github.com/crestai-labs/bochord/api/internal/db/sqlc"
 	"github.com/crestai-labs/bochord/api/internal/repo"
 )
 
@@ -79,6 +80,16 @@ func (s *Store) revokeUser(ctx context.Context, email string, disable bool) (Use
 	if err != nil {
 		return out, err
 	}
+	if out, err = revokeUserID(ctx, q, id, disable); err != nil {
+		return out, err
+	}
+	return out, tx.Commit(ctx)
+}
+
+// revokeUserID revokes what revokeUser does, for the user with the ID.
+func revokeUserID(ctx context.Context, q *dbsqlc.Queries, id string, disable bool) (UserRevocation, error) {
+	var out UserRevocation
+	var err error
 	if disable {
 		if err := q.SetUserDisabled(ctx, id); err != nil {
 			return out, err
@@ -93,5 +104,5 @@ func (s *Store) revokeUser(ctx context.Context, email string, disable bool) (Use
 	if out.OAuthGrants, err = q.DeleteUserOAuthGrants(ctx, id); err != nil {
 		return out, err
 	}
-	return out, tx.Commit(ctx)
+	return out, nil
 }

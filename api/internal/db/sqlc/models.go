@@ -8,6 +8,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AdminAction struct {
+	ID          string
+	ActorID     string
+	ActorEmail  string
+	Action      string
+	TargetType  string
+	TargetID    string
+	TargetLabel string
+	Detail      string
+	CreatedAt   pgtype.Timestamptz
+}
+
 type Approval struct {
 	ID           string
 	DocumentID   string
@@ -372,6 +384,7 @@ type ServiceAccount struct {
 	CreatedByUserID string
 	CreatedAt       pgtype.Timestamptz
 	DisabledAt      pgtype.Timestamptz
+	DisabledByAdmin bool
 }
 
 type ServiceAccountKey struct {
@@ -394,6 +407,8 @@ type User struct {
 	NextNotificationAt pgtype.Timestamptz
 	DisabledAt         pgtype.Timestamptz
 	SessionsValidAfter pgtype.Timestamptz
+	FirstLoginAt       pgtype.Timestamptz
+	LastLoginAt        pgtype.Timestamptz
 }
 
 type Version struct {

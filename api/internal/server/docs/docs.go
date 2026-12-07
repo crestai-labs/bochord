@@ -126,6 +126,259 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/admin/actions": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "The newest 200 records of what the administrators did, the newest first. Only an administrator of the deployment; 404 for anyone else.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "What the administrators did",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_AdminAction"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/service-accounts": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Every bot with its owner, when it was made, whether it is stopped and by whom, and when a key of it was used last. Only an administrator of the deployment; 404 for anyone else.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "List bots (administrators)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_AdminServiceAccount"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/service-accounts/{id}/disable": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "disable stops the bot: its keys stop working, and its owner cannot start it again. enable starts it again.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Stop or start a bot (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Service account ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/service-accounts/{id}/enable": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "disable stops the bot: its keys stop working, and its owner cannot start it again. enable starts it again.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Stop or start a bot (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Service account ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/users": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "Every user, signed in or not, with the first and the last sign-in, whether they are stopped, and how many shared projects and bots each owns. Only an administrator of the deployment; 404 for anyone else.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "List users (administrators)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_AdminUser"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/users/{id}/disable": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "disable stops the user: they cannot sign in, and their sessions, CLI and MCP tokens, and the keys of the bots they own stop working. enable lets them sign in again; the ended sessions and tokens stay ended. An administrator cannot stop themselves.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Stop or start a user (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/users/{id}/enable": {
+            "post": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "disable stops the user: they cannot sign in, and their sessions, CLI and MCP tokens, and the keys of the bots they own stop working. enable lets them sign in again; the ended sessions and tokens stay ended. An administrator cannot stop themselves.",
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Stop or start a user (administrators)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/auth/cli/credentials": {
             "get": {
                 "security": [
@@ -3237,6 +3490,119 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AdminAction": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "Action is one of the AdminAction* constants.",
+                    "type": "string"
+                },
+                "actor": {
+                    "$ref": "#/definitions/repo.AdminPerson"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "target_id": {
+                    "type": "string"
+                },
+                "target_label": {
+                    "description": "TargetLabel names the target when the action was taken: the email of a\nuser, the address of a bot, the name of a project, or the ID of a\ndocument.",
+                    "type": "string"
+                },
+                "target_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AdminPerson": {
+            "type": "object",
+            "properties": {
+                "disabled": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.AdminServiceAccount": {
+            "type": "object",
+            "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled marks a bot that an administrator stopped; Disabled\nwithout it, one that its owner stopped.",
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_used_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner": {
+                    "$ref": "#/definitions/repo.AdminPerson"
+                }
+            }
+        },
+        "repo.AdminUser": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "description": "Admin marks an administrator of the deployment.",
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "disabled_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_login_at": {
+                    "description": "FirstLoginAt and LastLoginAt are empty for someone who never signed in,\nas a person whom a document was shared with before.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "projects": {
+                    "description": "Projects counts the shared projects that the user owns.",
+                    "type": "integer"
+                },
+                "service_accounts": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.Anchor": {
             "type": "object",
             "properties": {
@@ -3638,6 +4004,10 @@ const docTemplate = `{
         "repo.ServiceAccount": {
             "type": "object",
             "properties": {
+                "admin_disabled": {
+                    "description": "AdminDisabled marks a bot that an administrator stopped. Only an\nadministrator starts it again.",
+                    "type": "boolean"
+                },
                 "disabled": {
                     "type": "boolean"
                 },
@@ -4536,6 +4906,39 @@ const docTemplate = `{
                 }
             }
         },
+        "server.listResponse-repo_AdminAction": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminAction"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_AdminServiceAccount": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminServiceAccount"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_AdminUser": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AdminUser"
+                    }
+                }
+            }
+        },
         "server.listResponse-repo_CLICredential": {
             "type": "object",
             "properties": {
@@ -4671,6 +5074,10 @@ const docTemplate = `{
         "server.meResponse": {
             "type": "object",
             "properties": {
+                "admin": {
+                    "description": "Admin marks an administrator of the deployment.",
+                    "type": "boolean"
+                },
                 "principal": {
                     "$ref": "#/definitions/server.principalRef"
                 },

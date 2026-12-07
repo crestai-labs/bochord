@@ -353,6 +353,7 @@ func newApplicationServer(ctx context.Context, store *pgrepo.Store, blobs blob.S
 		AllowedOAuthDomains:      deployment.allowedOAuthDomains,
 		OrgName:                  deployment.orgName,
 		DefaultDocPermission:     deployment.defaultDocPermission,
+		AdminEmails:              splitCSV(os.Getenv("BOCHORD_ADMIN_EMAILS")),
 		DisableLabels:            !labelsEnabled,
 	}, options...), nil
 }

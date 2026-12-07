@@ -21,7 +21,11 @@ type projectEnv struct {
 
 func newProjectEnv(t *testing.T) projectEnv {
 	t.Helper()
-	e := newTestEnv(t)
+	return newProjectEnvOn(t, newTestEnv(t))
+}
+
+func newProjectEnvOn(t *testing.T, e *testEnv) projectEnv {
+	t.Helper()
 	owner := principalHeader(fixtureOwner)
 	p := projectEnv{testEnv: e, grants: map[string]string{}}
 	p.project = createFolder(t, e, `{"title":"Team"}`, owner)

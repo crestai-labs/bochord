@@ -266,6 +266,17 @@ func (h handlers) patchServiceAccount(c *gin.Context) {
 		badRequest(c, "invalid body")
 		return
 	}
+	if in.Disabled != nil && !*in.Disabled {
+		sa, err := h.deps.repository.GetServiceAccount(c.Request.Context(), c.Param("id"))
+		if err != nil {
+			internalErr(c, err)
+			return
+		}
+		if sa.AdminDisabled {
+			c.JSON(http.StatusForbidden, errorResponse("admin_disabled", "An administrator stopped this bot. Ask them to start it again.", nil))
+			return
+		}
+	}
 	name, ok := h.serviceAccountRename(c, c.Param("id"), in.Name)
 	if !ok {
 		return

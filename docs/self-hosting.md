@@ -455,6 +455,7 @@ both. The redirect URI to register is
 | `BOCHORD_COMMIT_SHA` / `COMMIT_SHA`       | unset       | Build revision exposed at `/commit.txt`.                                                                                                                                                                          |
 | `BOCHORD_ORG_DOMAINS`                     | unset       | Comma-separated org domains. Required: the login gate.                                                                                                                                                            |
 | `BOCHORD_ORG_NAME`                        | unset       | Org display name used in share UI copy (e.g. "Anyone in Acme").                                                                                                                                                   |
+| `BOCHORD_ADMIN_EMAILS`                    | unset       | Comma-separated email addresses of the [administrators](#administrators) of the deployment. Unset means none.                                                                                                     |
 | `BLOB_REGION`                             | `us-east-1` | AWS region for the S3 client.                                                                                                                                                                                     |
 | `BLOB_ENDPOINT`                           | unset       | Custom S3 endpoint (MinIO, R2, etc.).                                                                                                                                                                             |
 | `BLOB_ACCESS_KEY_ID`                      | unset       | Override AWS-SDK default credential chain.                                                                                                                                                                        |
@@ -647,6 +648,36 @@ document needs images, embed them as data URLs:
 ```html
 <img src="data:image/png;base64,..." alt="diagram" />
 ```
+
+## Administrators
+
+`BOCHORD_ADMIN_EMAILS` names the administrators of the deployment, by the email
+address they sign in with (any case):
+
+```bash
+BOCHORD_ADMIN_EMAILS=alice@acme.com,bob@acme.com
+```
+
+An administrator gets the `/v1/admin` API; anyone else gets 404 from it. Remove an address and restart the server: that person is no
+longer an administrator. Nothing else makes one, and a bot never is one, even
+a bot that an administrator owns.
+
+An administrator sees who can reach what, never what is in it:
+
+- Users: email, name, first and last sign-in, status, and how many projects
+  and bots each owns. Stop or start a user. A stopped user is locked out as by
+  `bochord-server users disable`, and the keys of their bots stop working. An
+  administrator cannot stop themselves.
+- Bots: address, owner, creation, status, and the last use of a key. Stop or
+  start a bot. The owner cannot start a bot that an administrator stopped.
+
+Being an administrator opens no document, folder, comment, version or search
+result: the other routes treat an administrator as anyone else. The
+administration shows no document titles, no names of folders below a project,
+no bodies and no comments.
+
+Each action of an administrator is recorded: who, when, what, and on whom. The
+newest 200 are at `GET /v1/admin/actions`.
 
 ## Disabling users and revoking sessions
 
