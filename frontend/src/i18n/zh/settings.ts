@@ -1,4 +1,71 @@
 import type { settings as en } from "../en/settings";
 import type { Translation } from "../types";
 
-export const settings: Translation<typeof en> = {};
+export const settings: Translation<typeof en> = {
+  bots: "机器人",
+  botsDescription:
+    "机器人（API 中称为服务账号）拥有独立的身份，可以像与人一样与其共享文档。可用于 n8n 工作流、定时任务，或任何无需你参与即可运行的程序。",
+  newBot: "新建机器人",
+  botsLoadFailed: "无法加载机器人",
+  botsEmpty: "还没有机器人。创建一个即可与其共享文档。",
+  suspendedByAdmin: "已被管理员停用",
+  disabled: "已禁用",
+  keyFailed: "无法为 {name} 创建密钥",
+  keyRevoked: "已撤销 {name} 的密钥“{key}”。",
+  revokeFailed: "无法撤销密钥",
+  botEnabled: "已启用 {name}。",
+  botDisabled: "已禁用 {name}。",
+  updateFailed: "无法更新机器人",
+  enable: "启用",
+  disable: "禁用",
+  enableAsk: "启用“{name}”？",
+  disableAsk: "禁用“{name}”？",
+  enableText: "使用有效密钥的智能体将可以再次认证。",
+  disableText: "使用此机器人的所有智能体将立即失去访问权限。密钥和共享设置会保留。",
+  cancel: "取消",
+  apiKeys: "API 密钥",
+  keyName: "密钥名称",
+  newKey: "新建密钥",
+  keyNameCameBack: "之前输入的密钥名称已恢复。",
+  keysLoadFailed: "无法加载密钥",
+  revokeKey: "撤销密钥 {name}",
+  revokeKeyAsk: "撤销密钥“{name}”？",
+  revokeKeyText: "使用此密钥的智能体将立即失去访问权限。",
+  revoke: "撤销",
+  keysEmpty: "还没有密钥。创建一个即可开始使用 CLI。",
+  quickstart: "无界面智能体快速入门",
+  quickstartText: "CLI 从环境变量读取服务器和密钥，因此无需登录：",
+  rawHttp: "直接使用 HTTP：",
+  createFailed: "无法创建 {name}",
+  newBotDescription: "机器人拥有独立的身份，可以像与人一样与其共享文档。",
+  name: "名称",
+  nameHint:
+    "可使用字母、数字和连字符。添加 {domain} 可指定机器人的地址，省略则自动分配。",
+  addressSuffix: "地址必须以 {suffix} 结尾。",
+  botNameCameBack: "之前输入的机器人名称已恢复。",
+  createBot: "创建机器人",
+
+  developers: "开发者",
+  developersDescription: "在终端中使用 bochord，或直接基于 API 开发。",
+  setUpCli: "设置 CLI",
+  setUpCliText:
+    "喜欢在终端中工作，或让本地智能体运行 bochord 命令？请安装 CLI 及随附的智能体技能。",
+  install: "安装",
+  installPlatforms: "适用于 macOS 和 Linux。",
+  signInOnce: "登录一次",
+  authModel: "认证方式",
+  authModelText: "人使用交互式登录，无人值守的智能体使用 Bearer 令牌。",
+  interactiveSignIn: "交互式登录",
+  interactiveSignInText:
+    "通过此服务器配置的身份提供方进行 OpenID Connect 认证。运行 {command} 时 CLI 会使用它。",
+  botToken: "机器人令牌",
+  botTokenText:
+    "供无法使用 OAuth 的无界面智能体（n8n、定时任务、CI）使用的 Bearer 令牌。在{bots}中创建密钥，并以 {header} 传递。",
+  botsCardText:
+    "机器人（API 中称为服务账号）是供无法使用 OAuth 的智能体（n8n、CI、定时任务）使用的无界面身份。在此创建 Bearer 令牌。大多数用户无需关注——CLI 会自动处理交互式登录。",
+  manageBots: "管理机器人",
+  apiReference: "API 参考",
+  apiReferenceText: "OpenAPI 规范和 Swagger UI。",
+  rawHttpExample: "示例：直接使用 HTTP",
+  rawHttpExampleText: "使用机器人的 Bearer 令牌列出文档。",
+};
