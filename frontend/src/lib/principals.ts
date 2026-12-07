@@ -1,20 +1,21 @@
 import type { Principal } from "@/api";
+import { formatList, t } from "@/i18n";
 
 export function samePrincipal(a?: Principal, b?: Principal) {
   return !!a && !!b && a.type === b.type && a.id === b.id;
 }
 
 export function principalLabel(p?: Principal) {
-  if (!p) return "Unknown owner";
+  if (!p) return t("common.unknownOwner");
   if (p.name) return p.name;
   if (p.email) return p.email;
-  if (p.type === "service_account") return p.id || "Service account";
-  return p.id || "Unknown owner";
+  if (p.type === "service_account") return p.id || t("common.serviceAccount");
+  return p.id || t("common.unknownOwner");
 }
 
 // principalNames lists people by name, as in "Asha, Ravi, and Ana".
 export function principalNames(people: Principal[]) {
-  return new Intl.ListFormat("en").format(people.map(principalLabel));
+  return formatList(people.map(principalLabel));
 }
 
 // Ten hues, each at least 4.5:1 with white text, so initials stay readable

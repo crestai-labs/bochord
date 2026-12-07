@@ -57,3 +57,10 @@ Object.defineProperty(navigator, "locks", {
     },
   },
 });
+
+// The app shows English to a browser in English, as jsdom is. Tests find
+// elements by their English words.
+Object.defineProperty(navigator, "languages", {
+  get: () => ["en-US", "en"],
+  configurable: true,
+});

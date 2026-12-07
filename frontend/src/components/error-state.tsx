@@ -5,6 +5,7 @@ import { APIError } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Center, EmptyState, RetryButton, type RetryQuery } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
+import { useT, type Translator } from "@/i18n";
 
 // A page that cannot show what the link asked for: a missing page, document
 // or folder, or one that did not load. The default action goes back to the
@@ -43,19 +44,28 @@ export function PageError({
   denied: ReactNode;
   retry: RetryQuery;
 }) {
+  const t = useT();
   const apiError = error instanceof APIError ? error : undefined;
   if (apiError?.status === 403) return denied;
   if (apiError?.status === 404)
     return (
       <ErrorState
-        title={what === "document" ? "Document not found" : "Folder not found"}
-        description={`This ${what} may have been deleted, or the link may be incorrect.`}
+        title={
+          what === "document"
+            ? t("common.documentNotFound")
+            : t("common.folderNotFound")
+        }
+        description={
+          what === "document" ? t("common.documentGone") : t("common.folderGone")
+        }
       />
     );
   return (
     <ErrorState
-      title={`Could not load ${what}`}
-      description="Check your connection, then try again."
+      title={
+        what === "document" ? t("common.documentFailed") : t("common.folderFailed")
+      }
+      description={t("common.checkConnection")}
       icon={<CloudOff className="h-5 w-5" />}
       retry={retry}
     />
@@ -63,11 +73,12 @@ export function PageError({
 }
 
 function ErrorActions({ retry }: { retry?: RetryQuery }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap justify-center gap-2">
       {retry ? <RetryButton query={retry} /> : null}
       <Button asChild variant={retry ? "outline" : "primary"}>
-        <Link to="/app/documents">Go to documents</Link>
+        <Link to="/app/documents">{t("common.goToDocuments")}</Link>
       </Button>
     </div>
   );
@@ -84,11 +95,12 @@ export function LoadError({
   query: RetryQuery;
   error?: unknown;
 }) {
+  const t = useT();
   return (
     <EmptyState
       icon={<CloudOff className="h-5 w-5" />}
       title={title}
-      description={loadErrorText(error)}
+      description={loadErrorText(t, error)}
       action={<RetryButton query={query} variant="outline" size="sm" />}
     />
   );
@@ -97,11 +109,11 @@ export function LoadError({
 // loadErrorText says why a read failed, when its status tells. A 403 or a 404
 // tells only of that read: a part of a page that did not load does not mean
 // that the page itself is denied or gone.
-function loadErrorText(error?: unknown) {
+function loadErrorText(t: Translator, error?: unknown) {
   const status = error instanceof APIError ? error.status : 0;
-  if (status === 403) return "You do not have access to this part.";
-  if (status === 404) return "It was not found. It may have moved.";
-  return "Check your connection, then try again.";
+  if (status === 403) return t("common.partDenied");
+  if (status === 404) return t("common.partMissing");
+  return t("common.checkConnection");
 }
 
 // LoadErrorLine is the small form of LoadError, for a hint, a menu or a row

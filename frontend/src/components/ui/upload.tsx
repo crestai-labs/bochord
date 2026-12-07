@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { FileCode2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -22,6 +23,7 @@ export function HtmlFileInput({
   file: File | null;
   onFile: (f: File | null) => void;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   return (
     <div
@@ -51,7 +53,7 @@ export function HtmlFileInput({
         onClick={() => input.current?.click()}
       >
         <FileCode2 className="h-3.5 w-3.5" />
-        {file ? "Change file" : "Choose HTML file"}
+        {file ? t("common.changeFile") : t("common.chooseHtmlFile")}
       </Button>
       {file ? (
         <>
@@ -66,7 +68,7 @@ export function HtmlFileInput({
             variant="ghost"
             size="icon"
             className="h-8 w-8 shrink-0"
-            aria-label="Remove file"
+            aria-label={t("common.removeFile")}
             onClick={() => onFile(null)}
           >
             <X className="h-4 w-4" />
@@ -74,7 +76,7 @@ export function HtmlFileInput({
         </>
       ) : (
         <span className="text-sm text-[var(--color-fg-muted)]">
-          No file chosen. Only .html files are accepted.
+          {t("common.noFileChosen")}
         </span>
       )}
     </div>

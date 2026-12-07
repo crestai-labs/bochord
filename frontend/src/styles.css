@@ -36,13 +36,30 @@
   line-gap-override: 5%;
 }
 
+/* The fonts of the system for Japanese and Chinese, after the Latin fonts,
+   which have no such characters. Each language takes its own first, for the
+   forms of the characters that it uses. No web font: they are large. */
+:root {
+  --font-cjk:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo,
+    "Noto Sans CJK JP", "Noto Sans JP", "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC";
+}
+:root:lang(zh) {
+  --font-cjk:
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC", "Hiragino Sans", "Noto Sans CJK JP";
+}
+
 /* Tokens from the Blade design system (bladeTheme, @razorpay/blade 12). As in
    Slash, pages sit on Blade's intense gray, and app chrome (the document bar
    and the comments panel) on its moderate gray. */
 @theme {
-  --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Inter", "Inter Fallback", var(--font-cjk), ui-sans-serif, system-ui, sans-serif;
   --font-heading:
-    "TASA Orbiter", "TASA Orbiter Fallback", ui-sans-serif, system-ui, sans-serif;
+    "TASA Orbiter", "TASA Orbiter Fallback", var(--font-cjk), ui-sans-serif, system-ui,
+    sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   --radius-sm: 8px;

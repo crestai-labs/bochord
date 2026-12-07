@@ -20,6 +20,7 @@ import { AdminPage } from "@/pages/admin";
 import { NotFoundPage } from "@/pages/not-found";
 import { retryQuery, toastQueryError } from "@/lib/query-retry";
 import { finishLegacySignOut } from "@/lib/auth-state";
+import { syncDocumentLanguage } from "@/i18n";
 
 // A failed refresh of shown data (other than auth, handled by route guards)
 // and any mutation without its own onError surface as a toast.
@@ -81,6 +82,9 @@ function LegacyDocRedirect() {
   const { id = "" } = useParams();
   return <Navigate to={`/app/d/${id}`} replace />;
 }
+
+// <html lang> follows the language that the app shows.
+syncDocumentLanguage();
 
 void finishLegacySignOut().then(() =>
   createRoot(document.getElementById("root")!).render(

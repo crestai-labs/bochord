@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { formatRelative, formatTimestamp } from "@/lib/format-date";
+import { useLanguage } from "@/i18n";
 import { Tooltip } from "./tooltip";
 
 // One clock for every relative time on the page, ticking once a minute, so
@@ -27,6 +28,8 @@ const getNow = () => now;
 // the exact date and time on hover and for assistive tech.
 export function RelativeTime({ iso, prefix }: { iso?: string; prefix?: string }) {
   const clock = useSyncExternalStore(subscribe, getNow, getNow);
+  // The words follow the language, so a change of it renders them again.
+  useLanguage();
   const relative = formatRelative(iso, Math.max(clock, Date.now()));
   if (!relative) return null;
   const exact = formatTimestamp(iso);

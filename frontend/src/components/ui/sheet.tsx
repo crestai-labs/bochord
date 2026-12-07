@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { Tooltip } from "./tooltip";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
@@ -70,6 +71,7 @@ export function SheetContent({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   side?: "right" | "left";
 }) {
+  const t = useT();
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50 bg-[hsl(218_30%_12%/0.24)] backdrop-blur-[2px] dark:bg-black/60" />
@@ -85,10 +87,10 @@ export function SheetContent({
         {...p}
       >
         {children}
-        <Tooltip label="Close panel">
+        <Tooltip label={t("common.closePanel")}>
           <DialogPrimitive.Close
             data-dialog-close
-            aria-label="Close panel"
+            aria-label={t("common.closePanel")}
             className="absolute right-2 top-0 inline-flex h-14 w-12 items-center justify-center rounded-md text-[var(--color-fg-muted)] transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.96] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-fg)]"
           >
             <X className="h-4 w-4" />

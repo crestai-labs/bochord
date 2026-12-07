@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Notice, NoticeAction } from "@/components/ui/notice";
 import type { EditDraft } from "@/lib/edit-drafts";
+import { useT } from "@/i18n";
 
 const quote = (text: string) => (
   <span className="whitespace-pre-wrap break-words">{text}</span>
@@ -32,16 +33,17 @@ export function DraftNotice({
   };
   className?: string;
 }): ReactNode {
+  const t = useT();
   const { conflict } = draft;
   if (conflict)
     return (
       <Notice
         className={className}
-        say="This draft changed in another tab. It now says:"
+        say={t("common.draftChanged")}
         quotes={[quote(conflict.theirs.body)]}
       >
-        <NoticeAction onClick={conflict.take}>Use the new text</NoticeAction>
-        <NoticeAction onClick={conflict.keep}>Keep mine</NoticeAction>
+        <NoticeAction onClick={conflict.take}>{t("common.useNewText")}</NoticeAction>
+        <NoticeAction onClick={conflict.keep}>{t("common.keepMine")}</NoticeAction>
       </Notice>
     );
   if (draft.stale && stale)
@@ -59,7 +61,7 @@ export function DraftNotice({
   if (draft.cameBack)
     return (
       <Notice className={className} say={cameBack}>
-        <NoticeAction onClick={draft.discard}>Discard</NoticeAction>
+        <NoticeAction onClick={draft.discard}>{t("common.discard")}</NoticeAction>
       </Notice>
     );
   return null;

@@ -4,6 +4,7 @@ import { useTitle } from "@/lib/use-title";
 import {
   AlignCenter,
   ChevronsLeftRight,
+  Languages,
   LogOut,
   Maximize2,
   Monitor,
@@ -25,14 +26,17 @@ import { principalColor } from "@/lib/principals";
 import { useTheme } from "@/lib/theme";
 import { DOC_ZOOMS, docWidthStore, docZoomStore } from "@/lib/doc-prefs";
 import { useSignOut } from "@/lib/auth-state";
+import { LANGUAGE_NAMES, LANGUAGE_TAGS, LANGUAGES, languageStore, useT } from "@/i18n";
 
 export function ProfilePage() {
-  useTitle("Profile");
+  const t = useT();
+  useTitle(t("account.profile"));
   const me = useMe();
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
   const docWidth = docWidthStore.useStore();
   const docZoom = docZoomStore.useStore();
+  const language = languageStore.useStore();
   const user = me.data?.user || me.data?.principal;
   if (me.isLoading) {
     return (
@@ -43,14 +47,14 @@ export function ProfilePage() {
     );
   }
   if (me.error || !user) {
-    return <Center>Could not load your profile.</Center>;
+    return <Center>{t("account.profileLoadFailed")}</Center>;
   }
   return (
     <Page lane="focus">
       <SettingsNav />
       <PageHeader
-        title="Profile"
-        description="How you appear, and how bochord works for you."
+        title={t("account.profile")}
+        description={t("account.profileDescription")}
       />
       <div className="enter space-y-4" style={beat(2)}>
         {/* Narrow screens put Sign out under the identity. */}
@@ -64,7 +68,7 @@ export function ProfilePage() {
             />
             <div className="min-w-0">
               <div className="font-heading text-lg font-medium">
-                {user.name || "Signed-in user"}
+                {user.name || t("account.signedInUser")}
               </div>
               <div className="break-all text-sm text-[var(--color-fg-muted)]">
                 {user.email || user.id}
@@ -76,21 +80,21 @@ export function ProfilePage() {
             busy={signOut.isPending}
             onClick={() => signOut.mutate()}
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4" /> {t("common.signOut")}
           </Button>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Appearance</CardTitle>
-            <CardDescription>Choose how bochord looks to you.</CardDescription>
+            <CardTitle>{t("account.appearance")}</CardTitle>
+            <CardDescription>{t("account.appearanceDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] dark:ring-transparent">
               {(
                 [
-                  ["light", "Light", Sun],
-                  ["dark", "Dark", Moon],
-                  ["system", "System", Monitor],
+                  ["light", t("common.themeLight"), Sun],
+                  ["dark", t("common.themeDark"), Moon],
+                  ["system", t("common.themeSystem"), Monitor],
                 ] as const
               ).map(([v, label, Icon]) => (
                 <button
@@ -107,20 +111,44 @@ export function ProfilePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Document width</CardTitle>
-            <CardDescription>
-              Most documents keep their text in a narrow column, with margins at both
-              sides. A wider setting takes the room from the margins.
-            </CardDescription>
+            <CardTitle>{t("account.language")}</CardTitle>
+            <CardDescription>{t("account.languageDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] sm:grid-cols-4 dark:ring-transparent">
+              {(["auto", ...LANGUAGES] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => languageStore.write(v)}
+                  aria-pressed={language === v}
+                  lang={v === "auto" ? undefined : LANGUAGE_TAGS[v]}
+                  className="flex h-9 items-center justify-center gap-2 rounded-[6px] text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-fg)] aria-pressed:shadow-[var(--shadow-border)]"
+                >
+                  {v === "auto" ? (
+                    <>
+                      <Languages className="h-4 w-4" /> {t("account.languageAuto")}
+                    </>
+                  ) : (
+                    LANGUAGE_NAMES[v]
+                  )}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("account.documentWidth")}</CardTitle>
+            <CardDescription>{t("account.documentWidthDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] sm:grid-cols-4 dark:ring-transparent">
               {(
                 [
-                  ["document", "As written", AlignCenter],
-                  ["medium", "Medium", ChevronsLeftRight],
-                  ["wide", "Wide", MoveHorizontal],
-                  ["full", "Full", Maximize2],
+                  ["document", t("account.widthDocument"), AlignCenter],
+                  ["medium", t("account.widthMedium"), ChevronsLeftRight],
+                  ["wide", t("account.widthWide"), MoveHorizontal],
+                  ["full", t("account.widthFull"), Maximize2],
                 ] as const
               ).map(([v, label, Icon]) => (
                 <button
@@ -137,11 +165,8 @@ export function ProfilePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Document size</CardTitle>
-            <CardDescription>
-              How large a document shows on this device. A smaller size fits more of the
-              page on a phone.
-            </CardDescription>
+            <CardTitle>{t("account.documentSize")}</CardTitle>
+            <CardDescription>{t("account.documentSizeDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-0.5 rounded-sm bg-[var(--color-surface-muted)] p-0.5 ring-1 ring-[var(--color-border)] sm:grid-cols-6 dark:ring-transparent">

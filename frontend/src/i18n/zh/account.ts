@@ -1,0 +1,66 @@
+import type { account as en } from "../en/account";
+import type { Translation } from "../types";
+
+export const account: Translation<typeof en> = {
+  signIn: "登录",
+  signInTitle: "登录 bochord",
+  continueWith: "使用 {provider} 继续",
+  opening: "正在打开 {provider}…",
+  agentsSignIn: "智能体在终端中运行 {command} 登录。",
+  openSource: "bochord 是基于 MIT 许可证的开源软件。",
+  source: "源代码",
+  selfHosting: "自行托管",
+  apiDocs: "API 文档",
+
+  accountMenu: "账号菜单",
+  profile: "个人资料",
+  developers: "开发者",
+  bots: "机器人",
+  administration: "管理",
+  settings: "设置",
+  theme: "主题",
+
+  inbox: "收件箱",
+  inboxItems: { other: "收件箱，{count} 项" },
+  inboxFailed: "收件箱未能加载",
+  inboxLoadFailed: "无法加载收件箱。",
+  inboxApprove: "审批",
+  inboxComments: "评论",
+  inboxRequests: "访问请求",
+  askedBy: "{name} 请求",
+  asked: "请求于",
+  commentOn: "{name} 评论了 {title}",
+  asksFor: "{name} 请求访问 {title}",
+
+  profileLoadFailed: "无法加载你的个人资料。",
+  profileDescription: "你的显示方式，以及 bochord 如何为你工作。",
+  signedInUser: "已登录用户",
+  appearance: "外观",
+  appearanceDescription: "选择 bochord 的外观。",
+  language: "语言",
+  languageDescription: "此浏览器中 bochord 使用的语言。",
+  languageAuto: "自动",
+  documentWidth: "文档宽度",
+  documentWidthDescription:
+    "大多数文档将正文放在较窄的栏中，两侧留有边距。设置得更宽时，会占用这些边距的空间。",
+  widthDocument: "原始宽度",
+  widthMedium: "中等",
+  widthWide: "宽",
+  widthFull: "全宽",
+  documentSize: "文档大小",
+  documentSizeDescription:
+    "文档在此设备上的显示大小。较小的尺寸可在手机上显示更多内容。",
+
+  newKeyFor: "{bot} 的新密钥",
+  meetBot: "已创建 {bot}",
+  keyActsAsBot: "使用此密钥的智能体将以此机器人的身份操作。",
+  shareWithBot: "将文档共享给此地址，即可让机器人查看或编辑。",
+  keyOfMany: "共有 {count} 个密钥需要复制，这是第 1 个。",
+  botKey: "机器人密钥",
+  copyKeyNow: "请立即复制此密钥，之后将无法再次查看。",
+  useWithCli: "在 CLI 中使用：",
+  closeWithoutCopyAsk:
+    "不复制就关闭吗？此密钥不会再次显示。如果丢失，请在“机器人”页面撤销它并创建新密钥。",
+  keepOpen: "保持打开",
+  closeWithoutCopy: "不复制并关闭",
+};

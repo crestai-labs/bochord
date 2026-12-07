@@ -97,5 +97,5 @@ export function createPersistentStore<T>(
     return useSyncExternalStore(subscribe, read, () => initial);
   }
 
-  return { read, write, useStore };
+  return { read, write, useStore, subscribe };
 }

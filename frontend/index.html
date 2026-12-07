@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -46,6 +46,22 @@
           (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
         )
           document.documentElement.classList.add("dark");
+      } catch (e) {}
+      // The language of the app, before it loads: src/i18n keeps it after.
+      try {
+        var l = JSON.parse(localStorage.getItem("bochord:language") || '"auto"');
+        if (l === "auto") {
+          var tags = navigator.languages || [navigator.language];
+          l = "en";
+          for (var i = 0; i < tags.length; i++) {
+            var b = String(tags[i]).toLowerCase().split("-")[0];
+            if (b === "en" || b === "ja" || b === "zh") {
+              l = b;
+              break;
+            }
+          }
+        }
+        document.documentElement.lang = l === "zh" ? "zh-CN" : l === "ja" ? "ja" : "en";
       } catch (e) {}
     </script>
   </head>

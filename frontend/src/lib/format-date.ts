@@ -1,8 +1,10 @@
+import { localeTag, t } from "@/i18n";
+
 // formatTimestamp gives the full date and time, as in "Oct 22, 2026, 11:45 AM".
 export function formatTimestamp(iso?: string): string {
   const d = parseTimestamp(iso);
   if (!d) return "";
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(localeTag(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -23,15 +25,15 @@ export function formatRelative(
   const d = parseTimestamp(iso);
   if (!d) return "";
   const ago = now - d.getTime();
-  if (ago < 45_000) return "just now";
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (ago < 45_000) return t("common.justNow");
+  const rtf = new Intl.RelativeTimeFormat(localeTag(), { numeric: "auto" });
   if (ago < HOUR) return rtf.format(-Math.max(1, Math.floor(ago / MINUTE)), "minute");
   if (ago < DAY) return rtf.format(-Math.floor(ago / HOUR), "hour");
   // From a day back, days are calendar days: two days ago at 11 PM is "2 days ago".
   const days = calendarDaysBetween(d, new Date(now));
   if (days < 7) return rtf.format(-Math.max(1, days), "day");
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(localeTag(), {
     month: "short",
     day: "numeric",
     ...(sameYear ? {} : { year: "numeric" }),

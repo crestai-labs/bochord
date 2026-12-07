@@ -31,6 +31,7 @@ import { useTheme } from "@/lib/theme";
 import { principalColor, principalLabel } from "@/lib/principals";
 import type { Principal } from "@/api";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 // The app bar sits on the page. The negative margin starts the page under it.
 // The children are the actions on the right.
@@ -41,9 +42,10 @@ export function TopBar({
   home?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <header className="relative z-30 -mb-14 flex h-14 items-center justify-between px-4 md:px-6">
-      <Link to={home} aria-label="bochord home">
+      <Link to={home} aria-label={t("common.home")}>
         <Logo className="h-[18px] w-auto" />
       </Link>
       <div className="flex items-center gap-2">{children}</div>
@@ -87,6 +89,7 @@ function InboxRow({
 // shows. A list that did not load shows a quiet mark and Retry, not an empty
 // list.
 export function InboxMenu() {
+  const t = useT();
   const nav = useNavigate();
   const inbox = useInbox();
   const requests = useAccessRequests();
@@ -99,9 +102,7 @@ export function InboxMenu() {
   // A failed list stays failed while Retry runs, so the menu stays open.
   const failed = queries.some((q) => !q.data && q.errorUpdatedAt > 0);
   if (!count && !failed) return null;
-  const label = failed
-    ? "Inbox did not load"
-    : `Inbox, ${count} ${count === 1 ? "item" : "items"}`;
+  const label = failed ? t("account.inboxFailed") : t("account.inboxItems", { count });
   return (
     <Dropdown>
       <DropdownTrigger asChild>
@@ -109,7 +110,7 @@ export function InboxMenu() {
           variant="ghost"
           size="icon"
           className="relative min-h-10 min-w-10 rounded-full"
-          tooltip="Inbox"
+          tooltip={t("account.inbox")}
           aria-label={label}
         >
           <Inbox className="h-4 w-4" />
@@ -128,7 +129,7 @@ export function InboxMenu() {
         {failed ? (
           <>
             <p className="px-2 py-1 text-xs text-[var(--color-fg-muted)]">
-              Could not load the inbox.
+              {t("account.inboxLoadFailed")}
             </p>
             <DropdownItem
               disabled={queries.some((q) => q.isFetching)}
@@ -139,49 +140,56 @@ export function InboxMenu() {
               }}
             >
               <RotateCw className="h-4 w-4" />
-              {queries.some((q) => q.isFetching) ? "Retrying…" : "Retry"}
+              {queries.some((q) => q.isFetching)
+                ? t("common.retrying")
+                : t("common.retry")}
             </DropdownItem>
           </>
         ) : null}
-        {approvals.length ? <DropdownLabel>Approve</DropdownLabel> : null}
+        {approvals.length ? (
+          <DropdownLabel>{t("account.inboxApprove")}</DropdownLabel>
+        ) : null}
         {approvals.map((a) => (
           <InboxRow
             key={a.document_id}
             from={a.from}
             title={a.document_title}
             detail={
-              <RelativeTime iso={a.at} prefix={`${principalLabel(a.from)} asked`} />
+              <RelativeTime
+                iso={a.at}
+                prefix={t("account.askedBy", { name: principalLabel(a.from) })}
+              />
             }
             onSelect={() => nav(`/app/d/${a.document_id}?approvals=1`)}
           />
         ))}
-        {threads.length ? <DropdownLabel>Comments</DropdownLabel> : null}
-        {threads.map((t) => (
+        {threads.length ? (
+          <DropdownLabel>{t("account.inboxComments")}</DropdownLabel>
+        ) : null}
+        {threads.map((th) => (
           <InboxRow
-            key={t.comment_id}
-            from={t.from}
-            title={
-              <>
-                <span className="font-medium">{principalLabel(t.from)}</span> on{" "}
-                {t.document_title}
-              </>
-            }
-            detail={t.body}
-            onSelect={() => nav(`/app/d/${t.document_id}?comment=${t.comment_id}`)}
+            key={th.comment_id}
+            from={th.from}
+            title={t.rich("account.commentOn", {
+              name: <span className="font-medium">{principalLabel(th.from)}</span>,
+              title: th.document_title,
+            })}
+            detail={th.body}
+            onSelect={() => nav(`/app/d/${th.document_id}?comment=${th.comment_id}`)}
           />
         ))}
-        {asks.length ? <DropdownLabel>Requests for access</DropdownLabel> : null}
+        {asks.length ? (
+          <DropdownLabel>{t("account.inboxRequests")}</DropdownLabel>
+        ) : null}
         {asks.map((r) => (
           <InboxRow
             key={`${r.document_id}:${r.requester.type}:${r.requester.id}`}
             from={r.requester}
-            title={
-              <>
-                <span className="font-medium">{principalLabel(r.requester)}</span> asks
-                for {r.document_title}
-              </>
-            }
-            detail={<RelativeTime iso={r.requested_at} prefix="Asked" />}
+            title={t.rich("account.asksFor", {
+              name: <span className="font-medium">{principalLabel(r.requester)}</span>,
+              title: r.document_title,
+            })}
+            detail={<RelativeTime iso={r.requested_at} prefix={t("account.asked")} />}
             onSelect={() => nav(`/app/d/${r.document_id}?share=1`)}
           />
         ))}
@@ -191,6 +199,7 @@ export function InboxMenu() {
 }
 
 export function AccountMenu({ user }: { user: Principal }) {
+  const t = useT();
   // The profile user has no principal type, so the color comes from the
   // principal, as on pins and comments.
   const principal = useMe().data?.principal;
@@ -201,7 +210,7 @@ export function AccountMenu({ user }: { user: Principal }) {
           variant="ghost"
           size="icon"
           className="min-h-10 min-w-10 rounded-full transition-transform duration-150 ease-out active:scale-[0.96]"
-          aria-label="Account menu"
+          aria-label={t("account.accountMenu")}
         >
           <Avatar
             src={user.picture_url}
@@ -220,6 +229,7 @@ export function AccountMenu({ user }: { user: Principal }) {
 // AccountItems are the items of the account menu, which a menu with no room
 // for the account's own button holds too, as the document bar on a phone.
 export function AccountItems({ user }: { user: Principal }) {
+  const t = useT();
   const nav = useNavigate();
   const signOut = useSignOut();
   const { theme, setTheme } = useTheme();
@@ -227,33 +237,33 @@ export function AccountItems({ user }: { user: Principal }) {
   return (
     <>
       <div className="px-2 py-2">
-        <div className="text-sm font-medium">{user.name || "Signed in"}</div>
+        <div className="text-sm font-medium">{user.name || t("common.signedIn")}</div>
         <div className="text-xs text-[var(--color-fg-muted)]">
           {user.email || user.id}
         </div>
       </div>
       <DropdownSeparator />
       <DropdownItem onSelect={() => nav("/app/settings/profile")}>
-        <UserIcon className="h-4 w-4" /> Profile
+        <UserIcon className="h-4 w-4" /> {t("account.profile")}
       </DropdownItem>
       <DropdownItem onSelect={() => nav("/app/settings/developers")}>
-        <Terminal className="h-4 w-4" /> Developers
+        <Terminal className="h-4 w-4" /> {t("account.developers")}
       </DropdownItem>
       <DropdownItem onSelect={() => nav("/app/settings/service-accounts")}>
-        <Bot className="h-4 w-4" /> Bots
+        <Bot className="h-4 w-4" /> {t("account.bots")}
       </DropdownItem>
       {admin ? (
         <DropdownItem onSelect={() => nav("/app/admin")}>
-          <ShieldCheck className="h-4 w-4" /> Administration
+          <ShieldCheck className="h-4 w-4" /> {t("account.administration")}
         </DropdownItem>
       ) : null}
       <DropdownSeparator />
-      <DropdownLabel>Theme</DropdownLabel>
+      <DropdownLabel>{t("account.theme")}</DropdownLabel>
       {(
         [
-          { value: "light", label: "Light", icon: Sun },
-          { value: "dark", label: "Dark", icon: Moon },
-          { value: "system", label: "System", icon: Monitor },
+          { value: "light", label: "common.themeLight", icon: Sun },
+          { value: "dark", label: "common.themeDark", icon: Moon },
+          { value: "system", label: "common.themeSystem", icon: Monitor },
         ] as const
       ).map(({ value, label, icon: Icon }) => (
         <DropdownItem
@@ -263,13 +273,13 @@ export function AccountItems({ user }: { user: Principal }) {
             setTheme(value);
           }}
         >
-          <Icon className="h-4 w-4" /> {label}
+          <Icon className="h-4 w-4" /> {t(label)}
           {theme === value && <Check className="ml-auto h-4 w-4" />}
         </DropdownItem>
       ))}
       <DropdownSeparator />
       <DropdownItem disabled={signOut.isPending} onSelect={() => signOut.mutate()}>
-        <LogOut className="h-4 w-4" /> Sign out
+        <LogOut className="h-4 w-4" /> {t("common.signOut")}
       </DropdownItem>
     </>
   );

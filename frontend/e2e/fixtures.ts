@@ -28,6 +28,10 @@ async function installAppStorage(page: Page) {
     window.localStorage.setItem("bochord:folder-view-mode", JSON.stringify("list"));
     // The layout tests measure a document that has the whole width.
     window.localStorage.setItem("bochord:doc-sidebar", JSON.stringify(false));
+    // The tests find elements by their English words. A test of the language
+    // keeps the one that it chose across a reload.
+    if (window.localStorage.getItem("bochord:language") === null)
+      window.localStorage.setItem("bochord:language", JSON.stringify("en"));
   }, APP_ORIGIN);
 }
 

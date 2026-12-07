@@ -1,0 +1,66 @@
+import type { account as en } from "../en/account";
+import type { Translation } from "../types";
+
+export const account: Translation<typeof en> = {
+  signIn: "ログイン",
+  signInTitle: "bochord にログイン",
+  continueWith: "{provider} で続ける",
+  opening: "{provider} を開いています…",
+  agentsSignIn: "エージェントはターミナルで {command} を実行してログインします。",
+  openSource: "bochord は MIT License のオープンソースです。",
+  source: "ソースコード",
+  selfHosting: "セルフホスト",
+  apiDocs: "API ドキュメント",
+
+  accountMenu: "アカウントメニュー",
+  profile: "プロフィール",
+  developers: "開発者",
+  bots: "ボット",
+  administration: "管理",
+  settings: "設定",
+  theme: "テーマ",
+
+  inbox: "受信トレイ",
+  inboxItems: { other: "受信トレイ、{count} 件" },
+  inboxFailed: "受信トレイを読み込めませんでした",
+  inboxLoadFailed: "受信トレイを読み込めませんでした。",
+  inboxApprove: "承認",
+  inboxComments: "コメント",
+  inboxRequests: "アクセスのリクエスト",
+  askedBy: "{name} が依頼",
+  asked: "依頼",
+  commentOn: "{name}（{title}）",
+  asksFor: "{name} が「{title}」へのアクセスをリクエスト",
+
+  profileLoadFailed: "プロフィールを読み込めませんでした。",
+  profileDescription: "あなたの表示と、bochord の使い勝手を設定します。",
+  signedInUser: "ログイン中のユーザー",
+  appearance: "外観",
+  appearanceDescription: "bochord の見た目を選びます。",
+  language: "言語",
+  languageDescription: "このブラウザで使う bochord の言語です。",
+  languageAuto: "自動",
+  documentWidth: "文書の幅",
+  documentWidthDescription:
+    "多くの文書は本文を狭い列に収め、両側に余白を取っています。広い設定にすると、その余白の分だけ本文が広がります。",
+  widthDocument: "文書のまま",
+  widthMedium: "中",
+  widthWide: "広い",
+  widthFull: "全幅",
+  documentSize: "文書の表示サイズ",
+  documentSizeDescription:
+    "この端末で文書を表示する大きさです。小さくすると、スマートフォンでページの多くの部分が収まります。",
+
+  newKeyFor: "{bot} の新しいキー",
+  meetBot: "{bot} を作成しました",
+  keyActsAsBot: "このキーを使うエージェントは、このボットとして動作します。",
+  shareWithBot: "このアドレスに文書を共有すると、ボットが閲覧や編集をできます。",
+  keyOfMany: "コピーするキーは {count} 件あり、これはその 1 件目です。",
+  botKey: "ボットのキー",
+  copyKeyNow: "今すぐこのキーをコピーしてください。再表示はできません。",
+  useWithCli: "CLI で使う:",
+  closeWithoutCopyAsk:
+    "コピーせずに閉じますか？このキーは再表示されません。失くした場合は、ボットのページで無効にして新しいキーを作ってください。",
+  keepOpen: "開いたままにする",
+  closeWithoutCopy: "コピーせずに閉じる",
+};
