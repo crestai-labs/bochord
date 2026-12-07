@@ -133,6 +133,10 @@ func (s *Store) UpsertGoogleUser(ctx context.Context, id, email, name, googleSub
 	if u.Disabled {
 		return auth.Principal{}, repo.ErrUserDisabled
 	}
+	// A person has My project from the first sign-in.
+	if err := s.q.EnsurePersonalFolder(ctx, dbsqlc.EnsurePersonalFolderParams{ID: newID("fld"), Title: repo.PersonalProjectTitle, UserID: u.ID}); err != nil {
+		return auth.Principal{}, err
+	}
 	return auth.Principal{Type: auth.PrincipalUser, ID: u.ID, Email: u.Email, Name: u.Name, PictureURL: u.PictureUrl}, nil
 }
 func (s *Store) RelinkUserIdentity(ctx context.Context, from, to string) error {

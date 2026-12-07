@@ -500,6 +500,34 @@
                 }
             }
         },
+        "/v1/documents/shared": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "The documents that a grant gives to the caller by name, with who shared each and when, the newest first, at most 100. A document in a project that the caller can open is not listed: the project shows it. A grant to everyone or to a group does not list a document.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "documents"
+                ],
+                "summary": "List the documents shared with me",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.listResponse-repo_SharedDocument"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/documents/{id}": {
             "get": {
                 "security": [
@@ -2816,6 +2844,37 @@
                 }
             }
         },
+        "/v1/projects/personal": {
+            "get": {
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "description": "My project of the caller: the project of one person, which takes no members. A document in it is shared alone. It is made the first time that it is asked for. A bot has none.",
+                "tags": [
+                    "folders"
+                ],
+                "summary": "Get My project",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.Folder"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/service-accounts": {
             "get": {
                 "security": [
@@ -3380,6 +3439,10 @@
                 "parent_folder_id": {
                     "type": "string"
                 },
+                "personal": {
+                    "description": "Personal marks My project: the project of one person, which takes no\nmembers.",
+                    "type": "boolean"
+                },
                 "title": {
                     "type": "string"
                 }
@@ -3588,6 +3651,63 @@
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.SharedDocument": {
+            "type": "object",
+            "properties": {
+                "approval_status": {
+                    "description": "ApprovalStatus and ApprovalSummary are handler-populated (like\nParentFolder) and only present when the document has assigned approvers.",
+                    "type": "string"
+                },
+                "approval_summary": {
+                    "$ref": "#/definitions/repo.ApprovalSummary"
+                },
+                "can_move": {
+                    "description": "CanMove is set by GET /v1/documents/{id}: the caller may move it.",
+                    "type": "boolean"
+                },
+                "current_version_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "labels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "owner": {
+                    "$ref": "#/definitions/auth.Principal"
+                },
+                "parent_folder": {
+                    "$ref": "#/definitions/repo.FolderBreadcrumb"
+                },
+                "parent_folder_id": {
+                    "type": "string"
+                },
+                "seq": {
+                    "description": "Seq is the sequence number of the live document. Lists do not set it.",
+                    "type": "integer"
+                },
+                "shared_at": {
+                    "type": "string"
+                },
+                "shared_by": {
+                    "$ref": "#/definitions/auth.Principal"
+                },
+                "snippet": {
+                    "description": "Snippet is set in search results when the text matches. U+0002 and\nU+0003 surround each match.",
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -4481,6 +4601,17 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.ServiceAccountKey"
+                    }
+                }
+            }
+        },
+        "server.listResponse-repo_SharedDocument": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.SharedDocument"
                     }
                 }
             }

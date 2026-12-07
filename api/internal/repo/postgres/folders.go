@@ -55,7 +55,7 @@ func (s *Store) FolderAccessChain(ctx context.Context, p auth.Principal, folderI
 		if r.IsOwner {
 			role = repo.MaxRole(role, repo.RoleOwner)
 		}
-		out = append(out, repo.FolderAccess{ID: r.ID, Title: r.Title, Role: role})
+		out = append(out, repo.FolderAccess{ID: r.ID, Title: r.Title, Role: role, Personal: r.Personal})
 	}
 	return out, nil
 }
@@ -132,6 +132,7 @@ func (s *Store) getFolder(ctx context.Context, q *dbsqlc.Queries, id string) (re
 		ID:             r.ID,
 		Title:          r.Title,
 		ParentFolderID: r.ParentFolderID,
+		Personal:       r.Personal,
 		Owner:          auth.Principal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Name: r.OwnerName, Email: r.OwnerEmail},
 	}
 	if f.Ancestors, err = ancestors(ctx, q, f.ParentFolderID); err != nil {
@@ -445,7 +446,7 @@ func (s *Store) SearchFoldersByTitle(ctx context.Context, p auth.Principal, quer
 			return nil, err
 		}
 		out = append(out, repo.Folder{
-			ID: r.ID, Title: r.Title, ParentFolderID: r.ParentFolderID,
+			ID: r.ID, Title: r.Title, ParentFolderID: r.ParentFolderID, Personal: r.Personal,
 			Owner:     auth.Principal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Name: r.OwnerName, Email: r.OwnerEmail},
 			Ancestors: repo.VisibleAncestors(chain),
 		})
@@ -587,6 +588,47 @@ func (s *Store) ListProjects(ctx context.Context, p auth.Principal) ([]repo.Proj
 			project.LastUpdated = r.LastUpdated.Time.Format(time.RFC3339)
 		}
 		out = append(out, project)
+	}
+	return out, nil
+}
+
+func (s *Store) PersonalProject(ctx context.Context, user auth.Principal) (repo.Folder, error) {
+	if user.Type != auth.PrincipalUser {
+		return repo.Folder{}, repo.ErrNotFound
+	}
+	if err := s.q.EnsurePersonalFolder(ctx, dbsqlc.EnsurePersonalFolderParams{ID: newID("fld"), Title: repo.PersonalProjectTitle, UserID: user.ID}); err != nil {
+		return repo.Folder{}, err
+	}
+	id, err := s.q.GetPersonalFolderID(ctx, user.ID)
+	if err != nil {
+		return repo.Folder{}, err
+	}
+	return s.GetFolder(ctx, id)
+}
+
+func (s *Store) ListSharedWithMe(ctx context.Context, p auth.Principal) ([]repo.SharedDocument, error) {
+	rows, err := s.q.ListSharedWithMe(ctx, dbsqlc.ListSharedWithMeParams{
+		PrincipalType:  string(p.Type),
+		PrincipalID:    p.ID,
+		GoogleGroupIds: p.GoogleGroupIDs,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]repo.SharedDocument, 0, len(rows))
+	for _, r := range rows {
+		d := repo.SharedDocument{
+			Document: repo.Document{
+				ID: r.ID, Title: r.Title, CurrentVersionID: r.CurrentVersionID.String,
+				Owner: auth.Principal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName},
+			},
+			SharedBy: auth.Principal{Type: auth.PrincipalType(r.GrantedByType), ID: r.GrantedByID, Email: r.GrantedByEmail, Name: r.GrantedByName},
+			SharedAt: pgTimeRFC3339(r.SharedAt),
+		}
+		if r.UpdatedAt.Valid {
+			d.UpdatedAt = r.UpdatedAt.Time.Format(time.RFC3339)
+		}
+		out = append(out, d)
 	}
 	return out, nil
 }

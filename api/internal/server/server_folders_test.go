@@ -616,6 +616,8 @@ func TestFolderSearchMinRoleAndHiddenAncestors(t *testing.T) {
 				paths[item.Folder.Title] = append(paths[item.Folder.Title], a.Title)
 			}
 		}
+		// Each reader finds their own My project too.
+		delete(paths, repo.PersonalProjectTitle)
 		return paths
 	}
 

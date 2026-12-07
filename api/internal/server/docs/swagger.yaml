@@ -184,6 +184,11 @@ definitions:
         $ref: '#/definitions/auth.Principal'
       parent_folder_id:
         type: string
+      personal:
+        description: |-
+          Personal marks My project: the project of one person, which takes no
+          members.
+        type: boolean
       title:
         type: string
     type: object
@@ -330,6 +335,51 @@ definitions:
       id:
         type: string
       name:
+        type: string
+    type: object
+  repo.SharedDocument:
+    properties:
+      approval_status:
+        description: |-
+          ApprovalStatus and ApprovalSummary are handler-populated (like
+          ParentFolder) and only present when the document has assigned approvers.
+        type: string
+      approval_summary:
+        $ref: '#/definitions/repo.ApprovalSummary'
+      can_move:
+        description: 'CanMove is set by GET /v1/documents/{id}: the caller may move
+          it.'
+        type: boolean
+      current_version_id:
+        type: string
+      id:
+        type: string
+      labels:
+        items:
+          type: string
+        type: array
+      owner:
+        $ref: '#/definitions/auth.Principal'
+      parent_folder:
+        $ref: '#/definitions/repo.FolderBreadcrumb'
+      parent_folder_id:
+        type: string
+      seq:
+        description: Seq is the sequence number of the live document. Lists do not
+          set it.
+        type: integer
+      shared_at:
+        type: string
+      shared_by:
+        $ref: '#/definitions/auth.Principal'
+      snippet:
+        description: |-
+          Snippet is set in search results when the text matches. U+0002 and
+          U+0003 surround each match.
+        type: string
+      title:
+        type: string
+      updated_at:
         type: string
     type: object
   repo.Version:
@@ -940,6 +990,13 @@ definitions:
       items:
         items:
           $ref: '#/definitions/repo.ServiceAccountKey'
+        type: array
+    type: object
+  server.listResponse-repo_SharedDocument:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.SharedDocument'
         type: array
     type: object
   server.listResponse-repo_Version:
@@ -2650,6 +2707,25 @@ paths:
       summary: Restore version
       tags:
       - versions
+  /v1/documents/shared:
+    get:
+      description: 'The documents that a grant gives to the caller by name, with who
+        shared each and when, the newest first, at most 100. A document in a project
+        that the caller can open is not listed: the project shows it. A grant to everyone
+        or to a group does not list a document.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_SharedDocument'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List the documents shared with me
+      tags:
+      - documents
   /v1/folders:
     get:
       description: 'With no parameters, lists the folders and documents at the root
@@ -3075,6 +3151,26 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: List projects
+      tags:
+      - folders
+  /v1/projects/personal:
+    get:
+      description: 'My project of the caller: the project of one person, which takes
+        no members. A document in it is shared alone. It is made the first time that
+        it is asked for. A bot has none.'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.Folder'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Get My project
       tags:
       - folders
   /v1/service-accounts:

@@ -246,8 +246,27 @@ func (h handlers) hideUnseenParentFolders(c *gin.Context, docs []repo.Document) 
 		}
 		if !seen[id] {
 			docs[i].ParentFolder = nil
+			docs[i].ParentFolderID = ""
 		}
 	}
+}
+
+// sharedWithMe godoc
+// @Summary List the documents shared with me
+// @Description The documents that a grant gives to the caller by name, with who shared each and when, the newest first, at most 100. A document in a project that the caller can open is not listed: the project shows it. A grant to everyone or to a group does not list a document.
+// @Tags documents
+// @Security bearerAuth
+// @Security cookieAuth
+// @Produce json
+// @Success 200 {object} listResponse[repo.SharedDocument]
+// @Router /v1/documents/shared [get]
+func (h handlers) sharedWithMe(c *gin.Context) {
+	items, err := h.deps.repository.ListSharedWithMe(c.Request.Context(), *current(c))
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, listResponse[repo.SharedDocument]{Items: items})
 }
 
 // GetDocument godoc
@@ -287,13 +306,16 @@ func (h handlers) getDocument(c *gin.Context) {
 	d.CanMove, _ = h.canMoveDoc(c, d, role)
 	// Show parent folder in breadcrumb only if viewer has access to it. The
 	// breadcrumb is decorative, so a failed role lookup omits it rather than
-	// failing the whole request.
+	// failing the whole request. A reader who cannot view the folder does not
+	// learn its ID either: a document is shared alone.
 	if d.ParentFolderID != "" {
 		if r, err := h.deps.repository.RoleForFolder(c.Request.Context(), *p, d.ParentFolderID); err == nil && atLeast(r, repo.RoleViewer) {
 			f, err := h.deps.repository.GetFolder(c.Request.Context(), d.ParentFolderID)
 			if err == nil {
 				d.ParentFolder = &repo.FolderBreadcrumb{ID: f.ID, Title: f.Title}
 			}
+		} else {
+			d.ParentFolderID = ""
 		}
 	}
 	if h.deps.labelsEnabled {
