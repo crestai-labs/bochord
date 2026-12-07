@@ -752,8 +752,10 @@ test.describe("saving", () => {
     const title = uniqueName("Back");
     const document = await bochord.createDocument(title, html);
 
-    // The document opens from the list, so that Back is a move in the app.
-    await page.goto("/app/documents");
+    // The document opens from the list of its project, so that Back is a
+    // move in the app.
+    const project = await bochord.project();
+    await page.goto(`/app/folders/${project}`);
     await page.getByRole("link", { name: title }).first().click();
     await startEditing(page);
     // The first key is on its way for a long time, so the next keys wait.
@@ -766,7 +768,7 @@ test.describe("saving", () => {
     // The frame gives its draft to the page a moment after the last key.
     await page.waitForTimeout(300);
     await page.goBack();
-    await expect(page).toHaveURL(/\/app\/documents$/);
+    await expect(page).toHaveURL(new RegExp(`/app/folders/${project}$`));
 
     await saved(page, document.id, html.replace("twice", "thrice"));
   });

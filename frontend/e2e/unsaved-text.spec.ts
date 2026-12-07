@@ -116,8 +116,9 @@ test("text that a refused save stopped is offered again after Back and a new vis
 }) => {
   const title = uniqueName("Refused draft");
   const document = await bochord.createDocument(title, HTML);
-  // The document opens from the list, so that Back is a move in the app.
-  await page.goto("/app/documents");
+  // The document opens from the list of its project, so that Back is a move
+  // in the app.
+  await page.goto(`/app/folders/${await bochord.project()}`);
   await page.getByRole("link", { name: title }).first().click();
   await startEditing(page);
   await page.route(OPS, (route) =>
