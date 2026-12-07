@@ -18,19 +18,26 @@ import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { samePrincipal } from "@/lib/principals";
 import { useDoc } from "./doc-context";
+import { t, useT, type MessageKey } from "@/i18n";
 
 // Keep readable names separate from the API's stable reaction slugs.
-const REACTIONS: Record<string, { glyph: string; label: string }> = {
-  "+1": { glyph: "👍", label: "Thumbs up" },
-  "-1": { glyph: "👎", label: "Thumbs down" },
-  laugh: { glyph: "😄", label: "Laugh" },
-  hooray: { glyph: "🎉", label: "Celebrate" },
-  confused: { glyph: "😕", label: "Confused" },
-  heart: { glyph: "❤️", label: "Love" },
-  rocket: { glyph: "🚀", label: "Rocket" },
-  eyes: { glyph: "👀", label: "Eyes" },
-  plus: { glyph: "➕", label: "Plus one" },
-} satisfies Record<ReactionEmoji, { glyph: string; label: string }>;
+// The label of each is a message key.
+const REACTIONS = {
+  "+1": { glyph: "👍", label: "comments.reactionThumbsUp" },
+  "-1": { glyph: "👎", label: "comments.reactionThumbsDown" },
+  laugh: { glyph: "😄", label: "comments.reactionLaugh" },
+  hooray: { glyph: "🎉", label: "comments.reactionCelebrate" },
+  confused: { glyph: "😕", label: "comments.reactionConfused" },
+  heart: { glyph: "❤️", label: "comments.reactionLove" },
+  rocket: { glyph: "🚀", label: "comments.reactionRocket" },
+  eyes: { glyph: "👀", label: "comments.reactionEyes" },
+  plus: { glyph: "➕", label: "comments.reactionPlusOne" },
+} as const satisfies Record<ReactionEmoji, { glyph: string; label: MessageKey }>;
+
+// reactionName gives the name of a reaction in the language of now, or its
+// slug when the app does not know it.
+const reactionName = (emoji: string) =>
+  emoji in REACTIONS ? t(REACTIONS[emoji as ReactionEmoji].label) : emoji;
 
 const feedback =
   "transition-[background-color,color,box-shadow,transform] duration-150 ease-out motion-safe:active:scale-[0.96]";
@@ -48,6 +55,7 @@ export function ReactionBar({
   triggerClassName?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   const q = useQueryClient();
   const { principal, signIn } = useDoc();
   const [picking, setPicking] = useState(false);
@@ -60,14 +68,17 @@ export function ReactionBar({
     mutationFn: ({ emoji, reacted }: { emoji: string; reacted: boolean }) =>
       api.setCommentReaction(docId, c.id, emoji, reacted),
     onSuccess: async (_, { emoji, reacted }) => {
+      const name = reactionName(emoji);
       setAnnouncement(
-        `${REACTIONS[emoji]?.label || emoji} reaction ${reacted ? "added" : "removed"}`,
+        reacted
+          ? t("comments.reactionAdded", { name })
+          : t("comments.reactionRemoved", { name }),
       );
       await q.invalidateQueries({ queryKey: queryKeys.comments(docId) });
     },
     onError: (e) => {
-      setAnnouncement("Reaction failed. Please try again.");
-      toast.error(errorMessage(e, "Reaction failed"));
+      setAnnouncement(t("comments.reactionFailedRetry"));
+      toast.error(errorMessage(e, t("comments.reactionFailed")));
     },
   });
   const saved = c.reactions || [];
@@ -117,10 +128,8 @@ export function ReactionBar({
         {reactions
           .filter((r) => r.count > 0)
           .map((r) => {
-            const { glyph, label } = REACTIONS[r.emoji] || {
-              glyph: r.emoji,
-              label: r.emoji,
-            };
+            const glyph = REACTIONS[r.emoji as ReactionEmoji]?.glyph ?? r.emoji;
+            const label = reactionName(r.emoji);
             return (
               <Tooltip
                 key={r.emoji}
@@ -129,7 +138,12 @@ export function ReactionBar({
                   r.reactors?.length ? (
                     <ReactionTooltip reactors={r.reactors} />
                   ) : (
-                    `${r.reacted ? "Remove" : "Add"} ${label.toLowerCase()} reaction`
+                    t(
+                      r.reacted
+                        ? "comments.removeNamedReaction"
+                        : "comments.addNamedReaction",
+                      { name: label.toLowerCase() },
+                    )
                   )
                 }
               >
@@ -137,7 +151,12 @@ export function ReactionBar({
                   type="button"
                   aria-pressed={r.reacted}
                   aria-disabled={toggle.isPending}
-                  aria-label={`${label}, ${r.count} ${r.count === 1 ? "reaction" : "reactions"}${r.reacted ? ", including you" : ""}`}
+                  aria-label={t(
+                    r.reacted
+                      ? "comments.reactionCountWithYou"
+                      : "comments.reactionCount",
+                    { name: label, count: r.count },
+                  )}
                   onClick={() => react(r.emoji, !r.reacted)}
                   className={cn(
                     "group/sticker inline-flex h-10 min-w-10 items-center justify-center rounded-md text-[11px] font-medium",
@@ -180,8 +199,8 @@ export function ReactionBar({
               size="icon"
               ref={trigger}
               type="button"
-              aria-label="Add reaction"
-              title="Add reaction"
+              aria-label={t("comments.addReaction")}
+              title={t("comments.addReaction")}
               aria-disabled={toggle.isPending}
               className={cn(
                 "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-xs text-[var(--color-fg-muted)] hover:bg-[var(--color-surface-muted)] data-[state=open]:bg-[var(--color-accent)]/10 data-[state=open]:text-[var(--color-accent)] aria-disabled:cursor-wait",
@@ -229,7 +248,7 @@ export function ReactionBar({
               }}
             >
               <Menu.Label className="px-1 pb-2 pt-1 text-[11px] font-medium text-[var(--color-fg-muted)]">
-                Add a reaction
+                {t("comments.addAReaction")}
               </Menu.Label>
               <div className="grid grid-cols-3 gap-1">
                 {REACTION_EMOJI.map((emoji, index) => {
@@ -241,8 +260,8 @@ export function ReactionBar({
                         items.current[index] = node;
                       }}
                       checked={reacted}
-                      aria-label={REACTIONS[emoji].label}
-                      textValue={REACTIONS[emoji].label}
+                      aria-label={t(REACTIONS[emoji].label)}
+                      textValue={t(REACTIONS[emoji].label)}
                       onFocus={() => setPreview(emoji)}
                       onPointerMove={() => setPreview(emoji)}
                       onCheckedChange={() => react(emoji, !reacted)}
@@ -267,8 +286,10 @@ export function ReactionBar({
                 className="mt-2 truncate border-t border-[var(--color-border)] px-1 pt-2 pb-1 text-center text-[11px] text-[var(--color-fg-muted)]"
               >
                 {preview
-                  ? `${selected ? "Remove " : ""}${REACTIONS[preview].label}`
-                  : "Pick your reaction"}
+                  ? selected
+                    ? t("comments.removeNamed", { name: reactionName(preview) })
+                    : reactionName(preview)
+                  : t("comments.pickReaction")}
               </div>
             </Menu.Content>
           </Menu.Portal>
@@ -283,18 +304,21 @@ export function ReactionBar({
 }
 
 export function ReactionTooltip({ reactors }: { reactors: Principal[] }) {
+  const t = useT();
   return (
     <div className="min-w-28 py-0.5">
       <ul
         className="max-h-48 space-y-1.5 overflow-y-auto overscroll-contain"
-        aria-label="Reacted by"
+        aria-label={t("comments.reactedBy")}
       >
         {reactors.map((reactor) => (
           <li
             key={`${reactor.type}:${reactor.id}`}
             className="[overflow-wrap:anywhere]"
           >
-            {reactor.name?.trim() || reactor.email?.trim() || "Deleted account"}
+            {reactor.name?.trim() ||
+              reactor.email?.trim() ||
+              t("comments.deletedAccount")}
           </li>
         ))}
       </ul>

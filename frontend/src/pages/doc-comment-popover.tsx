@@ -30,6 +30,7 @@ import { CommentComposer, CommentThread, DeletedThread } from "./doc-comments";
 import { PersonAvatar } from "./doc-comment-parts";
 import { CommentBody } from "./doc-comment-text";
 import { useFrameMessage } from "./use-frame-message";
+import { useT } from "@/i18n";
 
 const WIDTH = 340;
 
@@ -210,6 +211,7 @@ export function CommentPopovers({
   ready: boolean;
   postToFrame: (message: Record<string, unknown>) => void;
 }) {
+  const t = useT();
   const {
     docId,
     activeComment,
@@ -316,7 +318,7 @@ export function CommentPopovers({
           beside={place?.beside}
           bounds={bounds}
           panel={panel}
-          label={draft ? "New comment" : "Comment thread"}
+          label={draft ? t("comments.newComment") : t("comments.commentThread")}
           onCover={cover}
           onClose={close}
         >
@@ -346,7 +348,7 @@ export function CommentPopovers({
           anchor={cluster.rect}
           bounds={bounds}
           panel={panel}
-          label="Comment threads"
+          label={t("comments.commentThreads")}
           onCover={cover}
           onClose={() => setCluster(undefined)}
         >

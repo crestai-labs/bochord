@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Comment } from "@/api";
+import { t } from "@/i18n";
 
 // useCommentLink opens the thread that a ?comment= link names, by its root or
 // one of its replies, once per link. A link to a thread that is not there
@@ -30,6 +31,6 @@ export function useCommentLink(
     if (!root && isFetching) return;
     handled.current = key;
     if (root) open(root.id);
-    else toast("That comment was deleted or is no longer available.");
+    else toast(t("comments.linkGone"));
   }, [docId, linked, data, isFetching, open]);
 }
