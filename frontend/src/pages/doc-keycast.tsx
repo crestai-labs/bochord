@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/cn";
 import {
+  CHORD_HINTS,
   CHORD_KEYS,
   CHORD_WINDOW_MS,
   type ChordKey,
   type ChordState,
 } from "@/lib/esc-chord";
+import { useT } from "@/i18n";
 
 // Keycast shows that Esc waits for a letter: the letters and what they do,
 // and a line that runs out with the time to press one. After that time, a
@@ -23,6 +25,7 @@ export function Keycast({
   available: ReadonlyArray<ChordKey>;
   label?: string;
 }) {
+  const t = useT();
   const visible = state.phase !== "idle";
   const resolvedKey = state.phase === "resolved" ? state.key : undefined;
   return (
@@ -54,7 +57,7 @@ export function Keycast({
           {resolvedKey ? null : (
             <motion.div
               role="progressbar"
-              aria-label="Time to press a letter"
+              aria-label={t("doc.timeToPress")}
               initial={{ scaleX: 1 }}
               animate={{ scaleX: 0 }}
               transition={{ duration: CHORD_WINDOW_MS / 1000, ease: "linear" }}
@@ -78,7 +81,7 @@ export function Keycast({
                       <kbd className="mr-1 rounded bg-white/15 px-1 font-mono font-medium text-white">
                         {item.key.toUpperCase()}
                       </kbd>
-                      {item.hint}
+                      {t(CHORD_HINTS[item.key])}
                     </span>
                   ),
                 )}

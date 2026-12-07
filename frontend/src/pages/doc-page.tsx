@@ -42,6 +42,7 @@ import { useDocumentStream } from "./use-document-stream";
 import { useFollowViewer } from "./use-follow-viewer";
 import { useRefreshLists } from "./use-refresh-lists";
 import { useTypists } from "./use-typists";
+import { t as tNow, useLanguage, useT } from "@/i18n";
 
 // An answer for the document or its versions is fresh for this long.
 const FRESH_MS = 5_000;
@@ -69,6 +70,7 @@ function newestSeq(known: unknown, answer: unknown) {
 // itself when someone grants access. It asks outside the document query,
 // whose state would show a load each time.
 function AccessDeniedState({ documentID }: { documentID: string }) {
+  const t = useT();
   const q = useQueryClient();
   const recheck = useQuery({
     queryKey: [...queryKeys.document(documentID), "access-check"],
@@ -107,15 +109,15 @@ function AccessDeniedState({ documentID }: { documentID: string }) {
   const sent = requestAccess.isSuccess || !!ownRequest.data?.items.length;
   return (
     <ErrorState
-      title="You don't have access to this document"
+      title={t("doc.noAccess")}
       description={
         denied
-          ? "You still don't have access. This page opens the document when someone grants it."
+          ? t("doc.stillNoAccess")
           : check.isError
-            ? "Could not check access. Check your connection, then try again."
+            ? t("doc.accessCheckError")
             : sent
-              ? "People who can share this document will see your request. This page opens the document when they grant access."
-              : "Send the owner a request to grant you access."
+              ? t("doc.requestSentText")
+              : t("doc.askOwner")
       }
       icon={<KeyRound aria-hidden="true" className="h-5 w-5" />}
       action={
@@ -136,10 +138,10 @@ function AccessDeniedState({ documentID }: { documentID: string }) {
                 >
                   {sent ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
                   {sent
-                    ? "Request sent"
+                    ? t("doc.requestSent")
                     : requestAccess.isPending
-                      ? "Sending…"
-                      : "Request access"}
+                      ? t("doc.sending")
+                      : t("doc.requestAccess")}
                 </motion.span>
               </AnimatePresence>
             </Button>
@@ -149,13 +151,13 @@ function AccessDeniedState({ documentID }: { documentID: string }) {
                 disabled={check.isPending}
                 onClick={() => check.mutate()}
               >
-                {check.isPending ? "Checking…" : "Check access"}
+                {check.isPending ? t("doc.checking") : t("doc.checkAccess")}
               </Button>
             ) : null}
           </div>
           {requestAccess.isError ? (
             <p className="text-sm text-[var(--color-danger)]" role="alert">
-              Could not send the request. Please try again.
+              {t("doc.requestFailed")}
             </p>
           ) : null}
         </div>
@@ -165,6 +167,8 @@ function AccessDeniedState({ documentID }: { documentID: string }) {
 }
 
 export function DocumentPage() {
+  // The title of the tab follows the language ("Untitled").
+  useLanguage();
   const { id = "" } = useParams();
   const q = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -322,7 +326,7 @@ export function DocumentPage() {
       // The person who restored has their own toast, with Undo.
       const by = event.restored ? event.updated_by : undefined;
       if (by && !samePrincipal(by, me.data?.principal))
-        toast.info(`${principalLabel(by)} restored an earlier state of this document.`);
+        toast.info(tNow("doc.restoredBy", { name: principalLabel(by) }));
     },
   });
 

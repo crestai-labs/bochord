@@ -13,6 +13,7 @@ import { patchBetween, patchRun, type Code } from "@/lib/source-patch";
 import type { Patch } from "../../bridge/source-pieces";
 import type { TextEditResult } from "./doc-context";
 import { gone, Refused, type Base, type Load, type ScriptEdit } from "./live-load";
+import { t } from "@/i18n";
 
 // screenOf gives the screen for edits of the frame: the loaded source with
 // every region and each change of a patch outside them, and with each
@@ -46,7 +47,7 @@ export async function screenOf(
       s.checks.set(
         id,
         checkScriptChange(base, change, probe).catch(() => ({
-          refused: "The new text could not be checked.",
+          refused: t("doc.textNotChecked"),
         })),
       );
     const checked = await s.checks.get(id);
@@ -108,7 +109,7 @@ export async function stringPatches(
       s.checks.set(
         id,
         checkCodeChange(base.source, range, [was, code.html], change, probe).catch(
-          () => ({ refused: "The new text could not be checked." }),
+          () => ({ refused: t("doc.textNotChecked") }),
         ),
       );
     const checked = await s.checks.get(id);

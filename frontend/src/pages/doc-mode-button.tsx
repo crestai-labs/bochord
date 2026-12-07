@@ -6,13 +6,13 @@ import { cn } from "@/lib/cn";
 import { useOnline } from "@/lib/hooks";
 import { rise, swap } from "@/lib/motion";
 import { notSaved, useDoc, type SaveState } from "./doc-context";
+import { type MessageKey, useT } from "@/i18n";
 
 // Why the edits on screen did not save.
-const NOT_SAVED: Partial<Record<SaveState, string>> = {
-  failed: "Your edits are not saved yet. Trying again.",
-  refused: "A change cannot save. The message says why.",
-};
-const OFFLINE = "Your edits are kept here. They save when you are online again.";
+const NOT_SAVED = {
+  failed: "doc.notSavedFailed",
+  refused: "doc.notSavedRefused",
+} as const satisfies Partial<Record<SaveState, MessageKey>>;
 const CHIP = "h-7 rounded-full px-2.5 text-xs font-medium";
 // The button and its label move with one spring, so that they stop together.
 const RESIZE = { layout: { type: "spring", duration: 0.2, bounce: 0 } } as const;
@@ -25,6 +25,7 @@ const RESIZE = { layout: { type: "spring", duration: 0.2, bounce: 0 } } as const
 // the mode changes: its width springs to the new label, and the new label
 // fades in. It shows once the document takes edits.
 export function ModeButton() {
+  const t = useT();
   const { canEdit, editing, setEditing, frameReady } = useDoc();
   // Done waits while the edits on screen go to the server.
   const [leaving, setLeaving] = useState(false);
@@ -48,14 +49,17 @@ export function ModeButton() {
       <SaveFailure />
       <Tooltip
         label={
-          <Keys label={editing ? "Done" : "Edit"} shortcut={editing ? "Esc" : "E"} />
+          <Keys
+            label={editing ? t("doc.done") : t("doc.edit")}
+            shortcut={editing ? "Esc" : "E"}
+          />
         }
       >
         <motion.button
           type="button"
           layout
           transition={RESIZE}
-          aria-label={editing ? "Done" : "Edit"}
+          aria-label={editing ? t("doc.done") : t("doc.edit")}
           aria-keyshortcuts={editing ? "Escape" : "E"}
           aria-busy={leaving || undefined}
           onClick={editing ? leave : () => void setEditing(true)}
@@ -78,7 +82,7 @@ export function ModeButton() {
           >
             {editing ? (
               <>
-                Done
+                {t("doc.done")}
                 <kbd className="hidden rounded-[4px] bg-white/20 px-1 font-sans text-[11px] leading-4 text-white/80 xl:pointer-fine:inline-block">
                   Esc
                 </kbd>
@@ -116,6 +120,7 @@ function Keys({ label, shortcut }: { label: string; shortcut: string }) {
 // text. A browser with no network sends the edits by itself when the network
 // is back, so the editor then sees only that they are offline.
 function SaveFailure() {
+  const t = useT();
   const { saveState, retrySave } = useDoc();
   const online = useOnline();
   const offline = saveState === "failed" && !online;
@@ -124,7 +129,15 @@ function SaveFailure() {
       <AnimatePresence initial={false}>
         {notSaved(saveState) ? (
           <motion.span key="not-saved" {...rise} className="mr-2 flex">
-            <Tooltip label={offline ? OFFLINE : NOT_SAVED[saveState]}>
+            <Tooltip
+              label={
+                offline
+                  ? t("doc.offlineKept")
+                  : saveState in NOT_SAVED
+                    ? t(NOT_SAVED[saveState as keyof typeof NOT_SAVED])
+                    : undefined
+              }
+            >
               {offline ? (
                 <span
                   className={cn(
@@ -132,7 +145,7 @@ function SaveFailure() {
                     "flex cursor-default items-center bg-[var(--color-surface-muted)] text-[var(--color-fg-muted)]",
                   )}
                 >
-                  Offline
+                  {t("doc.offline")}
                 </span>
               ) : (
                 <button
@@ -143,7 +156,8 @@ function SaveFailure() {
                     "relative bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] text-[var(--color-danger)] transition-[background-color,scale] duration-150 ease-out after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-[color-mix(in_srgb,var(--color-danger)_18%,transparent)] active:scale-[0.96]",
                   )}
                 >
-                  <span className="max-sm:sr-only">Not saved ·</span> Retry
+                  <span className="max-sm:sr-only">{t("doc.notSavedDot")}</span>{" "}
+                  {t("common.retry")}
                 </button>
               )}
             </Tooltip>

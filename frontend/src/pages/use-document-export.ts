@@ -7,6 +7,7 @@ import {
   openPrintPreview,
 } from "@/lib/document-export";
 import { randomId } from "@/lib/uuid";
+import { t } from "@/i18n";
 
 export function useDocumentExport(
   frame: RefObject<HTMLIFrameElement | null>,
@@ -22,7 +23,7 @@ export function useDocumentExport(
   const lastDocumentAction = useRef(-Infinity);
   const print = useCallback(() => {
     if (!origin || !ready || !frame.current?.contentWindow) {
-      toast.error("Wait for the document to finish loading before printing.");
+      toast.error(t("doc.waitBeforePrint"));
       return;
     }
     if (pending.current) return;
@@ -37,9 +38,7 @@ export function useDocumentExport(
           { type: "bochord:print-finished" },
           origin,
         );
-        toast.error(
-          "Could not prepare the document. Please reload and try printing again.",
-        );
+        toast.error(t("doc.prepareFailedReload"));
       }, 5000);
       pending.current = { id, preview, timer };
       frame.current.contentWindow.postMessage(
@@ -47,9 +46,7 @@ export function useDocumentExport(
         origin,
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Could not open print preview.",
-      );
+      toast.error(error instanceof Error ? error.message : t("doc.printPreviewFailed"));
     }
   }, [frame, origin, ready]);
 
@@ -82,13 +79,13 @@ export function useDocumentExport(
             throw new Error("Invalid print snapshot");
           current.preview.show(
             data.html,
-            typeof data.title === "string" ? data.title : "Document",
+            typeof data.title === "string" ? data.title : t("doc.documentFallback"),
             finish,
           );
         } catch {
           current.preview.close();
           finish();
-          toast.error("Could not prepare this document for printing.");
+          toast.error(t("doc.preparePrintFailed"));
         }
         return;
       }

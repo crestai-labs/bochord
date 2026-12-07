@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { localeTag, t } from "@/i18n";
 
 export const MAX_EXPORT_BYTES = 20 * 1024 * 1024;
 // Allow a full-size upload plus DOM and print-preparation markup.
@@ -54,11 +55,12 @@ export function openPrintPreview(): {
   close(): void;
 } {
   const popup = window.open("about:blank", "_blank");
-  if (!popup) throw new Error("Allow popups to print this document.");
+  if (!popup) throw new Error(t("doc.allowPopups"));
   popup.opener = null;
-  popup.document.title = "Print document";
+  popup.document.title = t("doc.printDocument");
+  popup.document.documentElement.lang = localeTag();
   const status = popup.document.createElement("p");
-  status.textContent = "Preparing your document…";
+  status.textContent = t("doc.preparingDocument");
   status.style.cssText = "font:14px system-ui;padding:16px;color:#52525b";
   popup.document.body.append(status);
   return {
@@ -69,15 +71,15 @@ export function openPrintPreview(): {
         return;
       }
       const safeHTML = printDocumentHTML(html);
-      popup.document.title = title.slice(0, 200) || "Print document";
+      popup.document.title = title.slice(0, 200) || t("doc.printDocument");
       status.remove();
       popup.document.body.style.cssText = "margin:0;background:#f4f4f5";
       const button = popup.document.createElement("button");
-      button.textContent = "Print / Save as PDF";
+      button.textContent = t("doc.printSavePdf");
       button.style.cssText =
         "display:block;margin:12px auto;padding:10px 16px;border:0;border-radius:8px;background:#4f46e5;color:white;font:14px system-ui;cursor:pointer";
       const frame = popup.document.createElement("iframe");
-      frame.title = "Print preview";
+      frame.title = t("doc.printPreview");
       // Scripts stay disabled even if sanitization misses active markup.
       frame.setAttribute("sandbox", "allow-same-origin allow-modals");
       frame.style.cssText =
