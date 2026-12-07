@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const adminGetProject = `-- name: AdminGetProject :one
+SELECT p.id, p.title, p.personal, p.owner_type, p.owner_id,
+       COALESCE(u.name, sa.name, '')::text AS owner_name, COALESCE(u.email, '')::text AS owner_email,
+       (COALESCE(u.disabled_at, sa.disabled_at) IS NOT NULL)::bool AS owner_disabled
+FROM folders p
+LEFT JOIN users u ON p.owner_type='user' AND p.owner_id=u.id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON p.owner_type='service_account' AND p.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE p.id = $1 AND p.parent_folder_id IS NULL
+`
+
+type AdminGetProjectRow struct {
+	ID            string
+	Title         string
+	Personal      bool
+	OwnerType     string
+	OwnerID       string
+	OwnerName     string
+	OwnerEmail    string
+	OwnerDisabled bool
+}
+
+// A project at the top. No row for a folder below one.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) AdminGetProject(ctx context.Context, id string) (AdminGetProjectRow, error) {
+	row := q.db.QueryRow(ctx, adminGetProject, id)
+	var i AdminGetProjectRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Personal,
+		&i.OwnerType,
+		&i.OwnerID,
+		&i.OwnerName,
+		&i.OwnerEmail,
+		&i.OwnerDisabled,
+	)
+	return i, err
+}
+
 const adminGetUser = `-- name: AdminGetUser :one
 SELECT id, email, name, disabled_at FROM users WHERE id = $1
 `
@@ -32,6 +73,163 @@ func (q *Queries) AdminGetUser(ctx context.Context, id string) (AdminGetUserRow,
 		&i.DisabledAt,
 	)
 	return i, err
+}
+
+const adminListProjects = `-- name: AdminListProjects :many
+WITH RECURSIVE tree(project_id, folder_id, depth) AS (
+  SELECT f.id, f.id, 1 FROM folders f WHERE f.parent_folder_id IS NULL
+  UNION ALL
+  SELECT t.project_id, f.id, t.depth+1 FROM folders f JOIN tree t ON f.parent_folder_id=t.folder_id WHERE t.depth < 64
+), stats AS (
+  SELECT t.project_id, count(d.id)::int AS documents, max(d.updated_at) AS last_document
+  FROM tree t LEFT JOIN documents d ON d.parent_folder_id=t.folder_id
+  GROUP BY t.project_id
+)
+SELECT p.id, p.title, p.personal, p.owner_type, p.owner_id,
+       COALESCE(u.name, sa.name, '')::text AS owner_name, COALESCE(u.email, '')::text AS owner_email,
+       (COALESCE(u.disabled_at, sa.disabled_at) IS NOT NULL)::bool AS owner_disabled,
+       (1 + (SELECT count(*) FROM (
+          SELECT DISTINCT g.principal_type, g.principal_id FROM resource_grants g
+          WHERE g.resource_type='folder' AND g.resource_id=p.id AND g.revoked_at IS NULL
+            AND g.principal_type <> 'anyone'
+            AND NOT (g.principal_type=p.owner_type AND g.principal_id=p.owner_id)
+        ) m))::int AS members,
+       EXISTS(
+         SELECT 1 FROM resource_grants g
+         WHERE g.resource_type='folder' AND g.resource_id=p.id AND g.revoked_at IS NULL AND g.principal_type='anyone'
+       )::bool AS everyone,
+       COALESCE(s.documents, 0)::int AS documents,
+       GREATEST(p.updated_at, COALESCE(s.last_document, p.updated_at))::timestamptz AS last_updated
+FROM folders p
+JOIN stats s ON s.project_id=p.id
+LEFT JOIN users u ON p.owner_type='user' AND p.owner_id=u.id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON p.owner_type='service_account' AND p.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE p.parent_folder_id IS NULL
+ORDER BY p.personal, lower(p.title), lower(COALESCE(u.email, sa.name, '')), p.id
+`
+
+type AdminListProjectsRow struct {
+	ID            string
+	Title         string
+	Personal      bool
+	OwnerType     string
+	OwnerID       string
+	OwnerName     string
+	OwnerEmail    string
+	OwnerDisabled bool
+	Members       int32
+	Everyone      bool
+	Documents     int32
+	LastUpdated   pgtype.Timestamptz
+}
+
+// Every project, My project of each person among them, with its owner, the
+// members (the owner and each other principal of a grant, not anyone), the
+// documents in it and the time of the last change.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) AdminListProjects(ctx context.Context) ([]AdminListProjectsRow, error) {
+	rows, err := q.db.Query(ctx, adminListProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AdminListProjectsRow
+	for rows.Next() {
+		var i AdminListProjectsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Personal,
+			&i.OwnerType,
+			&i.OwnerID,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.OwnerDisabled,
+			&i.Members,
+			&i.Everyone,
+			&i.Documents,
+			&i.LastUpdated,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminListScripts = `-- name: AdminListScripts :many
+WITH RECURSIVE up(doc_id, folder_id, parent_id, depth) AS (
+  SELECT d.id, f.id, f.parent_folder_id, 1
+  FROM documents d JOIN folders f ON f.id=d.parent_folder_id
+  WHERE d.scripts_allowed
+  UNION ALL
+  SELECT up.doc_id, f.id, f.parent_folder_id, up.depth+1
+  FROM up JOIN folders f ON f.id=up.parent_id
+  WHERE up.depth < 64
+)
+SELECT d.id, d.owner_type, d.owner_id,
+       COALESCE(u.name, sa.name, '')::text AS owner_name, COALESCE(u.email, '')::text AS owner_email,
+       d.scripts_allowed_at,
+       COALESCE(p.id, '')::text AS project_id, COALESCE(p.title, '')::text AS project_title,
+       COALESCE(p.personal, false)::bool AS project_personal
+FROM documents d
+LEFT JOIN up ON up.doc_id=d.id AND up.parent_id IS NULL
+LEFT JOIN folders p ON p.id=up.folder_id
+LEFT JOIN users u ON d.owner_type='user' AND d.owner_id=u.id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON d.owner_type='service_account' AND d.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE d.scripts_allowed
+ORDER BY d.scripts_allowed_at DESC NULLS LAST, d.id
+`
+
+type AdminListScriptsRow struct {
+	ID               string
+	OwnerType        string
+	OwnerID          string
+	OwnerName        string
+	OwnerEmail       string
+	ScriptsAllowedAt pgtype.Timestamptz
+	ProjectID        string
+	ProjectTitle     string
+	ProjectPersonal  bool
+}
+
+// The documents whose scripts may run, with the project that holds each.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) AdminListScripts(ctx context.Context) ([]AdminListScriptsRow, error) {
+	rows, err := q.db.Query(ctx, adminListScripts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AdminListScriptsRow
+	for rows.Next() {
+		var i AdminListScriptsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerType,
+			&i.OwnerID,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.ScriptsAllowedAt,
+			&i.ProjectID,
+			&i.ProjectTitle,
+			&i.ProjectPersonal,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const adminListServiceAccounts = `-- name: AdminListServiceAccounts :many
@@ -128,6 +326,65 @@ func (q *Queries) AdminListUsers(ctx context.Context) ([]AdminListUsersRow, erro
 			&i.DisabledAt,
 			&i.Projects,
 			&i.ServiceAccounts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminProjectGrants = `-- name: AdminProjectGrants :many
+SELECT g.principal_type, g.principal_id,
+       COALESCE(u.email, gg.email, '')::text AS principal_email,
+       COALESCE(u.name, sa.name, gg.display_name, '')::text AS principal_name,
+       (COALESCE(u.disabled_at, sa.disabled_at) IS NOT NULL)::bool AS principal_disabled,
+       g.role
+FROM resource_grants g
+LEFT JOIN users u ON g.principal_type='user' AND g.principal_id=u.id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON g.principal_type='service_account' AND g.principal_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+LEFT JOIN google_groups gg ON g.principal_type='google_group' AND g.principal_id=gg.id
+WHERE g.resource_type='folder' AND g.resource_id = $1 AND g.revoked_at IS NULL
+ORDER BY array_position($2::text[], g.role) DESC, g.principal_type='anyone' DESC, lower(COALESCE(u.email, sa.name, gg.email, '')), g.principal_id
+`
+
+type AdminProjectGrantsParams struct {
+	ID        string
+	RoleOrder []string
+}
+
+type AdminProjectGrantsRow struct {
+	PrincipalType     string
+	PrincipalID       string
+	PrincipalEmail    string
+	PrincipalName     string
+	PrincipalDisabled bool
+	Role              string
+}
+
+// The grants on a project itself, not on the folders below it.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) AdminProjectGrants(ctx context.Context, arg AdminProjectGrantsParams) ([]AdminProjectGrantsRow, error) {
+	rows, err := q.db.Query(ctx, adminProjectGrants, arg.ID, arg.RoleOrder)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AdminProjectGrantsRow
+	for rows.Next() {
+		var i AdminProjectGrantsRow
+		if err := rows.Scan(
+			&i.PrincipalType,
+			&i.PrincipalID,
+			&i.PrincipalEmail,
+			&i.PrincipalName,
+			&i.PrincipalDisabled,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}

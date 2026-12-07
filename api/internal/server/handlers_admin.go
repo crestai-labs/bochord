@@ -28,6 +28,16 @@ type adminStore interface {
 	ListAdminActions(ctx context.Context, limit int) ([]repo.AdminAction, error)
 }
 
+// adminProjectStore is what the administration of projects and scripts
+// needs of the store.
+type adminProjectStore interface {
+	ListAdminProjects(ctx context.Context) ([]repo.AdminProject, error)
+	AdminProjectMembers(ctx context.Context, id string) ([]repo.AdminMember, error)
+	AdminTransferProject(ctx context.Context, id string, to, by auth.Principal) error
+	ListAdminScripts(ctx context.Context) ([]repo.AdminScript, error)
+	AdminSetScriptsAllowed(ctx context.Context, docID string, allowed bool, by auth.Principal) error
+}
+
 // adminActionsShown is how many of the newest records the log shows.
 const adminActionsShown = 200
 
@@ -59,7 +69,8 @@ func (h handlers) requireAdmin(c *gin.Context) {
 		notFound(c)
 		return
 	}
-	if _, ok := h.deps.repository.(adminStore); !ok {
+	_, projects := h.deps.repository.(adminProjectStore)
+	if _, ok := h.deps.repository.(adminStore); !ok || !projects {
 		c.Abort()
 		notFound(c)
 		return
@@ -72,6 +83,11 @@ func (h handlers) adminStore() adminStore {
 	return store
 }
 
+func (h handlers) adminProjectStore() adminProjectStore {
+	store, _ := h.deps.repository.(adminProjectStore)
+	return store
+}
+
 func (h handlers) adminRoutes(g *gin.RouterGroup, writeLimit gin.HandlerFunc) {
 	g.GET("/users", h.adminListUsers)
 	g.POST("/users/:id/disable", writeLimit, h.adminSetUserDisabled(true))
@@ -79,6 +95,12 @@ func (h handlers) adminRoutes(g *gin.RouterGroup, writeLimit gin.HandlerFunc) {
 	g.GET("/service-accounts", h.adminListServiceAccounts)
 	g.POST("/service-accounts/:id/disable", writeLimit, h.adminSetServiceAccountDisabled(true))
 	g.POST("/service-accounts/:id/enable", writeLimit, h.adminSetServiceAccountDisabled(false))
+	g.GET("/projects", h.adminListProjects)
+	g.GET("/projects/:id/members", h.adminProjectMembers)
+	g.POST("/projects/:id/owner", writeLimit, h.adminTransferProject)
+	g.GET("/scripts", h.adminListScripts)
+	g.POST("/scripts/:id/allow", writeLimit, h.adminSetScriptsAllowed(true))
+	g.POST("/scripts/:id/revoke", writeLimit, h.adminSetScriptsAllowed(false))
 	g.GET("/actions", h.adminListActions)
 }
 
@@ -196,4 +218,183 @@ func (h handlers) adminListActions(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, listResponse[repo.AdminAction]{Items: items})
+}
+
+// adminListProjects godoc
+// @Summary List projects (administrators)
+// @Description Every project with its owner, its members, the documents in it and the last change. Of My project of each person, only that it exists, its owner and the number of documents. Never the names of the folders or documents in a project. Only an administrator of the deployment; 404 for anyone else.
+// @Tags admin
+// @Security bearerAuth
+// @Security cookieAuth
+// @Success 200 {object} listResponse[repo.AdminProject]
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/admin/projects [get]
+func (h handlers) adminListProjects(c *gin.Context) {
+	items, err := h.adminProjectStore().ListAdminProjects(c.Request.Context())
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, listResponse[repo.AdminProject]{Items: items})
+}
+
+// adminProjectMembers godoc
+// @Summary Members of a project (administrators)
+// @Description The owner and each grant on a shared project, the highest role first. 404 for My project.
+// @Tags admin
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Project ID"
+// @Success 200 {object} listResponse[repo.AdminMember]
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/admin/projects/{id}/members [get]
+func (h handlers) adminProjectMembers(c *gin.Context) {
+	items, err := h.adminProjectStore().AdminProjectMembers(c.Request.Context(), c.Param("id"))
+	if errors.Is(err, repo.ErrNotFound) {
+		notFound(c)
+		return
+	}
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, listResponse[repo.AdminMember]{Items: items})
+}
+
+// adminTransferProject godoc
+// @Summary Give the project of a stopped person to another (administrators)
+// @Description Only for a shared project whose owner is a stopped person, as one who left; 409 owner_active otherwise. The new owner is a person who signed in and is not stopped. The previous owner stays as an editor. The change is recorded with the administrator.
+// @Tags admin
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Project ID"
+// @Param body body object{address=string} true "Email address of the new owner"
+// @Success 204
+// @Failure 400 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 409 {object} errorEnvelope
+// @Router /v1/admin/projects/{id}/owner [post]
+func (h handlers) adminTransferProject(c *gin.Context) {
+	var in struct {
+		Address string `json:"address"`
+	}
+	if !requireJSON(c) {
+		return
+	}
+	if c.ShouldBindJSON(&in) != nil || in.Address == "" {
+		badRequest(c, "address required")
+		return
+	}
+	target, err := h.projectOwnerAt(c, in.Address)
+	if errors.Is(err, errNotAPerson) {
+		badRequest(c, "A project goes to a person, not to a bot.")
+		return
+	}
+	if err != nil {
+		respondGrantPrincipalError(c, err)
+		return
+	}
+	err = h.adminProjectStore().AdminTransferProject(c.Request.Context(), c.Param("id"), target, *current(c))
+	switch {
+	case errors.Is(err, repo.ErrNotFound):
+		notFound(c)
+	case errors.Is(err, repo.ErrOwnerActive):
+		c.JSON(http.StatusConflict, errorResponse("owner_active", "Only the project of a stopped person moves to another owner.", nil))
+	case errors.Is(err, repo.ErrUserDisabled):
+		badRequest(c, "That person is stopped.")
+	case errors.Is(err, repo.ErrConflict):
+		c.JSON(http.StatusConflict, errorResponse("conflict", "They own a project of the same name already.", nil))
+	case err != nil:
+		internalErr(c, err)
+	default:
+		h.folderAccessChanged(c)
+		c.Status(http.StatusNoContent)
+	}
+}
+
+// adminScriptsResponse lists the documents whose scripts may run.
+type adminScriptsResponse struct {
+	Items []repo.AdminScript `json:"items"`
+	// PerDocument is false when the deployment runs the scripts of every
+	// document (BOCHORD_RENDER_SCRIPTS=allow).
+	PerDocument bool `json:"per_document"`
+}
+
+// adminListScripts godoc
+// @Summary Documents whose scripts may run (administrators)
+// @Description Each document whose scripts may run, with its project, its owner and when it was allowed. The title only of a document that the administrator may read.
+// @Tags admin
+// @Security bearerAuth
+// @Security cookieAuth
+// @Success 200 {object} adminScriptsResponse
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/admin/scripts [get]
+func (h handlers) adminListScripts(c *gin.Context) {
+	ctx := c.Request.Context()
+	items, err := h.adminProjectStore().ListAdminScripts(ctx)
+	if err != nil {
+		internalErr(c, err)
+		return
+	}
+	for i := range items {
+		readable, title, err := h.adminReadableTitle(ctx, *current(c), items[i].DocumentID)
+		if err != nil {
+			internalErr(c, err)
+			return
+		}
+		items[i].Readable, items[i].Title = readable, title
+	}
+	c.JSON(http.StatusOK, adminScriptsResponse{Items: items, PerDocument: h.deps.renderScriptsPerDoc})
+}
+
+// adminReadableTitle is the title of the document when p may read it, by
+// the rules for everyone.
+func (h handlers) adminReadableTitle(ctx context.Context, p auth.Principal, docID string) (bool, string, error) {
+	role, err := h.deps.repository.RoleForDocument(ctx, p, docID)
+	if err != nil || !atLeast(role, repo.RoleViewer) {
+		return false, "", err
+	}
+	doc, err := h.deps.repository.GetDocument(ctx, docID)
+	if err != nil {
+		return false, "", err
+	}
+	return true, doc.Title, nil
+}
+
+// adminAllowScripts godoc
+// @Summary Allow or revoke the scripts of a document (administrators)
+// @Description revoke renders the document without its scripts. allow lets them run, only for a document that the administrator may read; 404 otherwise. Both are recorded.
+// @Tags admin
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Success 204
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/admin/scripts/{id}/allow [post]
+// @Router /v1/admin/scripts/{id}/revoke [post]
+func (h handlers) adminSetScriptsAllowed(allowed bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		docID := c.Param("id")
+		if allowed {
+			readable, _, err := h.adminReadableTitle(c.Request.Context(), *current(c), docID)
+			if err != nil {
+				internalErr(c, err)
+				return
+			}
+			if !readable {
+				notFound(c)
+				return
+			}
+		}
+		err := h.adminProjectStore().AdminSetScriptsAllowed(c.Request.Context(), docID, allowed, *current(c))
+		if errors.Is(err, repo.ErrNotFound) {
+			notFound(c)
+			return
+		}
+		if err != nil {
+			internalErr(c, err)
+			return
+		}
+		c.Status(http.StatusNoContent)
+	}
 }

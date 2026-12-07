@@ -162,3 +162,148 @@ func insertAdminAction(ctx context.Context, q *dbsqlc.Queries, by auth.Principal
 		TargetType: targetType, TargetID: targetID, TargetLabel: label, Detail: detail,
 	})
 }
+
+// ListAdminProjects lists every project, My project of each person last.
+// It leaves out the name, the members and the time of the last change of My
+// project.
+func (s *Store) ListAdminProjects(ctx context.Context) ([]repo.AdminProject, error) {
+	rows, err := s.q.AdminListProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]repo.AdminProject, 0, len(rows))
+	for _, r := range rows {
+		p := repo.AdminProject{
+			ID: r.ID, Personal: r.Personal, Documents: int(r.Documents),
+			Owner: repo.AdminPrincipal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName, Disabled: r.OwnerDisabled},
+		}
+		if !r.Personal {
+			p.Title, p.Members, p.Everyone, p.LastUpdated = r.Title, int(r.Members), r.Everyone, timeText(r.LastUpdated)
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// AdminProjectMembers lists the owner and the grants of a shared project,
+// the highest role first. It returns repo.ErrNotFound for My project and
+// for a folder that is not a project.
+func (s *Store) AdminProjectMembers(ctx context.Context, id string) ([]repo.AdminMember, error) {
+	p, err := s.q.AdminGetProject(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && p.Personal) {
+		return nil, repo.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.AdminProjectGrants(ctx, dbsqlc.AdminProjectGrantsParams{ID: id, RoleOrder: repo.RoleOrderText()})
+	if err != nil {
+		return nil, err
+	}
+	out := []repo.AdminMember{{
+		Principal: repo.AdminPrincipal{Type: auth.PrincipalType(p.OwnerType), ID: p.OwnerID, Email: p.OwnerEmail, Name: p.OwnerName, Disabled: p.OwnerDisabled},
+		Role:      repo.RoleOwner,
+	}}
+	for _, r := range rows {
+		if r.PrincipalType == p.OwnerType && r.PrincipalID == p.OwnerID {
+			continue
+		}
+		out = append(out, repo.AdminMember{
+			Principal: repo.AdminPrincipal{Type: auth.PrincipalType(r.PrincipalType), ID: r.PrincipalID, Email: r.PrincipalEmail, Name: r.PrincipalName, Disabled: r.PrincipalDisabled},
+			Role:      repo.Role(r.Role),
+		})
+	}
+	return out, nil
+}
+
+// AdminTransferProject gives a shared project whose owner is a stopped
+// person to the person to, and records it as done by the administrator by.
+// It returns repo.ErrNotFound for My project and for a folder that is not a
+// project, repo.ErrOwnerActive when the owner is not a stopped person, and
+// repo.ErrUserDisabled when to is stopped, and repo.ErrConflict when to owns
+// a project of the same name.
+func (s *Store) AdminTransferProject(ctx context.Context, id string, to, by auth.Principal) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer rollback(ctx, tx)
+	q := s.q.WithTx(tx)
+	if _, err := q.LockRootFolderOwner(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+		return repo.ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	p, err := q.AdminGetProject(ctx, id)
+	if err != nil {
+		return err
+	}
+	if p.Personal {
+		return repo.ErrNotFound
+	}
+	if p.OwnerType != string(auth.PrincipalUser) || !p.OwnerDisabled {
+		return repo.ErrOwnerActive
+	}
+	if target, err := q.AdminGetUser(ctx, to.ID); err != nil {
+		return err
+	} else if target.DisabledAt.Valid {
+		return repo.ErrUserDisabled
+	}
+	from := auth.Principal{Type: auth.PrincipalUser, ID: p.OwnerID}
+	if err := transferProject(ctx, q, id, from, to, by); err != nil {
+		return err
+	}
+	if err := insertAdminAction(ctx, q, by, repo.AdminActionTransferProject, "project", id, p.Title, "from "+p.OwnerEmail+" to "+to.Email); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// ListAdminScripts lists the documents whose scripts may run, the newest
+// allowed first, without their titles.
+func (s *Store) ListAdminScripts(ctx context.Context) ([]repo.AdminScript, error) {
+	rows, err := s.q.AdminListScripts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]repo.AdminScript, 0, len(rows))
+	for _, r := range rows {
+		sc := repo.AdminScript{
+			DocumentID: r.ID, ProjectID: r.ProjectID, ProjectPersonal: r.ProjectPersonal,
+			Owner:     repo.AdminPrincipal{Type: auth.PrincipalType(r.OwnerType), ID: r.OwnerID, Email: r.OwnerEmail, Name: r.OwnerName},
+			AllowedAt: timeText(r.ScriptsAllowedAt),
+		}
+		if !r.ProjectPersonal {
+			sc.ProjectTitle = r.ProjectTitle
+		}
+		out = append(out, sc)
+	}
+	return out, nil
+}
+
+// AdminSetScriptsAllowed lets the scripts of the document run, or stops
+// them, and records it as done by the administrator. It returns
+// repo.ErrNotFound when no document has the ID.
+func (s *Store) AdminSetScriptsAllowed(ctx context.Context, docID string, allowed bool, by auth.Principal) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer rollback(ctx, tx)
+	q := s.q.WithTx(tx)
+	n, err := q.SetDocumentScriptsAllowed(ctx, dbsqlc.SetDocumentScriptsAllowedParams{ID: docID, ScriptsAllowed: allowed})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return repo.ErrNotFound
+	}
+	action := repo.AdminActionRevokeScripts
+	if allowed {
+		action = repo.AdminActionAllowScripts
+	}
+	if err := insertAdminAction(ctx, q, by, action, "document", docID, docID, ""); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

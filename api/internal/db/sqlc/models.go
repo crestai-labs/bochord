@@ -158,6 +158,7 @@ type Document struct {
 	SearchVector     interface{}
 	Seq              int64
 	ScriptsAllowed   bool
+	ScriptsAllowedAt pgtype.Timestamptz
 }
 
 type DocumentAccessNotificationOutbox struct {

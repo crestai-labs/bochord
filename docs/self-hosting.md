@@ -670,6 +670,15 @@ An administrator sees who can reach what, never what is in it:
   administrator cannot stop themselves.
 - Bots: address, owner, creation, status, and the last use of a key. Stop or
   start a bot. The owner cannot start a bot that an administrator stopped.
+- Projects: name, owner, members and their roles, documents, last change. Of
+  My project of each person, only its owner and the number of documents. Give
+  the project of a stopped person (one who left) to another person who signed
+  in; the project of an active owner does not move.
+- Scripts: the documents whose scripts may run (`BOCHORD_RENDER_SCRIPTS=per-document`),
+  by ID, project, owner and when they were allowed; the title only of a
+  document the administrator may read. Revoke any of them. Allow the scripts of
+  a document the administrator may read, as `bochord-server docs allow-scripts`
+  does.
 
 Being an administrator opens no document, folder, comment, version or search
 result: the other routes treat an administrator as anyone else. The

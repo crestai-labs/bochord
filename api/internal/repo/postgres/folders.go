@@ -535,28 +535,7 @@ func (s *Store) TransferProject(ctx context.Context, id string, from, to, by aut
 	if owner.OwnerType != string(from.Type) || owner.OwnerID != from.ID {
 		return repo.Folder{}, repo.ErrForbidden
 	}
-	if err := q.UpdateFolderOwner(ctx, dbsqlc.UpdateFolderOwnerParams{ID: id, OwnerType: string(to.Type), OwnerID: to.ID}); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // root title uniqueness of the new owner
-			return repo.Folder{}, repo.ErrConflict
-		}
-		return repo.Folder{}, err
-	}
-	if err := q.RevokeFolderGrantsOfPrincipal(ctx, dbsqlc.RevokeFolderGrantsOfPrincipalParams{ResourceID: id, PrincipalType: string(to.Type), PrincipalID: to.ID}); err != nil {
-		return repo.Folder{}, err
-	}
-	if _, err := q.UpsertResourceGrant(ctx, dbsqlc.UpsertResourceGrantParams{
-		ID: newID("gr"), ResourceType: "folder", ResourceID: id,
-		PrincipalType: string(from.Type), PrincipalID: from.ID, Role: string(repo.RoleEditor),
-		GrantedByType: string(by.Type), GrantedByUserID: by.ID,
-	}); err != nil {
-		return repo.Folder{}, err
-	}
-	if err := q.InsertFolderOwnerChange(ctx, dbsqlc.InsertFolderOwnerChangeParams{
-		ID: newID("foc"), FolderID: id,
-		FromType: string(from.Type), FromID: from.ID, ToType: string(to.Type), ToID: to.ID,
-		ChangedByType: string(by.Type), ChangedByID: by.ID,
-	}); err != nil {
+	if err := transferProject(ctx, q, id, from, to, by); err != nil {
 		return repo.Folder{}, err
 	}
 	f, err := s.getFolder(ctx, q, id)
@@ -564,6 +543,33 @@ func (s *Store) TransferProject(ctx context.Context, id string, from, to, by aut
 		return repo.Folder{}, err
 	}
 	return f, tx.Commit(ctx)
+}
+
+// transferProject gives the project, whose owner the caller locked, to to.
+// The previous owner stays as an editor, and the change is recorded.
+func transferProject(ctx context.Context, q *dbsqlc.Queries, id string, from, to, by auth.Principal) error {
+	if err := q.UpdateFolderOwner(ctx, dbsqlc.UpdateFolderOwnerParams{ID: id, OwnerType: string(to.Type), OwnerID: to.ID}); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // root title uniqueness of the new owner
+			return repo.ErrConflict
+		}
+		return err
+	}
+	if err := q.RevokeFolderGrantsOfPrincipal(ctx, dbsqlc.RevokeFolderGrantsOfPrincipalParams{ResourceID: id, PrincipalType: string(to.Type), PrincipalID: to.ID}); err != nil {
+		return err
+	}
+	if _, err := q.UpsertResourceGrant(ctx, dbsqlc.UpsertResourceGrantParams{
+		ID: newID("gr"), ResourceType: "folder", ResourceID: id,
+		PrincipalType: string(from.Type), PrincipalID: from.ID, Role: string(repo.RoleEditor),
+		GrantedByType: string(by.Type), GrantedByUserID: by.ID,
+	}); err != nil {
+		return err
+	}
+	return q.InsertFolderOwnerChange(ctx, dbsqlc.InsertFolderOwnerChangeParams{
+		ID: newID("foc"), FolderID: id,
+		FromType: string(from.Type), FromID: from.ID, ToType: string(to.Type), ToID: to.ID,
+		ChangedByType: string(by.Type), ChangedByID: by.ID,
+	})
 }
 
 func (s *Store) ListProjects(ctx context.Context, p auth.Principal) ([]repo.Project, error) {

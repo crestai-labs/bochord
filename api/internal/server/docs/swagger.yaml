@@ -56,6 +56,13 @@ definitions:
       target_type:
         type: string
     type: object
+  repo.AdminMember:
+    properties:
+      principal:
+        $ref: '#/definitions/repo.AdminPrincipal'
+      role:
+        $ref: '#/definitions/repo.Role'
+    type: object
   repo.AdminPerson:
     properties:
       disabled:
@@ -65,6 +72,64 @@ definitions:
       id:
         type: string
       name:
+        type: string
+    type: object
+  repo.AdminPrincipal:
+    properties:
+      disabled:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      type:
+        $ref: '#/definitions/auth.PrincipalType'
+    type: object
+  repo.AdminProject:
+    properties:
+      documents:
+        type: integer
+      everyone:
+        type: boolean
+      id:
+        type: string
+      last_updated:
+        type: string
+      members:
+        description: |-
+          Members counts the owner and each principal of a grant on the project,
+          not anyone; Everyone tells whether anyone has a grant.
+        type: integer
+      owner:
+        $ref: '#/definitions/repo.AdminPrincipal'
+      personal:
+        type: boolean
+      title:
+        description: Title is empty for My project.
+        type: string
+    type: object
+  repo.AdminScript:
+    properties:
+      allowed_at:
+        description: AllowedAt is empty for a document allowed before the time was
+          kept.
+        type: string
+      document_id:
+        type: string
+      owner:
+        $ref: '#/definitions/repo.AdminPrincipal'
+      project_id:
+        description: Project holds the document. Its title is empty for My project.
+        type: string
+      project_personal:
+        type: boolean
+      project_title:
+        type: string
+      readable:
+        type: boolean
+      title:
         type: string
     type: object
   repo.AdminServiceAccount:
@@ -503,6 +568,18 @@ definitions:
         type: boolean
       sha256:
         type: string
+    type: object
+  server.adminScriptsResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminScript'
+        type: array
+      per_document:
+        description: |-
+          PerDocument is false when the deployment runs the scripts of every
+          document (BOCHORD_RENDER_SCRIPTS=allow).
+        type: boolean
     type: object
   server.ambiguousPathResponse:
     properties:
@@ -1038,6 +1115,20 @@ definitions:
           $ref: '#/definitions/repo.AdminAction'
         type: array
     type: object
+  server.listResponse-repo_AdminMember:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminMember'
+        type: array
+    type: object
+  server.listResponse-repo_AdminProject:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.AdminProject'
+        type: array
+    type: object
   server.listResponse-repo_AdminServiceAccount:
     properties:
       items:
@@ -1440,6 +1531,162 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: What the administrators did
+      tags:
+      - admin
+  /v1/admin/projects:
+    get:
+      description: Every project with its owner, its members, the documents in it
+        and the last change. Of My project of each person, only that it exists, its
+        owner and the number of documents. Never the names of the folders or documents
+        in a project. Only an administrator of the deployment; 404 for anyone else.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_AdminProject'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List projects (administrators)
+      tags:
+      - admin
+  /v1/admin/projects/{id}/members:
+    get:
+      description: The owner and each grant on a shared project, the highest role
+        first. 404 for My project.
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_AdminMember'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Members of a project (administrators)
+      tags:
+      - admin
+  /v1/admin/projects/{id}/owner:
+    post:
+      description: Only for a shared project whose owner is a stopped person, as one
+        who left; 409 owner_active otherwise. The new owner is a person who signed
+        in and is not stopped. The previous owner stays as an editor. The change is
+        recorded with the administrator.
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Email address of the new owner
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            address:
+              type: string
+          type: object
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Give the project of a stopped person to another (administrators)
+      tags:
+      - admin
+  /v1/admin/scripts:
+    get:
+      description: Each document whose scripts may run, with its project, its owner
+        and when it was allowed. The title only of a document that the administrator
+        may read.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.adminScriptsResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Documents whose scripts may run (administrators)
+      tags:
+      - admin
+  /v1/admin/scripts/{id}/allow:
+    post:
+      description: revoke renders the document without its scripts. allow lets them
+        run, only for a document that the administrator may read; 404 otherwise. Both
+        are recorded.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Allow or revoke the scripts of a document (administrators)
+      tags:
+      - admin
+  /v1/admin/scripts/{id}/revoke:
+    post:
+      description: revoke renders the document without its scripts. allow lets them
+        run, only for a document that the administrator may read; 404 otherwise. Both
+        are recorded.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Allow or revoke the scripts of a document (administrators)
       tags:
       - admin
   /v1/admin/service-accounts:

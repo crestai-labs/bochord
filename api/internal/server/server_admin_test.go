@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -53,6 +54,9 @@ func newAdminEnv(t *testing.T) adminEnv {
 	if a.adminBot, err = e.store.CreateServiceAccount(context.Background(), fixtureAdmin, "boss-bot"); err != nil {
 		t.Fatal(err)
 	}
+	if err := e.store.SetDocumentScriptsAllowed(context.Background(), a.secretDoc, true); err != nil {
+		t.Fatal(err)
+	}
 	return a
 }
 
@@ -65,6 +69,12 @@ func (a adminEnv) adminRoutes() [][3]string {
 		{http.MethodGet, "/v1/admin/service-accounts", ""},
 		{http.MethodPost, "/v1/admin/service-accounts/" + a.sa.ID + "/disable", ""},
 		{http.MethodPost, "/v1/admin/service-accounts/" + a.sa.ID + "/enable", ""},
+		{http.MethodGet, "/v1/admin/projects", ""},
+		{http.MethodGet, "/v1/admin/projects/" + a.project + "/members", ""},
+		{http.MethodPost, "/v1/admin/projects/" + a.project + "/owner", `{"address":"` + fixtureEditor.Email + `"}`},
+		{http.MethodGet, "/v1/admin/scripts", ""},
+		{http.MethodPost, "/v1/admin/scripts/" + a.secretDoc + "/allow", ""},
+		{http.MethodPost, "/v1/admin/scripts/" + a.secretDoc + "/revoke", ""},
 		{http.MethodGet, "/v1/admin/actions", ""},
 	}
 }
@@ -93,6 +103,9 @@ func TestAdminRoutesRefuseOthers(t *testing.T) {
 	// Nothing changed.
 	if sa, _ := a.store.GetServiceAccount(context.Background(), a.sa.ID); sa.Disabled {
 		t.Error("a bot was stopped by someone who is not an administrator")
+	}
+	if allowed, _ := a.store.DocumentScriptsAllowed(context.Background(), a.secretDoc); !allowed {
+		t.Error("scripts were revoked by someone who is not an administrator")
 	}
 	if rr := a.as(fixtureAdmin, http.MethodGet, "/v1/me", ""); !strings.Contains(rr.Body.String(), `"admin":true`) {
 		t.Errorf("/v1/me of the administrator = %s", rr.Body.String())
@@ -374,4 +387,162 @@ func TestAdminStopsUser(t *testing.T) {
 		actions[1].TargetLabel != fixtureUser.Email || actions[1].Actor.Email != fixtureAdmin.Email {
 		t.Errorf("actions = %+v", actions)
 	}
+}
+
+// TestAdminListsProjects: the list names shared projects and their members,
+// and of My project only its owner and the number of documents.
+func TestAdminListsProjects(t *testing.T) {
+	a := newAdminEnv(t)
+	rr := a.as(fixtureOwner, http.MethodGet, "/v1/projects/personal", "")
+	assertStatus(t, rr, http.StatusOK)
+	personal := jsonField(t, rr.Body.Bytes(), "id")
+	sub := createFolder(t, a.testEnv, `{"title":"Private `+leak+`","parent_folder_id":"`+personal+`"}`, principalHeader(fixtureOwner))
+	body, contentType := multipartBody(t, map[string]string{"title": "Diary " + leak, "folder_id": sub}, "file", "doc.html", "<p>"+leak+"</p>")
+	assertStatus(t, doRaw(t, a.h, http.MethodPost, "/v1/documents", body, map[string]string{"Content-Type": contentType, "X-Test-Principal": principalHeader(fixtureOwner)}), http.StatusCreated)
+
+	rr = a.as(fixtureAdmin, http.MethodGet, "/v1/admin/projects", "")
+	assertStatus(t, rr, http.StatusOK)
+	for _, hidden := range []string{leak, repo.PersonalProjectTitle, sub} {
+		if strings.Contains(rr.Body.String(), hidden) {
+			t.Errorf("the list of projects shows %q: %s", hidden, rr.Body.String())
+		}
+	}
+	var list struct{ Items []repo.AdminProject }
+	if err := json.Unmarshal(rr.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]repo.AdminProject{}
+	for _, p := range list.Items {
+		byID[p.ID] = p
+	}
+	if p := byID[personal]; !p.Personal || p.Title != "" || p.Members != 0 || p.LastUpdated != "" || p.Documents != 1 || p.Owner.ID != fixtureOwner.ID {
+		t.Errorf("My project = %+v", p)
+	}
+	if p := byID[a.project]; p.Personal || p.Title != "Team" || p.Members != 4 || p.Documents != 2 || p.LastUpdated == "" || p.Owner.Email != fixtureOwner.Email || p.Everyone {
+		t.Errorf("Team = %+v", p)
+	}
+	if last := list.Items[len(list.Items)-1]; !last.Personal {
+		t.Errorf("My project is not last: %+v", list.Items)
+	}
+
+	rr = a.as(fixtureAdmin, http.MethodGet, "/v1/admin/projects/"+a.project+"/members", "")
+	assertStatus(t, rr, http.StatusOK)
+	var members struct{ Items []repo.AdminMember }
+	if err := json.Unmarshal(rr.Body.Bytes(), &members); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range members.Items {
+		got = append(got, m.Principal.Email+"="+string(m.Role))
+	}
+	want := []string{fixtureOwner.Email + "=owner", fixtureUser.Email + "=admin", fixtureEditor.Email + "=editor", fixtureViewer.Email + "=viewer"}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("members = %v, want %v", got, want)
+	}
+	for _, id := range []string{personal, sub, a.secretFolder, "fld_missing"} {
+		assertStatus(t, a.as(fixtureAdmin, http.MethodGet, "/v1/admin/projects/"+id+"/members", ""), http.StatusNotFound)
+	}
+}
+
+// TestAdminTransfersProjectOfStoppedOwner: an administrator gives the
+// project of a stopped person to another person, and only that.
+func TestAdminTransfersProjectOfStoppedOwner(t *testing.T) {
+	a := newAdminEnv(t)
+	transfer := func(project, address string) *httptest.ResponseRecorder {
+		return a.as(fixtureAdmin, http.MethodPost, "/v1/admin/projects/"+project+"/owner", `{"address":"`+address+`"}`)
+	}
+	rr := transfer(a.project, fixtureEditor.Email)
+	assertStatus(t, rr, http.StatusConflict)
+	if !strings.Contains(rr.Body.String(), `"code":"owner_active"`) {
+		t.Errorf("body = %s", rr.Body.String())
+	}
+	rr = a.as(fixtureOwner, http.MethodGet, "/v1/projects/personal", "")
+	personal := jsonField(t, rr.Body.Bytes(), "id")
+
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/users/"+fixtureOwner.ID+"/disable", ""), http.StatusNoContent)
+	assertStatus(t, transfer(personal, fixtureEditor.Email), http.StatusNotFound)
+	assertStatus(t, transfer(a.secretFolder, fixtureEditor.Email), http.StatusNotFound)
+	assertStatus(t, transfer(a.project, "job@example.bot"), http.StatusBadRequest)
+	assertStatus(t, transfer(a.project, "nobody@example.com"), http.StatusBadRequest)
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/users/"+fixtureViewer.ID+"/disable", ""), http.StatusNoContent)
+	assertStatus(t, transfer(a.project, fixtureViewer.Email), http.StatusBadRequest)
+
+	assertStatus(t, transfer(a.project, fixtureEditor.Email), http.StatusNoContent)
+	f, err := a.store.GetFolder(context.Background(), a.project)
+	if err != nil || f.Owner.ID != fixtureEditor.ID {
+		t.Fatalf("owner = %+v, %v", f.Owner, err)
+	}
+	// The new owner manages the project; the administrator still reads nothing.
+	if role := a.currentRole(fixtureEditor, "/v1/folders/"+a.project+"/access"); role != "owner" {
+		t.Errorf("role of the new owner = %q", role)
+	}
+	if rr := a.as(fixtureAdmin, http.MethodGet, "/v1/folders/"+a.project, ""); rr.Code != http.StatusForbidden && rr.Code != http.StatusNotFound {
+		t.Errorf("the administrator opened the project: %d", rr.Code)
+	}
+	var by string
+	if err := a.store.Pool().QueryRow(context.Background(), `SELECT changed_by_id FROM folder_owner_changes WHERE folder_id = $1`, a.project).Scan(&by); err != nil || by != fixtureAdmin.ID {
+		t.Errorf("change recorded by %q, %v", by, err)
+	}
+	actions, err := a.store.ListAdminActions(context.Background(), 1)
+	if err != nil || len(actions) != 1 {
+		t.Fatal(actions, err)
+	}
+	if got := actions[0]; got.Action != repo.AdminActionTransferProject || got.TargetID != a.project || got.TargetLabel != "Team" ||
+		got.Detail != "from "+fixtureOwner.Email+" to "+fixtureEditor.Email {
+		t.Errorf("record = %+v", got)
+	}
+}
+
+// TestAdminScripts: the list of documents whose scripts run shows the title
+// of a document only to an administrator who may read it, and an
+// administrator allows the scripts only of such a document.
+func TestAdminScripts(t *testing.T) {
+	a := newAdminEnv(t)
+	list := func() adminScripts {
+		rr := a.as(fixtureAdmin, http.MethodGet, "/v1/admin/scripts", "")
+		assertStatus(t, rr, http.StatusOK)
+		if strings.Contains(rr.Body.String(), leak) {
+			t.Errorf("the list of scripts shows a title: %s", rr.Body.String())
+		}
+		var out adminScripts
+		if err := json.Unmarshal(rr.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	got := list()
+	if len(got.Items) != 1 {
+		t.Fatalf("scripts = %+v", got)
+	}
+	if s := got.Items[0]; s.DocumentID != a.secretDoc || s.Readable || s.Title != "" || s.ProjectID != a.project || s.ProjectTitle != "Team" || s.Owner.ID != fixtureOwner.ID || s.AllowedAt == "" {
+		t.Errorf("script = %+v", s)
+	}
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/scripts/"+a.secretDoc+"/allow", ""), http.StatusNotFound)
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/scripts/"+a.secretDoc+"/revoke", ""), http.StatusNoContent)
+	if allowed, _ := a.store.DocumentScriptsAllowed(context.Background(), a.secretDoc); allowed {
+		t.Fatal("scripts still run")
+	}
+	if got := list(); len(got.Items) != 0 {
+		t.Fatalf("scripts after revoke = %+v", got)
+	}
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/scripts/doc_missing/revoke", ""), http.StatusNotFound)
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/scripts/doc_missing/allow", ""), http.StatusNotFound)
+
+	// A document of the administrator.
+	own, _ := a.createDocument("Chart", "<script>1</script>", fixtureAdmin)
+	assertStatus(t, a.as(fixtureAdmin, http.MethodPost, "/v1/admin/scripts/"+own+"/allow", ""), http.StatusNoContent)
+	got = list()
+	if len(got.Items) != 1 || !got.Items[0].Readable || got.Items[0].Title != "Chart" {
+		t.Fatalf("scripts = %+v", got)
+	}
+	actions, err := a.store.ListAdminActions(context.Background(), 10)
+	if err != nil || len(actions) != 2 || actions[0].Action != repo.AdminActionAllowScripts || actions[0].TargetLabel != own ||
+		actions[1].Action != repo.AdminActionRevokeScripts || actions[1].TargetLabel != a.secretDoc {
+		t.Errorf("actions = %+v, %v", actions, err)
+	}
+}
+
+type adminScripts struct {
+	Items       []repo.AdminScript `json:"items"`
+	PerDocument bool               `json:"per_document"`
 }

@@ -96,8 +96,8 @@ func TestCommentMentionMigrationsSplitTriggerFromLegacyCleanup(t *testing.T) {
 	}
 	assertMentionMigrationObjects(t, database)
 	version, err := goose.GetDBVersion(database)
-	if err != nil || version != 53 {
-		t.Fatalf("migration version = %d, %v; want 53", version, err)
+	if err != nil || version != 54 {
+		t.Fatalf("migration version = %d, %v; want 54", version, err)
 	}
 
 	// The cleanup cannot reconstruct markers, so migration 19's Down is a

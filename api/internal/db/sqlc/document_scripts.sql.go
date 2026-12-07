@@ -52,16 +52,22 @@ func (q *Queries) ListDocumentsWithScripts(ctx context.Context) ([]ListDocuments
 }
 
 const setDocumentScriptsAllowed = `-- name: SetDocumentScriptsAllowed :execrows
-UPDATE documents SET scripts_allowed = $2 WHERE id = $1
+UPDATE documents
+SET scripts_allowed = $1,
+    scripts_allowed_at = CASE WHEN NOT $1 THEN NULL
+                              WHEN scripts_allowed THEN scripts_allowed_at
+                              ELSE now() END
+WHERE id = $2
 `
 
 type SetDocumentScriptsAllowedParams struct {
-	ID             string
 	ScriptsAllowed bool
+	ID             string
 }
 
+// scripts_allowed_at keeps the time of the first allow since the last deny.
 func (q *Queries) SetDocumentScriptsAllowed(ctx context.Context, arg SetDocumentScriptsAllowedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setDocumentScriptsAllowed, arg.ID, arg.ScriptsAllowed)
+	result, err := q.db.Exec(ctx, setDocumentScriptsAllowed, arg.ScriptsAllowed, arg.ID)
 	if err != nil {
 		return 0, err
 	}
