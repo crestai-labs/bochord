@@ -228,7 +228,7 @@ test("moves a document into a folder and keeps it in the project when deleting t
 
   await page.goto(`/app/folders/${projectID}`);
   await page.getByRole("button", { name: "New subfolder" }).click();
-  const newFolderDialog = page.getByRole("dialog", { name: "New folder" });
+  const newFolderDialog = page.getByRole("dialog", { name: "New subfolder" });
   await newFolderDialog.getByPlaceholder("Folder name").fill(folderTitle);
   const createFolderResponsePromise = page.waitForResponse((response) => {
     const url = new URL(response.url());
