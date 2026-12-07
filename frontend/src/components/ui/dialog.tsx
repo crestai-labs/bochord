@@ -5,6 +5,7 @@ import { SheetHandle, useLayerFocus } from "./sheet";
 import { keepToastsAbove } from "./toaster";
 import { Tooltip } from "./tooltip";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -26,6 +27,7 @@ export function DialogContent({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   anchor?: "center" | "top";
 }) {
+  const t = useT();
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50 bg-[hsl(218_30%_12%/0.24)] backdrop-blur-[2px] dark:bg-black/60" />
@@ -42,10 +44,10 @@ export function DialogContent({
       >
         {anchor === "top" && <SheetHandle className="mb-4 md:hidden" />}
         {children}
-        <Tooltip label="Close dialog">
+        <Tooltip label={t("common.closeDialog")}>
           <DialogPrimitive.Close
             data-dialog-close
-            aria-label="Close dialog"
+            aria-label={t("common.closeDialog")}
             className="absolute right-3 top-[18px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md p-1 text-[var(--color-fg-muted)] transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.96] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-fg)]"
           >
             <X className="h-4 w-4" />

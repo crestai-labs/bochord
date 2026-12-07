@@ -1,0 +1,66 @@
+import type { Namespace } from "../types";
+
+// Signing in, the account menu, the inbox and the profile.
+export const account = {
+  signIn: "Sign in",
+  signInTitle: "Sign in to bochord",
+  continueWith: "Continue with {provider}",
+  opening: "Opening {provider}…",
+  agentsSignIn: "Agents sign in from the terminal with {command}.",
+  openSource: "bochord is open source under the MIT License.",
+  source: "Source",
+  selfHosting: "Self-hosting",
+  apiDocs: "API docs",
+
+  accountMenu: "Account menu",
+  profile: "Profile",
+  developers: "Developers",
+  bots: "Bots",
+  administration: "Administration",
+  settings: "Settings",
+  theme: "Theme",
+
+  inbox: "Inbox",
+  inboxItems: { one: "Inbox, {count} item", other: "Inbox, {count} items" },
+  inboxFailed: "Inbox did not load",
+  inboxLoadFailed: "Could not load the inbox.",
+  inboxApprove: "Approve",
+  inboxComments: "Comments",
+  inboxRequests: "Requests for access",
+  askedBy: "{name} asked",
+  asked: "Asked",
+  commentOn: "{name} on {title}",
+  asksFor: "{name} asks for {title}",
+
+  profileLoadFailed: "Could not load your profile.",
+  profileDescription: "How you appear, and how bochord works for you.",
+  signedInUser: "Signed-in user",
+  appearance: "Appearance",
+  appearanceDescription: "Choose how bochord looks to you.",
+  language: "Language",
+  languageDescription: "The language of bochord in this browser.",
+  languageAuto: "Auto",
+  documentWidth: "Document width",
+  documentWidthDescription:
+    "Most documents keep their text in a narrow column, with margins at both sides. A wider setting takes the room from the margins.",
+  widthDocument: "As written",
+  widthMedium: "Medium",
+  widthWide: "Wide",
+  widthFull: "Full",
+  documentSize: "Document size",
+  documentSizeDescription:
+    "How large a document shows on this device. A smaller size fits more of the page on a phone.",
+
+  newKeyFor: "New key for {bot}",
+  meetBot: "Meet {bot}",
+  keyActsAsBot: "Agents that use this key act as this bot.",
+  shareWithBot: "Share docs with this address to let your bot read or edit them.",
+  keyOfMany: " This is key 1 of {count} to copy.",
+  botKey: "Bot key",
+  copyKeyNow: "Copy this key now — you won't see it again.",
+  useWithCli: "Use it with the CLI:",
+  closeWithoutCopyAsk:
+    "Close without a copy? This key will not show again. If you lose it, revoke it on the Bots page and make a new one.",
+  keepOpen: "Keep it open",
+  closeWithoutCopy: "Close without a copy",
+} as const satisfies Namespace;

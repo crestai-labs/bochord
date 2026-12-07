@@ -9,9 +9,11 @@ import { publicURL } from "@/lib/config";
 import { useMe } from "@/lib/hooks";
 import { queryKeys } from "@/lib/queryKeys";
 import { useTitle } from "@/lib/use-title";
+import { useT } from "@/i18n";
 
 export function LoginPage() {
-  useTitle("Sign in");
+  const t = useT();
+  useTitle(t("account.signIn"));
   const [params] = useSearchParams();
   // Only a path in this app: "//host" and "/\host" name another site.
   const asked = params.get("next");
@@ -39,7 +41,7 @@ export function LoginPage() {
         <main className="flex flex-1 items-center justify-center px-6 py-16">
           <div className="glass-card enter w-full max-w-sm rounded-lg p-8 text-center">
             <h1 className="text-2xl font-normal tracking-[-0.02em]">
-              Sign in to bochord
+              {t("account.signInTitle")}
             </h1>
             <p className="mt-2 font-mono text-xs text-[var(--color-fg-muted)]">
               {new URL(publicURL()).host}
@@ -61,15 +63,19 @@ export function LoginPage() {
                 ) : (
                   provider === "Google" && <GoogleIcon />
                 )}
-                {redirecting ? `Opening ${provider}…` : `Continue with ${provider}`}
+                {redirecting
+                  ? t("account.opening", { provider })
+                  : t("account.continueWith", { provider })}
               </a>
             </Button>
             <p className="mt-6 text-sm text-[var(--color-fg-muted)]">
-              Agents sign in from the terminal with{" "}
-              <code className="whitespace-nowrap font-mono text-[var(--color-fg)]">
-                bochord auth login
-              </code>
-              .
+              {t.rich("account.agentsSignIn", {
+                command: (
+                  <code className="whitespace-nowrap font-mono text-[var(--color-fg)]">
+                    bochord auth login
+                  </code>
+                ),
+              })}
             </p>
           </div>
         </main>

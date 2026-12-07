@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useT } from "@/i18n";
 
 // Delete-document confirmation shared by the documents table row and the
 // document toolbar dropdown. Pass `trigger` to let a button open it, or
@@ -21,7 +22,7 @@ export function DeleteDocumentDialog({
   open,
   onOpenChange,
   onConfirm,
-  description = "This permanently removes the document, its history, and all comments. This cannot be undone.",
+  description,
 }: {
   title: string;
   trigger?: React.ReactNode;
@@ -30,16 +31,19 @@ export function DeleteDocumentDialog({
   onConfirm: () => void;
   description?: string;
 }) {
+  const t = useT();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {trigger ? <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger> : null}
       <AlertDialogContent>
-        <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
-        <AlertDialogDescription>{description}</AlertDialogDescription>
+        <AlertDialogTitle>{t("common.deleteTitle", { title })}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {description ?? t("common.deleteDocumentText")}
+        </AlertDialogDescription>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="danger" onClick={onConfirm}>
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

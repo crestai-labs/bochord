@@ -2,6 +2,7 @@ import * as React from "react";
 import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button, type ButtonProps } from "./button";
+import { useT } from "@/i18n";
 
 // Controls that appear on hover or focus inside a `group`. Touch screens
 // cannot hover, so the controls stay visible there.
@@ -12,7 +13,11 @@ export function Skeleton({ className, ...p }: React.HTMLAttributes<HTMLDivElemen
   return <div className={cn("skeleton rounded-md", className)} {...p} />;
 }
 
-const COPY_LABEL = { idle: "Copy", done: "Copied", failed: "Could not copy" };
+const COPY_LABEL = {
+  idle: "common.copy",
+  done: "common.copied",
+  failed: "common.copyFailed",
+} as const;
 
 // useCopy copies text, says whether it did, and keeps a success for 1.5 s.
 // A failed copy selects the text in ref, so the reader can copy it with the
@@ -82,6 +87,7 @@ export function CodeBlock({
   onCopied?: () => void;
   className?: string;
 }) {
+  const t = useT();
   const { copied, copy: copyText, ref: pre } = useCopy<HTMLPreElement>();
   const mask = useScrollFade(pre, children);
   return (
@@ -116,7 +122,7 @@ export function CodeBlock({
               "absolute right-1.5 top-1.5 h-8 min-h-8 w-8 rounded-md text-[var(--color-fg-muted)] transition-[background-color,color,opacity,transform] duration-150 ease-out active:scale-[0.96] hover:bg-[var(--color-border)] hover:text-[var(--color-fg)]",
               copy !== "always" && revealOnHover,
             )}
-            aria-label={COPY_LABEL[copied || "idle"]}
+            aria-label={t(COPY_LABEL[copied || "idle"])}
           >
             {copied === "done" ? (
               <Check className="h-3.5 w-3.5" />
@@ -135,10 +141,8 @@ export function CodeBlock({
               copied === "failed" ? "px-3 pb-2 text-[var(--color-danger)]" : "sr-only",
             )}
           >
-            {copied === "done" ? "Copied to clipboard" : ""}
-            {copied === "failed"
-              ? "Could not copy. The text is selected, so that you can copy it yourself."
-              : ""}
+            {copied === "done" ? t("common.copiedToClipboard") : ""}
+            {copied === "failed" ? t("common.copyFailedSelected") : ""}
           </p>
         </>
       )}
@@ -150,9 +154,10 @@ export type RetryQuery = { isFetching: boolean; refetch: () => unknown };
 
 // RetryButton loads a query that failed again, and is busy while it does.
 export function RetryButton({ query, ...props }: { query: RetryQuery } & ButtonProps) {
+  const t = useT();
   return (
     <Button disabled={query.isFetching} onClick={() => query.refetch()} {...props}>
-      {query.isFetching ? "Retrying…" : "Retry"}
+      {query.isFetching ? t("common.retrying") : t("common.retry")}
     </Button>
   );
 }

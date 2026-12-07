@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/error-state";
 import { OneTimeKeyDialog } from "@/components/one-time-key-dialog";
 import { UnsavedWords } from "@/components/unsaved-words";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 // The app bar of every page but a document, which has its own bar. A
 // document that does not open shows this one.
@@ -29,6 +30,7 @@ export function AppBar() {
 }
 
 export function AppShell() {
+  const t = useT();
   useAccountSync();
   const me = useMe();
   const loc = useLocation();
@@ -46,7 +48,7 @@ export function AppShell() {
   // A signed-out reader can open a document. The document page sends them
   // to sign in when the server does not let them read it.
   if (me.unauth && !documentPage) return <Navigate to={signInPath} replace />;
-  if (me.isLoading) return <Center>Loading workspace…</Center>;
+  if (me.isLoading) return <Center>{t("common.loadingWorkspace")}</Center>;
   // A workspace that did not load keeps the bar with the logo, and offers a
   // way out if it does not load again.
   if (!me.data && !me.unauth)
@@ -54,8 +56,8 @@ export function AppShell() {
       <main className="relative h-full overflow-auto">
         <AppBar />
         <ErrorState
-          title="Could not load your workspace"
-          description="Check your connection, then try again."
+          title={t("common.workspaceFailed")}
+          description={t("common.checkConnection")}
           icon={<CloudOff className="h-5 w-5" />}
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -65,7 +67,7 @@ export function AppShell() {
                 busy={signOut.isPending}
                 onClick={() => signOut.mutate()}
               >
-                <LogOut className="h-4 w-4" /> Sign out
+                <LogOut className="h-4 w-4" /> {t("common.signOut")}
               </Button>
             </div>
           }

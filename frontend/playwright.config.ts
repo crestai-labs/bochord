@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    // The app shows the language of the browser: the tests find English words.
+    locale: "en-US",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     video: "retain-on-failure",

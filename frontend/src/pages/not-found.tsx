@@ -1,14 +1,16 @@
 import { Page } from "@/components/layout/page";
 import { ErrorState } from "@/components/error-state";
 import { useTitle } from "@/lib/use-title";
+import { useT } from "@/i18n";
 
 export function NotFoundPage() {
-  useTitle("Page not found");
+  const t = useT();
+  useTitle(t("common.pageNotFound"));
   return (
     <Page lane="focus">
       <ErrorState
-        title="Page not found"
-        description="The link is not correct, or the page moved."
+        title={t("common.pageNotFound")}
+        description={t("common.pageNotFoundText")}
       />
     </Page>
   );

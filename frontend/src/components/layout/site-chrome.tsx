@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Logo } from "./logo";
+import { useT } from "@/i18n";
 
 const REPO_URL = "https://github.com/crestai-labs/bochord";
 const SELF_HOSTING_URL = `${REPO_URL}/blob/master/docs/self-hosting.md`;
@@ -9,9 +10,10 @@ const siteLink =
 
 // The header and footer of the sign-in page.
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
+  const t = useT();
   return (
     <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
-      <Link to="/" aria-label="bochord home">
+      <Link to="/" aria-label={t("common.home")}>
         <Logo className="h-4 w-auto sm:h-5" />
       </Link>
       <nav className="-mr-3 flex items-center gap-1">
@@ -25,13 +27,14 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
 }
 
 export function SiteFooter() {
+  const t = useT();
   return (
     <footer className="border-t border-[var(--color-border)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-8 text-sm text-[var(--color-fg-muted)]">
-        <span>bochord is open source under the MIT License.</span>
+        <span>{t("account.openSource")}</span>
         <nav className="-mx-3 flex flex-wrap">
           <a href={REPO_URL} target="_blank" rel="noreferrer" className={siteLink}>
-            Source
+            {t("account.source")}
           </a>
           <a
             href={SELF_HOSTING_URL}
@@ -39,10 +42,10 @@ export function SiteFooter() {
             rel="noreferrer"
             className={siteLink}
           >
-            Self-hosting
+            {t("account.selfHosting")}
           </a>
           <a href="/api-docs" className={siteLink}>
-            API docs
+            {t("account.apiDocs")}
           </a>
         </nav>
       </div>

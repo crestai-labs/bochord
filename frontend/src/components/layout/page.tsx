@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { beat } from "@/lib/enter";
 import { SegmentedNav } from "@/components/ui/segmented";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n";
 
 // Slash's two content lanes: "app" for lists and grids, "focus" for one task
 // at a time.
@@ -76,20 +77,21 @@ export function PageHeader({
 }
 
 const SETTINGS = [
-  { value: "/app/settings/profile", label: "Profile" },
-  { value: "/app/settings/developers", label: "Developers" },
-  { value: "/app/settings/service-accounts", label: "Bots" },
-];
+  { value: "/app/settings/profile", label: "account.profile" },
+  { value: "/app/settings/developers", label: "account.developers" },
+  { value: "/app/settings/service-accounts", label: "account.bots" },
+] as const;
 
 // The settings pages, above their titles, so each is one click from the
 // others. They are pages, so they are links and not tabs.
 export function SettingsNav() {
+  const t = useT();
   const { pathname } = useLocation();
   return (
     <SegmentedNav
-      label="Settings"
+      label={t("account.settings")}
       value={pathname}
-      options={SETTINGS}
+      options={SETTINGS.map((s) => ({ value: s.value, label: t(s.label) }))}
       className="enter mb-6 w-fit"
     />
   );

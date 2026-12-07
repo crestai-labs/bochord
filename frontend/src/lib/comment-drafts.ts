@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import type { Anchor, Comment, CommentMention } from "@/api";
 import { emptyMentionDraft, type MentionDraft } from "./comment-mentions";
 import { createPersistentStore } from "./persistent-store";
+import { t } from "@/i18n";
 
 // The words of a draft. When two tabs changed the same draft and a field
 // closed before the reader chose, `held` keeps that field's words beside the
@@ -190,8 +191,8 @@ export const textsOf = ({ body, mentions, held }: DraftText): MentionDraft[] =>
 // copyWords copies the words that the reader did not send.
 export function copyWords(texts: Pick<MentionDraft, "body">[]) {
   void navigator.clipboard.writeText(texts.map((t) => t.body).join("\n\n")).then(
-    () => toast.success("Your text is copied."),
-    () => toast.error("Could not copy your text."),
+    () => toast.success(t("common.textCopied")),
+    () => toast.error(t("common.textCopyFailed")),
   );
 }
 
