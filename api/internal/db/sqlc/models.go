@@ -259,6 +259,18 @@ type Folder struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type FolderOwnerChange struct {
+	ID            string
+	FolderID      string
+	FromType      string
+	FromID        string
+	ToType        string
+	ToID          string
+	ChangedByType string
+	ChangedByID   string
+	ChangedAt     pgtype.Timestamptz
+}
+
 type FolderWorkspaceEntry struct {
 	FolderID      string
 	PrincipalType string

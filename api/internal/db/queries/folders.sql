@@ -347,3 +347,23 @@ SELECT c.id, c.title,
        )::int AS grant_rank
 FROM chain c
 ORDER BY c.depth DESC;
+
+-- name: LockRootFolderOwner :one
+-- The owner of a folder at the top, locked for a change of owner. No row when
+-- the folder does not exist or is not at the top.
+SELECT owner_type, owner_id FROM folders WHERE id= @id AND parent_folder_id IS NULL FOR UPDATE;
+
+-- name: UpdateFolderOwner :exec
+UPDATE folders SET owner_type= @owner_type, owner_id= @owner_id, updated_at=now() WHERE id= @id;
+
+-- name: RevokeFolderGrantsOfPrincipal :exec
+UPDATE resource_grants SET revoked_at=now()
+WHERE resource_id= @resource_id AND principal_type= @principal_type AND principal_id= @principal_id AND revoked_at IS NULL;
+
+-- name: InsertFolderOwnerChange :exec
+INSERT INTO folder_owner_changes(id,folder_id,from_type,from_id,to_type,to_id,changed_by_type,changed_by_id)
+VALUES(@id,@folder_id,@from_type,@from_id,@to_type,@to_id,@changed_by_type,@changed_by_id);
+
+-- name: ListFolderOwnerChanges :many
+SELECT id, from_type, from_id, to_type, to_id, changed_by_type, changed_by_id, changed_at
+FROM folder_owner_changes WHERE folder_id= @folder_id ORDER BY changed_at;

@@ -455,6 +455,88 @@ func (h handlers) deleteFolder(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// TransferProject godoc
+// @Summary Transfer a project
+// @Description Makes a person who has signed in the owner of a project. Only the owner of the project, a person or a bot, does it. The one who was the owner stays as an editor, and the change is recorded. The folders and documents in the project keep their owners: the admins of the project manage them.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID of the project"
+// @Param body body object{address=string} true "The email of the new owner"
+// @Success 200 {object} repo.Folder
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 409 {object} errorEnvelope
+// @Router /v1/folders/{id}/owner [post]
+func (h handlers) transferProject(c *gin.Context) {
+	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
+	if !ok {
+		return
+	}
+	if !isProject(chain) {
+		badRequest(c, "Only a project has an owner to transfer.")
+		return
+	}
+	if !atLeast(chain[0].Role, repo.RoleOwner) {
+		forbidden(c, "owner role required")
+		return
+	}
+	var in struct {
+		Address string `json:"address"`
+	}
+	if !requireJSON(c) {
+		return
+	}
+	if c.ShouldBindJSON(&in) != nil || in.Address == "" {
+		badRequest(c, "address required")
+		return
+	}
+	target, err := h.projectOwnerAt(c, in.Address)
+	if errors.Is(err, errNotAPerson) {
+		badRequest(c, "A project goes to a person, not to a bot.")
+		return
+	}
+	if err != nil {
+		respondGrantPrincipalError(c, err)
+		return
+	}
+	from := *current(c)
+	if target.Type == from.Type && target.ID == from.ID {
+		badRequest(c, "You own this project already.")
+		return
+	}
+	f, err := h.deps.repository.TransferProject(c.Request.Context(), c.Param("id"), from, target, from)
+	switch {
+	case errors.Is(err, repo.ErrConflict):
+		c.JSON(http.StatusConflict, errorResponse("conflict", "They own a project of the same name already.", nil))
+		return
+	case errors.Is(err, repo.ErrForbidden):
+		forbidden(c, "owner role required")
+		return
+	case err != nil:
+		respondFolderUpdateError(c, err)
+		return
+	}
+	h.folderAccessChanged(c)
+	c.JSON(http.StatusOK, f)
+}
+
+var errNotAPerson = errors.New("not a person")
+
+// projectOwnerAt is the person who has signed in with the email address, who
+// may own a project.
+func (h handlers) projectOwnerAt(c *gin.Context, address string) (auth.Principal, error) {
+	target, err := grantPrincipalFromAddress(address)
+	if err != nil {
+		return auth.Principal{}, err
+	}
+	if target.Type != auth.PrincipalUser {
+		return auth.Principal{}, errNotAPerson
+	}
+	return resolveStoredGrantPrincipal(c.Request.Context(), h.deps.repository, target)
+}
+
 // accessResponse is the payload of GET /v1/{documents,folders}/{id}/access.
 // current_role describes the CALLER: the share sheet gates its controls on it
 // (canManageSharing(current_role)), so a response without it renders sharing
