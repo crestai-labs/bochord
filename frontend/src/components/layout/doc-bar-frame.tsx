@@ -78,6 +78,8 @@ export function CommentsToggle({
       size="icon-sm"
       onClick={onToggle}
       aria-label={t("doc.comments")}
+      // The popover of a comment gives the focus back here, in any language.
+      data-comments-toggle
       aria-description={
         threads.open
           ? threads.unread

@@ -119,7 +119,7 @@ function Popover({
       !fromDocument &&
       opener.isConnected
         ? opener
-        : document.querySelector<HTMLElement>('button[aria-label="Comments"]');
+        : document.querySelector<HTMLElement>("button[data-comments-toggle]");
     back?.focus({ preventScroll: true });
   }, [present, opener, fromDocument]);
   const sheet = useId();

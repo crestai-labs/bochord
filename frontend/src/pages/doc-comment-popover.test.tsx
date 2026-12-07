@@ -110,6 +110,7 @@ it.each([
     return el;
   };
   const comments = button("Comments");
+  comments.setAttribute("data-comments-toggle", "");
   const opener = button("Open thread");
   opener.focus();
   render(<ClosableThread />);
