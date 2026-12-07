@@ -70,7 +70,8 @@ import {
   type Document,
   type Principal,
 } from "@/api";
-import { canManageSharing } from "@/lib/constants";
+import { canManageSharing, folderTitle } from "@/lib/constants";
+import { usePersonalProject } from "@/components/browse/use-personal-project";
 import { useDocumentRole } from "@/lib/hooks";
 import { useEditDraft } from "@/lib/edit-drafts";
 import { queryKeys } from "@/lib/queryKeys";
@@ -166,6 +167,9 @@ export function DocBar({
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [approvalsDialogOpen, setApprovalsDialogOpen] = useState(!!approvalsOpen);
   const backTo = parentFolder ? `/app/folders/${parentFolder.id}` : "/app/documents";
+  // A document in My project names it in the language of the reader. Only
+  // a folder of that name asks which project is the reader's.
+  const personal = usePersonalProject(parentFolder?.title === "My project");
   const config = useQuery({ queryKey: queryKeys.config(), queryFn: api.getConfig });
   const {
     isOwner: canManage,
@@ -237,7 +241,10 @@ export function DocBar({
       folder={
         parentFolder && {
           to: `/app/folders/${parentFolder.id}`,
-          title: parentFolder.title,
+          title: folderTitle({
+            ...parentFolder,
+            personal: parentFolder.id === personal.data?.id,
+          }),
         }
       }
       title={
