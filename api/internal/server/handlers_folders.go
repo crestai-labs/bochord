@@ -411,7 +411,7 @@ func respondFolderUpdateError(c *gin.Context, err error) {
 
 // deleteFolder godoc
 // @Summary Delete a folder
-// @Description An admin deletes a project. The owner of a folder below a project, or an admin of the project, deletes the folder.
+// @Description An admin deletes a project that holds no documents, with its folders. The owner of a folder below a project, or an admin of the project, deletes the folder; its documents, and the folders of others in it, move to the folder above.
 // @Tags folders
 // @Security bearerAuth
 // @Security cookieAuth
@@ -419,6 +419,7 @@ func respondFolderUpdateError(c *gin.Context, err error) {
 // @Success 204
 // @Failure 403 {object} errorEnvelope
 // @Failure 404 {object} errorEnvelope
+// @Failure 409 {object} errorEnvelope "folder_not_empty: the project holds documents"
 // @Router /v1/folders/{id} [delete]
 func (h handlers) deleteFolder(c *gin.Context) {
 	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
@@ -442,6 +443,8 @@ func (h handlers) deleteFolder(c *gin.Context) {
 	by := f.Owner
 	if err := h.deps.repository.DeleteFolder(c.Request.Context(), c.Param("id"), by); err != nil {
 		switch {
+		case errors.Is(err, repo.ErrFolderNotEmpty):
+			c.JSON(http.StatusConflict, errorResponse("folder_not_empty", "This project has documents. Move or delete them first.", nil))
 		case errors.Is(err, repo.ErrForbidden):
 			forbidden(c, "owner role required")
 		case errors.Is(err, repo.ErrNotFound):
@@ -634,32 +637,26 @@ func (h handlers) moveDocToFolder(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// errDocumentNeedsFolder refuses a document outside the projects.
+const errDocumentNeedsFolder = "A document lives in a project. Give folder_id: a project or a folder in one."
+
 // moveDocToRoot godoc
 // @Summary Move a document out of a folder to the root
-// @Description The caller needs the editor role on the document, and on the folder that it leaves unless the caller owns the document.
+// @Description Refused: a document lives in a project. Move it to another folder with POST /v1/folders/{id}/documents.
 // @Tags folders
 // @Security bearerAuth
 // @Security cookieAuth
 // @Param id path string true "Folder ID"
 // @Param doc_id path string true "Document ID"
-// @Success 204
+// @Failure 400 {object} errorEnvelope
 // @Failure 403 {object} errorEnvelope
 // @Failure 404 {object} errorEnvelope
 // @Router /v1/folders/{id}/documents/{doc_id} [delete]
 func (h handlers) moveDocToRoot(c *gin.Context) {
-	if !h.needDocMove(c, c.Param("doc_id"), "") {
+	if !h.needDocRole(c, c.Param("doc_id"), repo.RoleViewer) {
 		return
 	}
-	if err := h.deps.repository.MoveDocumentToRoot(c.Request.Context(), c.Param("id"), c.Param("doc_id")); err != nil {
-		if errors.Is(err, repo.ErrNotFound) {
-			notFound(c)
-			return
-		}
-		internalErr(c, err)
-		return
-	}
-	h.accessChanged(c, c.Param("doc_id"))
-	c.Status(http.StatusNoContent)
+	badRequest(c, "A document stays in a project. Move it to another folder instead.")
 }
 
 // CreateFolderGrant godoc

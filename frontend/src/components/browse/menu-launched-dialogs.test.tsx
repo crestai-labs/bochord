@@ -103,7 +103,7 @@ describe("dialogs launched from a dropdown menu", () => {
       <Menu
         item={(open) => <UploadBackupMenuItem onSelect={open} />}
         dialog={(open, setOpen) => (
-          <UploadBackupDialog open={open} onOpenChange={setOpen} />
+          <UploadBackupDialog open={open} onOpenChange={setOpen} folderId="fld_1" />
         )}
       />,
     );
@@ -119,7 +119,7 @@ describe("dialogs launched from a dropdown menu", () => {
     );
     await user.click(upload);
 
-    await waitFor(() => expect(create).toHaveBeenCalledWith("hi", HTML));
+    await waitFor(() => expect(create).toHaveBeenCalledWith("hi", HTML, "fld_1"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

@@ -93,7 +93,7 @@ describe("a form dialog that closes before its response", () => {
     vi.spyOn(api, "createDocument").mockReturnValue(answer.promise);
     const success = vi.spyOn(toast, "success");
     renderDialog((open, setOpen) => (
-      <UploadBackupDialog open={open} onOpenChange={setOpen} />
+      <UploadBackupDialog open={open} onOpenChange={setOpen} folderId="fld_1" />
     ));
 
     await user.click(screen.getByRole("button", { name: "Open" }));

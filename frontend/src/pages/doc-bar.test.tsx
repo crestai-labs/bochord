@@ -108,6 +108,15 @@ function renderDocBar(
           { headers: { "Content-Type": "application/json" } },
         );
       }
+      if (url.startsWith("/v1/folders?")) {
+        return new Response(
+          JSON.stringify({
+            items: [{ type: "folder", folder: { id: "fld_team", title: "Team" } }],
+            has_more: false,
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (url === "/v1/documents/doc_1/access") {
         return new Response(
           JSON.stringify({
@@ -558,11 +567,18 @@ describe("DocBar More menu and small-screen reachable dialogs", () => {
     });
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Move to folder" }));
-    await user.click(await screen.findByRole("button", { name: "Documents" }));
+    const team = await screen.findByRole("button", { name: "Team" });
+    // A document lives in a project: the top is no destination.
+    expect(
+      within(screen.getByRole("list", { name: "Folders" })).queryByRole("button", {
+        name: "Documents",
+      }),
+    ).toBeNull();
+    await user.click(team);
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
-        "/v1/folders/fld_hidden/documents/doc_1",
-        expect.objectContaining({ method: "DELETE" }),
+        "/v1/folders/fld_team/documents",
+        expect.objectContaining({ method: "POST" }),
       ),
     );
   });

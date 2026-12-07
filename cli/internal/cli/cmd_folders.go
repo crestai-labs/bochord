@@ -33,7 +33,7 @@ func foldersCmd(g *globals, out io.Writer) *cobra.Command {
 	create.Flags().StringVar(&createParent, "parent", "", "parent folder ID")
 
 	var listPath, listFolderID string
-	list := &cobra.Command{Use: "list", Short: "List folders and documents", Long: "Browse folders. With no arguments, lists root folders (first 50).\nWith --path /A/B or --folder-id, lists that folder's contents.", RunE: func(cmd *cobra.Command, args []string) error {
+	list := &cobra.Command{Use: "list", Short: "List folders and documents", Long: "Browse folders. With no arguments, lists the projects: the folders at the top (first 50).\nWith --path /A/B or --folder-id, lists that folder's contents.", RunE: func(cmd *cobra.Command, args []string) error {
 		q := url.Values{}
 		if listPath != "" {
 			q.Set("path", listPath)
@@ -87,19 +87,19 @@ func foldersCmd(g *globals, out io.Writer) *cobra.Command {
 
 	var moveParent string
 	var moveRoot bool
-	move := &cobra.Command{Use: "move <folder_id>", Short: "Move a folder to a new parent or back to root", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	move := &cobra.Command{Use: "move <folder_id>", Short: "Move a folder to a new parent in the projects", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		parent := moveParent // empty with --root, which moves the folder to root
 		return action(g, out, func(c *Client) ([]byte, error) {
 			return c.doJSON("PATCH", apiPath("/v1/folders/%s", args[0]), map[string]any{"parent_folder_id": &parent})
 		}, func(map[string]any) string { return "Moved folder " + args[0] + "." })
 	}}
 	move.Flags().StringVar(&moveParent, "parent", "", "new parent folder ID")
-	move.Flags().BoolVar(&moveRoot, "root", false, "move the folder to workspace root")
+	move.Flags().BoolVar(&moveRoot, "root", false, "move the folder to the top (refused: create a project instead)")
 	move.MarkFlagsOneRequired("parent", "root")
 	move.MarkFlagsMutuallyExclusive("parent", "root")
 
-	del := mutate(g, out, "delete <folder_id>", "Delete a folder and its subfolders (documents inside move to root)", "DELETE", "/v1/folders/%s", 1, func(a []string) string {
-		return "Deleted folder " + a[0] + ". Documents inside it moved to root."
+	del := mutate(g, out, "delete <folder_id>", "Delete a folder and its subfolders (documents inside move to the folder above; a project with documents is not deleted)", "DELETE", "/v1/folders/%s", 1, func(a []string) string {
+		return "Deleted folder " + a[0] + ". Documents inside it moved to the folder above."
 	})
 
 	var transferTo string
@@ -196,7 +196,7 @@ func folderDocsCmd(g *globals, out io.Writer) *cobra.Command {
 		})
 	}}
 
-	remove := mutate(g, out, "remove <folder_id> <doc_id>", "Move a document out of this folder to root", "DELETE", "/v1/folders/%s/documents/%s", 2, func(a []string) string { return "Moved " + a[1] + " out of folder " + a[0] + " to root." })
+	remove := mutate(g, out, "remove <folder_id> <doc_id>", "Move a document out of this folder to root (refused: a document stays in a project)", "DELETE", "/v1/folders/%s/documents/%s", 2, func(a []string) string { return "Moved " + a[1] + " out of folder " + a[0] + " to root." })
 
 	c.AddCommand(list, move, remove)
 	return c

@@ -23,6 +23,9 @@ func createDocumentWithFields(t *testing.T, e *testEnv, fields map[string]string
 	if _, ok := fields["title"]; !ok {
 		fields["title"] = "Default sharing"
 	}
+	if _, ok := fields["folder_id"]; !ok {
+		fields["folder_id"] = e.project(fixtureUser)
+	}
 	body, contentType := multipartBody(t, fields, "file", "doc.html", "<html><body>x</body></html>")
 	return doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 		"Content-Type":     contentType,
@@ -58,8 +61,16 @@ func decodeDefaultGrant(t *testing.T, body []byte) (docID string, grant *struct 
 
 func TestCreateDocument(t *testing.T) {
 	e := newTestEnv(t)
-	body, contentType := multipartBody(t, map[string]string{
-		"title": "Q3 business review",
+	// A document lives in a project.
+	body, contentType := multipartBody(t, map[string]string{"title": "Nowhere"}, "file", "review.html", "<html><body>Hello</body></html>")
+	assertStatus(t, doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
+		"Content-Type":     contentType,
+		"X-Test-Principal": principalHeader(fixtureUser),
+	}), http.StatusBadRequest)
+
+	body, contentType = multipartBody(t, map[string]string{
+		"title":     "Q3 business review",
+		"folder_id": e.project(fixtureUser),
 	}, "file", "review.html", "<html><body>Hello</body></html>")
 
 	rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
@@ -189,8 +200,11 @@ func TestDocumentSearchPrimitives(t *testing.T) {
 
 func TestDocumentListPages(t *testing.T) {
 	e := newTestEnv(t)
+	// The list has the documents at the top, from before projects.
 	for _, title := range []string{"Paged one", "Paged two"} {
-		e.createDocument(title, "<html><body>text</body></html>", fixtureOwner)
+		if _, _, err := e.store.CreateDocument(context.Background(), fixtureOwner, title, "", []byte("<html><body>text</body></html>")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	headers := map[string]string{"X-Test-Principal": principalHeader(fixtureOwner)}
 	list := func(query string) (ids []string, more bool) {
@@ -260,7 +274,8 @@ func TestTemporarilyDisabledLabels(t *testing.T) {
 
 func TestServiceAccountCanCreateDocument(t *testing.T) {
 	e := newTestEnv(t)
-	body, contentType := multipartBody(t, map[string]string{"title": "Bot doc"}, "file", "bot.html", "<html></html>")
+	bot := auth.Principal{Type: auth.PrincipalServiceAccount, ID: e.sa.ID}
+	body, contentType := multipartBody(t, map[string]string{"title": "Bot doc", "folder_id": e.project(bot)}, "file", "bot.html", "<html></html>")
 	rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 		"Content-Type":     contentType,
 		"X-Test-Principal": "service_account:" + e.sa.ID,
@@ -286,7 +301,7 @@ func TestUpload50MiBLimit(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			html := "<html>" + strings.Repeat("x", test.bytes-len("<html></html>")) + "</html>"
-			body, contentType := multipartBody(t, map[string]string{"title": "Upload boundary"}, "file", "large.html", html)
+			body, contentType := multipartBody(t, map[string]string{"title": "Upload boundary", "folder_id": e.project(fixtureUser)}, "file", "large.html", html)
 			rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 				"Content-Type":     contentType,
 				"X-Test-Principal": principalHeader(fixtureUser),

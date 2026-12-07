@@ -26,6 +26,41 @@ func (q *Queries) AcquireFolderTreeLock(ctx context.Context, lockID int64) error
 	return err
 }
 
+const childFolderTitleTaken = `-- name: ChildFolderTitleTaken :one
+SELECT EXISTS(
+  SELECT 1 FROM folders WHERE parent_folder_id= $1::text AND lower(title)=lower($2)
+)::bool
+`
+
+type ChildFolderTitleTakenParams struct {
+	ParentFolderID string
+	Title          string
+}
+
+func (q *Queries) ChildFolderTitleTaken(ctx context.Context, arg ChildFolderTitleTakenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, childFolderTitleTaken, arg.ParentFolderID, arg.Title)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countFolderTreeDocuments = `-- name: CountFolderTreeDocuments :one
+WITH RECURSIVE d(id, depth) AS (
+  SELECT $1::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id WHERE d.depth < 64
+)
+SELECT count(*)::int FROM documents WHERE parent_folder_id IN (SELECT id FROM d)
+`
+
+// The documents in the folder and in every folder below it, of any owner.
+func (q *Queries) CountFolderTreeDocuments(ctx context.Context, folderID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countFolderTreeDocuments, folderID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteFolderSubtree = `-- name: DeleteFolderSubtree :execrows
 WITH RECURSIVE d(id, depth) AS (
   SELECT $1::text, 1
@@ -46,6 +81,24 @@ type DeleteFolderSubtreeParams struct {
 // The walk stops at folders that other principals own.
 func (q *Queries) DeleteFolderSubtree(ctx context.Context, arg DeleteFolderSubtreeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteFolderSubtree, arg.FolderID, arg.OwnerType, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteFolderTree = `-- name: DeleteFolderTree :execrows
+WITH RECURSIVE d(id, depth) AS (
+  SELECT $1::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id WHERE d.depth < 64
+)
+DELETE FROM folders WHERE id IN (SELECT id FROM d)
+`
+
+// Deletes the folder and every folder below it, of any owner.
+func (q *Queries) DeleteFolderTree(ctx context.Context, folderID string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFolderTree, folderID)
 	if err != nil {
 		return 0, err
 	}
@@ -798,6 +851,36 @@ func (q *Queries) LockRootFolderOwner(ctx context.Context, id string) (LockRootF
 	return i, err
 }
 
+const moveFolderSubtreeDocuments = `-- name: MoveFolderSubtreeDocuments :exec
+WITH RECURSIVE d(id, depth) AS (
+  SELECT $2::text, 1
+  UNION ALL
+  SELECT f.id, d.depth+1 FROM folders f JOIN d ON f.parent_folder_id=d.id
+  WHERE d.depth < 64 AND f.owner_type= $3 AND f.owner_id= $4
+)
+UPDATE documents SET parent_folder_id= $1::text, updated_at=now()
+WHERE parent_folder_id IN (SELECT id FROM d)
+`
+
+type MoveFolderSubtreeDocumentsParams struct {
+	ParentFolderID string
+	FolderID       string
+	OwnerType      string
+	OwnerID        string
+}
+
+// Moves the documents of the folders that DeleteFolderSubtree removes to
+// @parent_folder_id, so that a delete keeps them in the project.
+func (q *Queries) MoveFolderSubtreeDocuments(ctx context.Context, arg MoveFolderSubtreeDocumentsParams) error {
+	_, err := q.db.Exec(ctx, moveFolderSubtreeDocuments,
+		arg.ParentFolderID,
+		arg.FolderID,
+		arg.OwnerType,
+		arg.OwnerID,
+	)
+	return err
+}
+
 const recordFolderWorkspaceEntry = `-- name: RecordFolderWorkspaceEntry :exec
 INSERT INTO folder_workspace_entries(folder_id,principal_type,principal_id,last_opened_at)
 VALUES($1,$2,$3,now())
@@ -829,26 +912,6 @@ type RevokeFolderGrantsOfPrincipalParams struct {
 func (q *Queries) RevokeFolderGrantsOfPrincipal(ctx context.Context, arg RevokeFolderGrantsOfPrincipalParams) error {
 	_, err := q.db.Exec(ctx, revokeFolderGrantsOfPrincipal, arg.ResourceID, arg.PrincipalType, arg.PrincipalID)
 	return err
-}
-
-const rootFolderTitleTaken = `-- name: RootFolderTitleTaken :one
-SELECT EXISTS(
-  SELECT 1 FROM folders
-  WHERE parent_folder_id IS NULL AND owner_type= $1 AND owner_id= $2 AND lower(title)=lower($3)
-)::bool
-`
-
-type RootFolderTitleTakenParams struct {
-	OwnerType string
-	OwnerID   string
-	Title     string
-}
-
-func (q *Queries) RootFolderTitleTaken(ctx context.Context, arg RootFolderTitleTakenParams) (bool, error) {
-	row := q.db.QueryRow(ctx, rootFolderTitleTaken, arg.OwnerType, arg.OwnerID, arg.Title)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
 }
 
 const searchFoldersByTitle = `-- name: SearchFoldersByTitle :many

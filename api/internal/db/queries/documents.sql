@@ -253,9 +253,6 @@ DELETE FROM documents WHERE id=$1;
 UPDATE documents SET parent_folder_id= @folder_id::text, updated_at=now() WHERE id= @document_id
 RETURNING owner_type, owner_id;
 
--- name: MoveDocumentToRoot :exec
-UPDATE documents SET parent_folder_id=NULL, updated_at=now() WHERE id= @document_id AND parent_folder_id= @folder_id::text;
-
 -- name: ListFolderDocuments :many
 SELECT d.id, d.title, d.owner_type, d.owner_id,
        COALESCE(d.current_version_id,'') AS current_version_id,

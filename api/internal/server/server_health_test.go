@@ -88,7 +88,7 @@ func TestDocumentCreateMetricsIncrement(t *testing.T) {
 	e := newTestEnv(t)
 	docBefore := scrapeMetric(t, "bochord_document_events_total", map[string]string{"event": "created", "actor_type": "user"})
 	verBefore := scrapeMetric(t, "bochord_version_events_total", map[string]string{"event": "created_initial", "actor_type": "user"})
-	body, contentType := multipartBody(t, map[string]string{"title": "Metrics doc"}, "file", "doc.html", "<html><body>metrics</body></html>")
+	body, contentType := multipartBody(t, map[string]string{"title": "Metrics doc", "folder_id": e.project(fixtureUser)}, "file", "doc.html", "<html><body>metrics</body></html>")
 	rr := doRaw(t, e.h, http.MethodPost, "/v1/documents", body, map[string]string{
 		"Content-Type":     contentType,
 		"X-Test-Principal": principalHeader(fixtureUser),

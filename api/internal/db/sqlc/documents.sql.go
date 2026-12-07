@@ -312,20 +312,6 @@ func (q *Queries) MoveDocumentToFolder(ctx context.Context, arg MoveDocumentToFo
 	return i, err
 }
 
-const moveDocumentToRoot = `-- name: MoveDocumentToRoot :exec
-UPDATE documents SET parent_folder_id=NULL, updated_at=now() WHERE id= $1 AND parent_folder_id= $2::text
-`
-
-type MoveDocumentToRootParams struct {
-	DocumentID string
-	FolderID   string
-}
-
-func (q *Queries) MoveDocumentToRoot(ctx context.Context, arg MoveDocumentToRootParams) error {
-	_, err := q.db.Exec(ctx, moveDocumentToRoot, arg.DocumentID, arg.FolderID)
-	return err
-}
-
 const recordWorkspaceEntry = `-- name: RecordWorkspaceEntry :exec
 INSERT INTO document_workspace_entries(document_id,principal_type,principal_id)
 VALUES($1,$2,$3)

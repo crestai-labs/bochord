@@ -2261,7 +2261,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "An admin deletes a project. The owner of a folder below a project, or an admin of the project, deletes the folder.",
+                "description": "An admin deletes a project that holds no documents, with its folders. The owner of a folder below a project, or an admin of the project, deletes the folder; its documents, and the folders of others in it, move to the folder above.",
                 "tags": [
                     "folders"
                 ],
@@ -2287,6 +2287,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
+                    },
+                    "409": {
+                        "description": "folder_not_empty: the project holds documents",
                         "schema": {
                             "$ref": "#/definitions/server.errorEnvelope"
                         }
@@ -2431,7 +2437,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "The caller needs the editor role on the document, and on the folder that it leaves unless the caller owns the document.",
+                "description": "Refused: a document lives in a project. Move it to another folder with POST /v1/folders/{id}/documents.",
                 "tags": [
                     "folders"
                 ],
@@ -2453,8 +2459,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.errorEnvelope"
+                        }
                     },
                     "403": {
                         "description": "Forbidden",

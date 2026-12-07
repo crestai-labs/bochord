@@ -84,7 +84,7 @@ it("takes the title of the file that is picked, not of a file picked before it",
       ReturnType<typeof api.createDocument>
     >);
   renderDialog((open, setOpen) => (
-    <UploadBackupDialog open={open} onOpenChange={setOpen} />
+    <UploadBackupDialog open={open} onOpenChange={setOpen} folderId="fld_1" />
   ));
   await user.click(screen.getByRole("button", { name: "Open" }));
   await pick(user, html("a.html", "Plan A"));
@@ -100,7 +100,7 @@ it("takes the title of the file that is picked, not of a file picked before it",
 it("keeps a typed upload title through a close, and asks for the file again", async () => {
   const user = userEvent.setup();
   renderDialog((open, setOpen) => (
-    <UploadBackupDialog open={open} onOpenChange={setOpen} />
+    <UploadBackupDialog open={open} onOpenChange={setOpen} folderId="fld_1" />
   ));
   await user.click(screen.getByRole("button", { name: "Open" }));
   await user.type(screen.getByLabelText("Title"), "Q3 plan");
