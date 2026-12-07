@@ -696,6 +696,120 @@ func (q *Queries) ListFolderSubtreeOrphans(ctx context.Context, arg ListFolderSu
 	return items, nil
 }
 
+const listProjects = `-- name: ListProjects :many
+WITH RECURSIVE visible AS (
+  SELECT f.id, f.title, f.owner_type, f.owner_id, f.updated_at,
+         CASE WHEN f.owner_type= $1::text AND f.owner_id= $2::text
+              THEN cardinality($3::text[])
+              ELSE COALESCE((
+                SELECT max(array_position($3::text[], g.role))
+                FROM resource_grants g
+                WHERE g.resource_type='folder' AND g.resource_id=f.id AND g.revoked_at IS NULL
+                  AND ((g.principal_type= $1::text AND g.principal_id= $2::text)
+                    OR (g.principal_type='google_group' AND g.principal_id=ANY($4::text[]))
+                    OR g.principal_type='anyone')
+              ), 0) END AS rank
+  FROM folders f
+  WHERE f.parent_folder_id IS NULL
+), tree(project_id, folder_id, depth) AS (
+  SELECT v.id, v.id, 1 FROM visible v WHERE v.rank > 0
+  UNION ALL
+  SELECT t.project_id, f.id, t.depth+1 FROM folders f JOIN tree t ON f.parent_folder_id=t.folder_id WHERE t.depth < 64
+), stats AS (
+  SELECT t.project_id, count(d.id)::int AS documents, max(d.updated_at) AS last_document
+  FROM tree t LEFT JOIN documents d ON d.parent_folder_id=t.folder_id
+  GROUP BY t.project_id
+)
+SELECT v.id, v.title, v.owner_type, v.owner_id,
+       COALESCE(u.name,sa.name,'') AS owner_name, COALESCE(u.email,'') AS owner_email,
+       v.rank::int AS role_rank,
+       (1 + (SELECT count(*) FROM (
+          SELECT DISTINCT g.principal_type, g.principal_id FROM resource_grants g
+          WHERE g.resource_type='folder' AND g.resource_id=v.id AND g.revoked_at IS NULL
+            AND g.principal_type <> 'anyone'
+            AND NOT (g.principal_type=v.owner_type AND g.principal_id=v.owner_id)
+        ) m))::int AS members,
+       EXISTS(
+         SELECT 1 FROM resource_grants g
+         WHERE g.resource_type='folder' AND g.resource_id=v.id AND g.revoked_at IS NULL AND g.principal_type='anyone'
+       )::bool AS everyone,
+       COALESCE(s.documents, 0)::int AS documents,
+       GREATEST(v.updated_at, COALESCE(s.last_document, v.updated_at))::timestamptz AS last_updated
+FROM visible v
+JOIN stats s ON s.project_id=v.id
+LEFT JOIN users u ON v.owner_type='user' AND v.owner_id=u.id
+LEFT JOIN service_accounts sa -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+  -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type, not a Google credential.
+  ON v.owner_type='service_account' AND v.owner_id=sa.id -- nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+WHERE v.rank > 0
+ORDER BY lower(v.title), v.id
+`
+
+type ListProjectsParams struct {
+	PrincipalType  string
+	PrincipalID    string
+	RoleOrder      []string
+	GoogleGroupIds []string
+}
+
+type ListProjectsRow struct {
+	ID          string
+	Title       string
+	OwnerType   string
+	OwnerID     string
+	OwnerName   string
+	OwnerEmail  string
+	RoleRank    int32
+	Members     int32
+	Everyone    bool
+	Documents   int32
+	LastUpdated pgtype.Timestamptz
+}
+
+// The projects (folders at the top) that the principal can open, with the
+// role of the principal, the members, the documents in each and the time of
+// the last change. A rank is the place of the role in @role_order
+// (repo.RoleOrder), from 1; the owner has the last. A project shared with
+// anyone is listed for everyone. members counts the owner and each other
+// principal of a grant, not anyone.
+// nosemgrep: detected-google-gcm-service-account - bochord-native principal type/table, not a Google credential.
+func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]ListProjectsRow, error) {
+	rows, err := q.db.Query(ctx, listProjects,
+		arg.PrincipalType,
+		arg.PrincipalID,
+		arg.RoleOrder,
+		arg.GoogleGroupIds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProjectsRow
+	for rows.Next() {
+		var i ListProjectsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.OwnerType,
+			&i.OwnerID,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.RoleRank,
+			&i.Members,
+			&i.Everyone,
+			&i.Documents,
+			&i.LastUpdated,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRootFolderEntries = `-- name: ListRootFolderEntries :many
 WITH RECURSIVE anc(folder_id, ancestor_id, depth) AS (
   SELECT c.id, c.parent_folder_id, 1 FROM folders c WHERE c.parent_folder_id IS NOT NULL

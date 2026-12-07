@@ -16,7 +16,8 @@ import { useEditDraft } from "@/lib/edit-drafts";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
 
-// Creates a root folder, or a subfolder when `parentFolderId` is given.
+// Creates a project (a folder at the top), or a subfolder when
+// `parentFolderId` is given. The one who makes a project owns it.
 export function NewFolderDialog({
   open,
   onOpenChange,
@@ -30,7 +31,7 @@ export function NewFolderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{parentFolderId ? "New subfolder" : "New folder"}</DialogTitle>
+          <DialogTitle>{parentFolderId ? "New subfolder" : "New project"}</DialogTitle>
         </DialogHeader>
         <NewFolderForm
           parentFolderId={parentFolderId}
@@ -53,14 +54,20 @@ function NewFolderForm({
   onClose: () => void;
 }) {
   const name = useEditDraft(`folder-name:${parentFolderId ?? ""}`, "");
+  const noun = parentFolderId ? "folder" : "project";
+  const label = parentFolderId ? "Folder" : "Project";
   const title = name.value;
   const qc = useQueryClient();
   const create = useMutation({
     mutationFn: (sent: string) => api.createFolder(sent, parentFolderId),
     onSuccess: (_, sent) => {
       name.sent(sent);
-      toast.success(`Created folder “${sent}”.`);
-      qc.invalidateQueries({ queryKey: queryKeys.folders(parentFolderId) });
+      toast.success(`Created ${noun} “${sent}”.`);
+      qc.invalidateQueries({
+        queryKey: parentFolderId
+          ? queryKeys.folders(parentFolderId)
+          : queryKeys.foldersAll(),
+      });
     },
     onError: (e) => toast.error(errorMessage(e, "Create failed")),
   });
@@ -73,13 +80,16 @@ function NewFolderForm({
       }}
     >
       <Input
-        placeholder="Folder name"
-        aria-label="Folder name"
+        placeholder={`${label} name`}
+        aria-label={`${label} name`}
         value={title}
         onChange={(e) => name.setValue(e.target.value)}
         autoFocus
       />
-      <DraftNotice draft={name} cameBack="Your folder name from earlier came back." />
+      <DraftNotice
+        draft={name}
+        cameBack={`Your ${noun} name from earlier came back.`}
+      />
       <DialogFooter className="mt-4">
         <Button
           type="button"

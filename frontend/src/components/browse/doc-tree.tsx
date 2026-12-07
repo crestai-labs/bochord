@@ -11,12 +11,12 @@ import { queryKeys } from "@/lib/queryKeys";
 import { folderSortStore } from "@/lib/view-mode";
 import { sortEntries } from "./sort-entries";
 
-// The tree beside a document: every folder and document that the reader can
-// open, from the top level down, with the open document marked. Each folder
+// The tree beside a document: the projects, and every folder and document in
+// them that the reader can open, with the open document marked. Each folder
 // loads its own contents, and stays open until the reader closes it.
 export function DocTree({ currentId }: { currentId?: string }) {
   return (
-    <nav aria-label="Documents" className="text-sm">
+    <nav aria-label="Projects" className="text-sm">
       <TreeLevel currentId={currentId} depth={0} />
     </nav>
   );

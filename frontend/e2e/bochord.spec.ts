@@ -53,7 +53,9 @@ async function dragToDndKit(page: Page, source: Locator, target: Locator) {
 test("the saved browser session came from a complete Dex login", async ({ page }) => {
   await page.goto("/app/documents");
   await expect(page).toHaveURL(`${APP_ORIGIN}/app/documents`);
-  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
 
   const response = await page.request.get("/v1/me");
   expect(response.ok()).toBeTruthy();
@@ -322,4 +324,45 @@ test("delivers a KV patch to a second open page through the live connection", as
 
   await bochord.patchKV(document.id, key, value);
   await expect(secondOutput).toHaveText(value);
+});
+
+test("lists the projects, and an admin opens Members and Settings from the menu", async ({
+  page,
+  bochord,
+}) => {
+  const project = uniqueName("Listed project");
+  const projectID = (await bochord.createFolder(project)).id;
+  const title = uniqueName("Listed document");
+  await bochord.createDocument(title, documentHTML(title), projectID);
+
+  await page.goto("/app/documents");
+  await expect(
+    page.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
+  const row = entryRow(page, project);
+  await expect(row).toBeVisible();
+  // The owner, and one document.
+  await expect(row.locator("td").nth(1)).toHaveText("1");
+  await expect(row.locator("td").nth(2)).toHaveText("1");
+
+  await row.getByRole("button", { name: `Actions for ${project}` }).click();
+  await page.getByRole("menuitem", { name: "Members" }).click();
+  const members = page.getByRole("dialog", { name: "Members" });
+  await expect(members).toBeVisible();
+  await members
+    .getByRole("button", { name: /^Access role/ })
+    .first()
+    .click();
+  await expect(page.getByRole("menuitem", { name: "Admin" })).toBeVisible();
+  // A new visit closes the sheet and its menu.
+  await page.goto("/app/documents");
+
+  await row.getByRole("button", { name: `Actions for ${project}` }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Project settings" });
+  await expect(
+    settings.getByRole("button", { name: "Transfer ownership" }),
+  ).toBeVisible();
+  // A project with a document is not deleted.
+  await expect(settings.getByRole("button", { name: "Delete project" })).toBeDisabled();
 });

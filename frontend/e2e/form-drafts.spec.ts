@@ -86,24 +86,24 @@ test("a reason survives a new version and a reload, and rejects the new version 
   await reviewer.context().close();
 });
 
-test("a new folder name survives a reload, and Cancel discards it", async ({
+test("a new project name survives a reload, and Cancel discards it", async ({
   page,
 }) => {
-  const name = uniqueName("Forms folder");
+  const name = uniqueName("Forms project");
   await page.goto("/app/documents");
-  await page.getByRole("button", { name: "New folder" }).click();
-  await page.getByRole("textbox", { name: "Folder name" }).fill(name);
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("textbox", { name: "Project name" }).fill(name);
   // The draft saves after a short pause.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("bochord.field-drafts.v1")))
     .toContain(name);
   await page.reload();
-  await page.getByRole("button", { name: "New folder" }).click();
-  await expect(page.getByRole("textbox", { name: "Folder name" })).toHaveValue(name);
+  await page.getByRole("button", { name: "New project" }).click();
+  await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue(name);
   await expect(
-    page.getByText("Your folder name from earlier came back."),
+    page.getByText("Your project name from earlier came back."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "New folder" }).click();
-  await expect(page.getByRole("textbox", { name: "Folder name" })).toHaveValue("");
+  await page.getByRole("button", { name: "New project" }).click();
+  await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue("");
 });

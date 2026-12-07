@@ -26,7 +26,9 @@ async function expectGone(page: Page, documentID: string, title: string) {
     })
     .toBe(false);
   await page.goto("/app/documents");
-  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
   const inbox = page.getByRole("button", { name: /^Inbox, / });
   if (await inbox.isVisible()) {
     await inbox.click();

@@ -10,35 +10,39 @@ import { Page } from "@/components/layout/page";
 import { beat } from "@/lib/enter";
 import { Skeleton, EmptyState } from "@/components/ui/misc";
 import { LoadError, LoadErrorLine } from "@/components/error-state";
-import { api, APIError, docID, docTitle, type Folder, type FolderEntry } from "@/api";
+import { api, APIError, type Folder, type FolderEntry, type Principal } from "@/api";
 import { queryKeys } from "@/lib/queryKeys";
 import { viewModeStore } from "@/lib/view-mode";
-import { DRAG_TYPE, type ActiveDrag } from "@/components/browse/drag";
-import { useMoveResource } from "@/components/browse/use-resource-actions";
-import { BrowseDragOverlay } from "@/components/browse/drag-overlay";
 import { UnifiedGrid } from "@/components/browse/unified-grid";
 import { UnifiedTable } from "@/components/browse/unified-table";
 import { ViewModeToggle } from "@/components/browse/view-mode-toggle";
-import { AccessWarningDialog, NewFolderDialog } from "@/components/browse/dialogs";
+import { NewFolderDialog } from "@/components/browse/dialogs";
 import { DocumentSearchInput } from "@/components/browse/document-search-input";
-import { sortEntries } from "@/components/browse/sort-entries";
 import { FavoritesList } from "@/components/browse/favorites-list";
+import { ProjectTable } from "@/components/browse/project-table";
 import {
   folderSearchText,
   hasDocumentSearchOperators,
   searchTokens,
 } from "@/lib/search-query";
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from "@dnd-kit/core";
+
+// useDocumentPages is the documents of a search, a page at a time.
+function useDocumentPages(q: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.documents(), q],
+    queryFn: ({ pageParam }) => api.listDocuments(q, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.has_more ? pages.reduce((n, page) => n + page.items.length, 0) : undefined,
+    placeholderData: (prev) => prev,
+    enabled,
+    // The page shows the error.
+    meta: { suppressGlobalError: true },
+  });
+}
 
 export function DocumentsPage() {
-  useTitle("Documents");
+  useTitle("Projects");
   // The search is in the URL, so Back from a result returns to the results.
   // Each key writes the field to the URL at once, in place of the history
   // entry, so that a result opened at once keeps the whole query, and Back
@@ -62,51 +66,52 @@ export function DocumentsPage() {
   };
   const pausedQ = useDebounced(q, 250);
   const debouncedQ = pausedQ.trim();
+  const searching = debouncedQ.length > 0;
   const me = useQuery({ queryKey: queryKeys.me(), queryFn: api.me });
-  // The server sends documents a page at a time.
-  const docs = useInfiniteQuery({
-    queryKey: [...queryKeys.documents(), debouncedQ],
-    queryFn: ({ pageParam }) => api.listDocuments(debouncedQ || undefined, pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) =>
-      last.has_more ? pages.reduce((n, page) => n + page.items.length, 0) : undefined,
-    placeholderData: (prev) => prev,
+  // The top page lists the projects. A search finds documents and folders,
+  // and the server sends documents a page at a time.
+  const projects = useQuery({
+    queryKey: queryKeys.projects(),
+    queryFn: api.listProjects,
+    enabled: !searching,
     // The page shows the error.
     meta: { suppressGlobalError: true },
   });
+  const docs = useDocumentPages(debouncedQ, searching);
   const favorites = useQuery({
     queryKey: queryKeys.favorites(),
     queryFn: api.listFavorites,
   });
   const structuredSearch = hasDocumentSearchOperators(debouncedQ);
-  const rootFolders = useQuery({
+  const folderResults = useQuery({
     queryKey: [...queryKeys.folders(), debouncedQ],
     queryFn: () =>
       api.listFolders(undefined, undefined, folderSearchText(debouncedQ) || undefined),
     placeholderData: (prev) => prev,
-    enabled: !structuredSearch,
+    enabled: searching && !structuredSearch,
     // The page shows the error.
     meta: { suppressGlobalError: true },
   });
   // Folders that did not load are not an empty list: the page says so.
-  const foldersFailed = !structuredSearch && rootFolders.isError;
+  const foldersFailed = searching && !structuredSearch && folderResults.isError;
   const documents = useMemo(
     () => docs.data?.pages.flatMap((page) => page.items) || [],
     [docs.data],
   );
-  const folderEntries = (structuredSearch ? [] : rootFolders.data?.items || []).filter(
+  const folders = (structuredSearch ? [] : folderResults.data?.items || []).filter(
     (e): e is FolderEntry & { folder: Folder } => e.type === "folder" && !!e.folder,
   );
-  const folders = folderEntries.map((e) => e.folder);
 
   const favoriteIds = useMemo(
     () => new Set((favorites.data?.items || []).map((p) => p.resource_id)),
     [favorites.data],
   );
 
+  // Search results keep the server's order: documents with the words in the
+  // title first, then the latest.
   const entries = useMemo<FolderEntry[]>(
     () => [
-      ...folderEntries.map((e) => ({
+      ...folders.map((e) => ({
         type: "folder" as const,
         folder: e.folder,
         last_active: e.last_active,
@@ -117,54 +122,13 @@ export function DocumentsPage() {
         last_active: d.updated_at,
       })),
     ],
-    [folderEntries, documents],
+    [folders, documents],
   );
-
-  // Search results keep the server's order: documents with the words in the
-  // title first, then the latest.
-  const merged = useMemo(() => sortEntries(entries), [entries]);
 
   const viewMode = viewModeStore.useStore();
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
 
-  // Drag and drop
-  const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-  );
-  const { move, warning, clearWarning } = useMoveResource();
-
-  function handleDragStart(event: DragStartEvent) {
-    const raw = event.active.id as string;
-    const [type, id] = raw.split(":", 2);
-    const dragged =
-      type === DRAG_TYPE.folder
-        ? folders.find((f) => f.id === id)?.title
-        : (() => {
-            const doc = documents.find((d) => docID(d) === id);
-            return doc ? docTitle(doc) : undefined;
-          })();
-    // The entry can vanish mid-drag (e.g. a background refetch removed it);
-    // fall back to a generic label rather than crashing.
-    const title = dragged || (type === DRAG_TYPE.folder ? "Folder" : "Document");
-    setActiveDrag({ type, id, title });
-  }
-  function handleDragEnd(event: DragEndEvent) {
-    setActiveDrag(null);
-    const { active, over } = event;
-    if (!over) return;
-    const [dragType, dragId] = (active.id as string).split(":", 2);
-    const targetFolderId = (over.id as string).replace("drop:", "");
-    if (dragType === DRAG_TYPE.folder && dragId === targetFolderId) return;
-    move.mutate({
-      type: dragType === DRAG_TYPE.folder ? "folder" : "document",
-      id: dragId,
-      to: targetFolderId,
-      toTitle: folders.find((f) => f.id === targetFolderId)?.title,
-    });
-  }
-
-  if (docs.isLoading) {
+  if (searching ? docs.isLoading : projects.isLoading) {
     return (
       <Page>
         <Skeleton className="mx-auto mb-8 mt-16 h-14 max-w-2xl rounded-[18px]" />
@@ -172,14 +136,12 @@ export function DocumentsPage() {
       </Page>
     );
   }
-  const searching = debouncedQ.length > 0;
-  const empty =
-    !searching && !foldersFailed && documents.length === 0 && folders.length === 0;
   // The server rejects a search it cannot read with a 400 and says why.
   const invalidSearch =
     searching && docs.error instanceof APIError && docs.error.status === 400;
 
   const name = (me.data?.user || me.data?.principal)?.name?.split(" ")[0];
+  const projectList = projects.data?.items || [];
 
   return (
     <Page>
@@ -209,42 +171,100 @@ export function DocumentsPage() {
         style={beat(3)}
       >
         <h2 className="text-base font-semibold">
-          {searching ? "Results" : "Documents"}
+          {searching ? "Results" : "Projects"}
         </h2>
         <div className="flex items-center gap-2">
-          <ViewModeToggle />
-          {!searching && (
+          {searching ? (
+            <ViewModeToggle />
+          ) : (
             <Button
               variant="outline"
               size="md"
-              aria-label="New folder"
-              onClick={() => setNewFolderOpen(true)}
+              aria-label="New project"
+              onClick={() => setNewProjectOpen(true)}
               className="shrink-0 px-3 sm:px-4"
             >
               <Plus className="h-3.5 w-3.5 sm:mr-1.5" />{" "}
-              <span className="hidden sm:inline">New folder</span>
+              <span className="hidden sm:inline">New project</span>
             </Button>
           )}
         </div>
       </div>
 
+      {searching ? (
+        <SearchResults
+          q={debouncedQ}
+          docs={docs}
+          invalidSearch={invalidSearch}
+          foldersFailed={foldersFailed}
+          folderResults={folderResults}
+          entries={entries}
+          viewMode={viewMode}
+          principal={me.data?.principal}
+          favoriteIds={favoriteIds}
+          clear={() => search("")}
+        />
+      ) : projects.error && !projects.data ? (
+        <LoadError
+          title="Could not load projects"
+          error={projects.error}
+          query={projects}
+        />
+      ) : projectList.length === 0 ? (
+        <EmptyDocs onNewProject={() => setNewProjectOpen(true)} />
+      ) : (
+        <>
+          {favorites.isError ? (
+            <LoadErrorLine boxed query={favorites}>
+              Could not load your favorites. The stars do not show.
+            </LoadErrorLine>
+          ) : null}
+          <ProjectTable projects={projectList} favoriteIds={favoriteIds} />
+        </>
+      )}
+
+      <NewFolderDialog open={newProjectOpen} onOpenChange={setNewProjectOpen} />
+    </Page>
+  );
+}
+
+// The results of a search: the documents and folders that match, a page of
+// documents at a time.
+function SearchResults({
+  q,
+  docs,
+  invalidSearch,
+  foldersFailed,
+  folderResults,
+  entries,
+  viewMode,
+  principal,
+  favoriteIds,
+  clear,
+}: {
+  q: string;
+  docs: ReturnType<typeof useDocumentPages>;
+  invalidSearch: boolean;
+  foldersFailed: boolean;
+  folderResults: { isFetching: boolean; refetch: () => unknown };
+  entries: FolderEntry[];
+  viewMode: string;
+  principal?: Principal;
+  favoriteIds: Set<string>;
+  clear: () => void;
+}) {
+  return (
+    <>
       {foldersFailed ? (
-        <LoadErrorLine boxed query={rootFolders}>
+        <LoadErrorLine boxed query={folderResults}>
           Could not load folders. Documents show below.
         </LoadErrorLine>
       ) : null}
-      {favorites.isError && entries.length ? (
-        <LoadErrorLine boxed query={favorites}>
-          Could not load your favorites. The stars do not show.
-        </LoadErrorLine>
-      ) : null}
-
       {docs.isRefetchError ? (
         <LoadErrorLine boxed query={docs}>
           Could not refresh the documents. The list may be out of date.
         </LoadErrorLine>
       ) : null}
-
       {docs.error && !docs.data ? (
         invalidSearch ? (
           <EmptyState
@@ -253,54 +273,30 @@ export function DocumentsPage() {
           />
         ) : (
           <LoadError
-            title={
-              searching ? "Could not search documents" : "Could not load documents"
-            }
+            title="Could not search documents"
             error={docs.error}
             query={docs}
           />
         )
-      ) : empty ? (
-        <EmptyDocs />
-      ) : searching ? (
-        documents.length === 0 && folders.length === 0 ? (
-          <EmptyState
-            title="No matches"
-            description={noMatches(debouncedQ)}
-            action={
-              <Button variant="outline" onClick={() => search("")}>
-                Clear search
-              </Button>
-            }
-          />
-        ) : viewMode === "list" ? (
-          <UnifiedTable
-            entries={entries}
-            principal={me.data?.principal}
-            favoriteIds={favoriteIds}
-          />
-        ) : (
-          <UnifiedGrid entries={entries} favoriteIds={favoriteIds} />
-        )
+      ) : entries.length === 0 ? (
+        <EmptyState
+          title="No matches"
+          description={noMatches(q)}
+          action={
+            <Button variant="outline" onClick={clear}>
+              Clear search
+            </Button>
+          }
+        />
+      ) : viewMode === "list" ? (
+        <UnifiedTable
+          entries={entries}
+          principal={principal}
+          favoriteIds={favoriteIds}
+        />
       ) : (
-        <DndContext
-          sensors={sensors}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          {viewMode === "list" ? (
-            <UnifiedTable
-              entries={merged}
-              principal={me.data?.principal}
-              favoriteIds={favoriteIds}
-            />
-          ) : (
-            <UnifiedGrid entries={merged} favoriteIds={favoriteIds} />
-          )}
-          <BrowseDragOverlay activeDrag={activeDrag} viewMode={viewMode} />
-        </DndContext>
+        <UnifiedGrid entries={entries} favoriteIds={favoriteIds} />
       )}
-
       {/* The pages of the last search show while a new search loads. */}
       {docs.isFetchNextPageError ? (
         <LoadErrorLine
@@ -320,25 +316,32 @@ export function DocumentsPage() {
           </Button>
         </div>
       ) : null}
-
-      <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} />
-
-      <AccessWarningDialog warning={warning} onClose={clearWarning} />
-    </Page>
+    </>
   );
 }
 
-function EmptyDocs() {
+// The page of a reader with no project: a project holds the documents, and
+// the agent publishes into one.
+function EmptyDocs({ onNewProject }: { onNewProject: () => void }) {
   return (
     <div className="mx-auto max-w-xl space-y-4">
+      <EmptyState
+        title="No projects yet"
+        description="A project holds documents and the people who see them. Make one, or ask an admin of a project to add you."
+        action={
+          <Button variant="outline" onClick={onNewProject}>
+            <Plus className="h-4 w-4" /> New project
+          </Button>
+        }
+      />
       <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-[var(--color-accent-muted)] text-[var(--color-accent)]">
           <Sparkles className="h-5 w-5" />
         </div>
         <h3 className="text-base font-semibold">Set up your agent</h3>
         <p className="mt-1 text-sm text-[var(--color-fg-muted)]">
-          Documents are published by your AI agent. Install the bochord CLI on the
-          machine where it runs, and sign in once.
+          Documents are published by your AI agent into a project. Install the bochord
+          CLI on the machine where it runs, and sign in once.
         </p>
         <div className="mt-4">
           <Button asChild>

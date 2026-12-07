@@ -42,6 +42,7 @@ import { publicURL } from "@/lib/config";
 import { queryKeys } from "@/lib/queryKeys";
 import {
   ROLES,
+  PROJECT_ROLES,
   DEFAULT_ROLE,
   GENERAL_ACCESS_NONE,
   ROLE_RANK,
@@ -65,11 +66,14 @@ type PendingChange = {
   newRole?: string;
 };
 
+// ShareSheet shares a document, or a folder. A project, a folder at the top,
+// is shared as its members, who may also be admins.
 export function ShareSheet({
   docId,
   resourceType = "document",
   resourceId,
   canManageAccess = true,
+  project = false,
   onOpenAutoFocus,
   onInteractOutside,
 }: {
@@ -77,6 +81,7 @@ export function ShareSheet({
   resourceType?: "document" | "folder";
   resourceId?: string;
   canManageAccess?: boolean;
+  project?: boolean;
   onOpenAutoFocus?: ComponentPropsWithoutRef<typeof SheetContent>["onOpenAutoFocus"];
   onInteractOutside?: ComponentPropsWithoutRef<
     typeof SheetContent
@@ -339,7 +344,8 @@ export function ShareSheet({
     }));
 
   const everyoneLabel = config.data?.everyone_label || "Everyone on this server";
-  const resourceLabel = isFolder ? "folder" : "document";
+  const resourceLabel = project ? "project" : isFolder ? "folder" : "document";
+  const roleOptions = project ? PROJECT_ROLES : ROLES;
   // No user matches the field. The search finds every user, so the share
   // would fail.
   const noAccount =
@@ -359,7 +365,7 @@ export function ShareSheet({
       onInteractOutside={onInteractOutside}
     >
       <SheetHeader>
-        <SheetTitle>Share {resourceLabel}</SheetTitle>
+        <SheetTitle>{project ? "Members" : `Share ${resourceLabel}`}</SheetTitle>
       </SheetHeader>
       <SheetBody>
         {pendingChange ? (
@@ -421,8 +427,9 @@ export function ShareSheet({
                     Sharing is read-only for your access level.
                   </p>
                   <p className="mt-1 text-xs leading-5 text-[var(--color-fg-muted)]">
-                    You can see who has access and copy the link, but you need at least
-                    editor access to change sharing.
+                    {project
+                      ? "You can see who has access and copy the link, but only an admin of the project changes its members."
+                      : "You can see who has access and copy the link, but you need at least editor access to change sharing."}
                   </p>
                 </div>
               </div>
@@ -489,7 +496,7 @@ export function ShareSheet({
                 <RoleMenu
                   label="Access role"
                   value={role}
-                  options={ROLES}
+                  options={roleOptions}
                   onChange={setRole}
                   className="h-9 w-full"
                 />
@@ -595,7 +602,7 @@ export function ShareSheet({
                           <RoleMenu
                             label="Access role"
                             value={item.effective_role}
-                            options={ROLES}
+                            options={roleOptions}
                             disabled={
                               !canManageAccess ||
                               !(grantId || src) ||
@@ -650,7 +657,7 @@ export function ShareSheet({
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-medium">
-                    {isFolder ? "Folder" : "Document"} link
+                    {project ? "Project" : isFolder ? "Folder" : "Document"} link
                   </div>
                   <p
                     ref={link.ref}

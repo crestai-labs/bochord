@@ -254,6 +254,17 @@ export type Folder = {
   parent_folder_id?: string;
   ancestors?: FolderBreadcrumb[];
 };
+// A project is a folder at the top, as the list of projects shows it.
+export type Project = {
+  id: string;
+  title: string;
+  owner?: Principal;
+  role: string;
+  members: number;
+  everyone: boolean;
+  documents: number;
+  last_updated?: string;
+};
 export type FolderEntry = {
   type: "folder" | "document";
   folder?: Folder;
@@ -781,6 +792,13 @@ export const api = {
     );
   },
   getFolder: (id: string) => request<Folder>(`/v1/folders/${id}`),
+  listProjects: () => request<{ items: Project[] }>("/v1/projects"),
+  // Only the owner of a project makes another person its owner.
+  transferProject: (id: string, address: string) =>
+    request<Folder>(`/v1/folders/${id}/owner`, {
+      method: "POST",
+      body: JSON.stringify({ address }),
+    }),
   createFolder: (title: string, parentFolderId?: string) =>
     request<Folder>("/v1/folders", {
       method: "POST",

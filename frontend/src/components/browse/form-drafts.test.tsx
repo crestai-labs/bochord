@@ -58,22 +58,22 @@ async function pick(user: ReturnType<typeof userEvent.setup>, file: File) {
   await user.upload(input!, file);
 }
 
-it("keeps a folder name through Esc, says that it came back, and lets Cancel discard it", async () => {
+it("keeps a project name through Esc, says that it came back, and lets Cancel discard it", async () => {
   const user = userEvent.setup();
   renderDialog((open, setOpen) => (
     <NewFolderDialog open={open} onOpenChange={setOpen} />
   ));
   await user.click(screen.getByRole("button", { name: "Open" }));
-  await user.type(screen.getByRole("textbox", { name: "Folder name" }), "Plans");
+  await user.type(screen.getByRole("textbox", { name: "Project name" }), "Plans");
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
   await user.click(screen.getByRole("button", { name: "Open" }));
-  expect(screen.getByRole("textbox", { name: "Folder name" })).toHaveValue("Plans");
-  expect(screen.getByText("Your folder name from earlier came back.")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Project name" })).toHaveValue("Plans");
+  expect(screen.getByText("Your project name from earlier came back.")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Open" }));
-  expect(screen.getByRole("textbox", { name: "Folder name" })).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "Project name" })).toHaveValue("");
 });
 
 it("takes the title of the file that is picked, not of a file picked before it", async () => {

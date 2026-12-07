@@ -113,3 +113,29 @@ it("reads numbered documents in order, and by the latest when asked", async () =
   // The folder keeps the choice, so set it back for the next test.
   await user.click(screen.getByRole("button", { name: "Sort by name" }));
 });
+
+// Access is given on a project, by its admins: an admin has Members and
+// Settings, an editor has neither, and a folder in a project has no Members.
+it.each([
+  ["an admin of the project", undefined, "admin", true],
+  ["an editor of the project", undefined, "editor", false],
+  ["an admin, in a folder of the project", "fld_project", "admin", false],
+])("shows Members to %s: %s", async (_, parent, role, members) => {
+  const user = userEvent.setup();
+  vi.mocked(api.getFolder).mockResolvedValue({ ...reports, parent_folder_id: parent });
+  vi.spyOn(api, "folderAccess").mockResolvedValue({ items: [], current_role: role });
+  vi.mocked(api.me).mockResolvedValue({
+    principal: { type: "user", id: "usr_me" },
+  } as Awaited<ReturnType<typeof api.me>>);
+  renderFolder();
+  await screen.findByRole("heading", { name: "Reports" });
+  await vi.waitFor(() => expect(api.folderAccess).toHaveBeenCalled());
+  if (members)
+    expect(
+      await screen.findByRole("button", { name: "Project members" }),
+    ).toBeVisible();
+  else expect(screen.queryByRole("button", { name: "Project members" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "More folder actions" }));
+  await screen.findByRole("menuitem", { name: "New subfolder" });
+  expect(!!screen.queryByRole("menuitem", { name: "Settings" })).toBe(members);
+});
