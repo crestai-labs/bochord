@@ -42,7 +42,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { api, type FolderEntry } from "@/api";
-import { canManageProject } from "@/lib/constants";
+import { canManageProject, folderTitle } from "@/lib/constants";
+import { usePersonalProject } from "@/components/browse/use-personal-project";
 import { ProjectSettingsDialog } from "@/components/browse/project-table";
 import { queryKeys } from "@/lib/queryKeys";
 import { samePrincipal } from "@/lib/principals";
@@ -84,6 +85,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { useT } from "@/i18n";
 
 // The route keeps the same element when only :id changes, so the key remounts
 // the page, and no dialog or late response carries over to another folder.
@@ -93,6 +95,7 @@ export function FolderPage() {
 }
 
 function FolderView({ id }: { id: string }) {
+  const t = useT();
   const nav = useNavigate();
   const qc = useQueryClient();
 
@@ -129,7 +132,11 @@ function FolderView({ id }: { id: string }) {
   const isAdmin = isProject && !personal && canManageProject(currentRole);
 
   const viewMode = folderViewModeStore.useStore();
-  useTitle(folder.data?.title || "Folder");
+  useTitle(folder.data ? folderTitle(folder.data) : t("browse.folder"));
+  // My project has its name in the language of the reader, in the crumbs too.
+  const personalId = usePersonalProject().data?.id;
+  const crumbTitle = (b: { id: string; title: string }) =>
+    folderTitle({ title: b.title, personal: b.id === personalId });
 
   const favoriteIds = useMemo(
     () => new Set((favorites.data?.items || []).map((p) => p.resource_id)),
@@ -148,13 +155,17 @@ function FolderView({ id }: { id: string }) {
   const delFolder = useMutation({
     mutationFn: () => api.deleteFolder(id),
     onSuccess: () => {
-      toast.success(`Deleted folder “${folder.data?.title}”.`);
+      toast.success(
+        t("browse.deletedFolder", {
+          title: folder.data ? folderTitle(folder.data) : "",
+        }),
+      );
       qc.invalidateQueries({ queryKey: queryKeys.foldersAll() });
       qc.invalidateQueries({ queryKey: queryKeys.documents() });
       qc.invalidateQueries({ queryKey: queryKeys.favorites() });
       qc.removeQueries({ queryKey: queryKeys.folder(id) });
     },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.deleteFailed"))),
   });
 
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
@@ -201,8 +212,8 @@ function FolderView({ id }: { id: string }) {
     );
     const title =
       type === DRAG_TYPE.folder
-        ? entry?.folder?.title || "Folder"
-        : entry?.document?.title || "Document";
+        ? (entry?.folder && folderTitle(entry.folder)) || t("browse.folder")
+        : entry?.document?.title || t("browse.document");
     setActiveDrag({ type, id: did, title });
   }
 
@@ -219,10 +230,9 @@ function FolderView({ id }: { id: string }) {
       id: dragId,
       from: id,
       to: targetFolderId,
-      toTitle: [
-        ...breadcrumbs,
-        ...items.flatMap((e) => (e.folder ? [e.folder] : [])),
-      ].find((f) => f.id === targetFolderId)?.title,
+      toTitle: [...breadcrumbs, ...items.flatMap((e) => (e.folder ? [e.folder] : []))]
+        .filter((f) => f.id === targetFolderId)
+        .map(crumbTitle)[0],
     });
   }
 
@@ -238,7 +248,7 @@ function FolderView({ id }: { id: string }) {
         <nav className="-ml-1.5 mb-4 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm text-[var(--color-fg-muted)]">
           {/* A document lives in a project, so the top takes no drop. */}
           <Link to="/app/documents" className="rounded px-1.5 py-0.5 hover:underline">
-            Projects
+            {t("browse.projects")}
           </Link>
           {breadcrumbs.map((b) => (
             <span key={b.id} className="flex shrink-0 items-center gap-1">
@@ -246,13 +256,15 @@ function FolderView({ id }: { id: string }) {
               <DroppableBreadcrumb
                 dropId={`drop:${b.id}`}
                 to={`/app/folders/${b.id}`}
-                label={b.title}
+                label={crumbTitle(b)}
                 isDragging={!!activeDrag}
               />
             </span>
           ))}
           <ChevronRight className="h-3 w-3" />
-          <span className="shrink-0 font-medium text-[var(--color-fg)]">{f.title}</span>
+          <span className="shrink-0 font-medium text-[var(--color-fg)]">
+            {folderTitle(f)}
+          </span>
         </nav>
 
         {/* Header */}
@@ -263,12 +275,12 @@ function FolderView({ id }: { id: string }) {
             </span>
             <div className="min-w-0">
               <h1 className="enter truncate text-xl font-semibold tracking-[-0.01em] md:text-2xl">
-                {f.title}
+                {folderTitle(f)}
               </h1>
               <p className="truncate text-sm text-[var(--color-fg-muted)]">
                 {personal
-                  ? "Only you see it. Share a document to show it to others."
-                  : `${isProject ? "Project · " : ""}${f.owner?.name || f.owner?.email || ""}`}
+                  ? t("browse.personalSubtitle")
+                  : `${isProject ? t("browse.projectPrefix") : ""}${f.owner?.name || f.owner?.email || ""}`}
               </p>
             </div>
           </div>
@@ -279,11 +291,11 @@ function FolderView({ id }: { id: string }) {
               variant="outline"
               size="md"
               onClick={() => setNewFolderOpen(true)}
-              aria-label="New subfolder"
+              aria-label={t("browse.newSubfolder")}
               className="shrink-0 px-3 sm:px-4"
             >
               <Plus className="h-3.5 w-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">New subfolder</span>
+              <span className="hidden sm:inline">{t("browse.newSubfolder")}</span>
             </Button>
             {/* Access is given on a project, by its admins. */}
             {isAdmin ? (
@@ -292,11 +304,11 @@ function FolderView({ id }: { id: string }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    aria-label="Project members"
+                    aria-label={t("browse.projectMembers")}
                     className="shrink-0 px-2.5 sm:px-3"
                   >
                     <Users className="h-3.5 w-3.5 sm:mr-1.5" />
-                    <span className="hidden sm:inline">Members</span>
+                    <span className="hidden sm:inline">{t("browse.members")}</span>
                   </Button>
                 </SheetTrigger>
                 <ShareSheet
@@ -309,7 +321,11 @@ function FolderView({ id }: { id: string }) {
             ) : null}
             <Dropdown>
               <DropdownTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="More folder actions">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("browse.moreFolderActions")}
+                >
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownTrigger>
@@ -317,29 +333,29 @@ function FolderView({ id }: { id: string }) {
                 {isProject ? (
                   isAdmin ? (
                     <DropdownItem onSelect={() => setSettingsOpen(true)}>
-                      <Settings className="h-4 w-4" /> Settings
+                      <Settings className="h-4 w-4" /> {t("browse.settings")}
                     </DropdownItem>
                   ) : null
                 ) : (
                   <DropdownItem onSelect={() => setRenameOpen(true)}>
-                    <Pencil className="h-4 w-4" /> Rename
+                    <Pencil className="h-4 w-4" /> {t("browse.rename")}
                   </DropdownItem>
                 )}
                 <DropdownItem onSelect={() => setNewFolderOpen(true)}>
-                  <Plus className="h-4 w-4" /> New subfolder
+                  <Plus className="h-4 w-4" /> {t("browse.newSubfolder")}
                 </DropdownItem>
                 <UploadBackupMenuItem onSelect={() => setUploadOpen(true)} />
                 {/* A project stays at the top, and its settings delete it. */}
                 {isProject ? null : (
                   <>
                     <DropdownItem onSelect={() => setMoveOpen(true)}>
-                      <FolderInput className="h-4 w-4" /> Move folder
+                      <FolderInput className="h-4 w-4" /> {t("browse.moveFolder")}
                     </DropdownItem>
                     <DropdownItem
                       onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}
                       className="text-[var(--color-danger)]"
                     >
-                      <Trash2 className="h-4 w-4" /> Delete folder
+                      <Trash2 className="h-4 w-4" /> {t("browse.deleteFolder")}
                     </DropdownItem>
                   </>
                 )}
@@ -350,10 +366,14 @@ function FolderView({ id }: { id: string }) {
 
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogContent>
-            <AlertDialogTitle>Delete "{f.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>{FOLDER_DELETE_DESCRIPTION}</AlertDialogDescription>
+            <AlertDialogTitle>
+              {t("browse.deleteFolderTitle", { title: folderTitle(f) })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(FOLDER_DELETE_DESCRIPTION)}
+            </AlertDialogDescription>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="danger"
                 onClick={(e) => {
@@ -366,7 +386,7 @@ function FolderView({ id }: { id: string }) {
                   });
                 }}
               >
-                Delete
+                {t("common.delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -375,27 +395,27 @@ function FolderView({ id }: { id: string }) {
         {/* Contents */}
         {contents.isRefetchError ? (
           <LoadErrorLine boxed query={contents}>
-            Could not refresh what is in this folder. It may be out of date.
+            {t("browse.refreshFolderFailed")}
           </LoadErrorLine>
         ) : null}
         {favorites.isError && visibleItems.length ? (
           <LoadErrorLine boxed query={favorites}>
-            Could not load your favorites. The stars do not show.
+            {t("browse.favoritesFailedStars")}
           </LoadErrorLine>
         ) : null}
         {contents.error && !contents.data ? (
           <LoadError
-            title="Could not load what is in this folder"
+            title={t("browse.folderContentsFailed")}
             error={contents.error}
             query={contents}
           />
         ) : visibleItems.length === 0 && !readme ? (
           <EmptyState
             icon={<FolderIcon className="h-5 w-5" />}
-            title={isProject ? "Empty project" : "Empty folder"}
-            description={
-              <>
-                Publish into it with {/* The command breaks only at its spaces. */}
+            title={isProject ? t("browse.emptyProject") : t("browse.emptyFolder")}
+            description={t.rich("browse.emptyFolderText", {
+              // The command breaks only at its spaces.
+              command: (
                 <code className="font-mono">
                   bochord docs create file.html{" "}
                   {personal ? (
@@ -406,12 +426,11 @@ function FolderView({ id }: { id: string }) {
                     </>
                   )}
                 </code>
-                , or open a document and choose Move to folder in its More menu.
-              </>
-            }
+              ),
+            })}
             action={
               <Button variant="outline" onClick={() => setNewFolderOpen(true)}>
-                <Plus className="h-4 w-4" /> New subfolder
+                <Plus className="h-4 w-4" /> {t("browse.newSubfolder")}
               </Button>
             }
           />
@@ -443,7 +462,7 @@ function FolderView({ id }: { id: string }) {
           onOpenChange={setMoveOpen}
           type="folder"
           id={id}
-          title={f.title}
+          title={folderTitle(f)}
           parentId={f.parent_folder_id}
         />
 
@@ -471,23 +490,24 @@ function FolderView({ id }: { id: string }) {
 // Folders take no access requests, so the reader sends the link to the
 // person who shared it.
 function FolderAccessDenied() {
+  const t = useT();
   const copyLink = () =>
     navigator.clipboard.writeText(window.location.href).then(
-      () => toast.success("Folder link copied."),
-      () => toast.error("Could not copy the folder link."),
+      () => toast.success(t("browse.folderLinkCopied")),
+      () => toast.error(t("browse.folderLinkFailed")),
     );
   return (
     <ErrorState
-      title="You don't have access to this folder"
-      description="Ask an admin of the project to add you. Copy the link to send with your request."
+      title={t("browse.folderDenied")}
+      description={t("browse.folderDeniedText")}
       icon={<KeyRound aria-hidden="true" className="h-5 w-5" />}
       action={
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={copyLink}>
-            <Link2 className="h-4 w-4" /> Copy link
+            <Link2 className="h-4 w-4" /> {t("browse.copyLink")}
           </Button>
           <Button asChild variant="outline">
-            <Link to="/app/documents">Go to projects</Link>
+            <Link to="/app/documents">{t("browse.goToProjects")}</Link>
           </Button>
         </div>
       }
@@ -500,6 +520,7 @@ function FolderReadme({
 }: {
   document: NonNullable<FolderEntry["document"]>;
 }) {
+  const t = useT();
   const token = useQuery({
     queryKey: ["folder-readme-render", document.id, document.current_version_id],
     queryFn: () => api.renderToken(document.id, document.current_version_id || ""),
@@ -517,22 +538,24 @@ function FolderReadme({
       <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
         <div>
           <div className="text-sm font-semibold">README.html</div>
-          <div className="text-xs text-[var(--color-fg-muted)]">Folder overview</div>
+          <div className="text-xs text-[var(--color-fg-muted)]">
+            {t("browse.folderOverview")}
+          </div>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link to={`/app/d/${document.id}`}>Open document</Link>
+          <Link to={`/app/d/${document.id}`}>{t("browse.openDocument")}</Link>
         </Button>
       </div>
       {token.error || bridge.failed ? (
         <LoadError
-          title="Could not render README.html"
+          title={t("browse.readmeFailed")}
           error={token.error}
           query={token.error ? token : bridge.retry}
         />
       ) : bridge.frameSrc ? (
         <iframe
           ref={bridge.ref}
-          title="Folder README"
+          title={t("browse.folderReadme")}
           src={bridge.frameSrc}
           onLoad={bridge.onLoad}
           className="h-[min(70vh,760px)] w-full border-0"
@@ -540,7 +563,7 @@ function FolderReadme({
         />
       ) : (
         <div className="p-6 text-sm text-[var(--color-fg-muted)]">
-          Preparing README.html…
+          {t("browse.preparingReadme")}
         </div>
       )}
     </section>

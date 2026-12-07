@@ -9,7 +9,9 @@ import { cn } from "@/lib/cn";
 import { closedFoldersStore } from "@/lib/doc-prefs";
 import { queryKeys } from "@/lib/queryKeys";
 import { folderSortStore } from "@/lib/view-mode";
+import { folderTitle } from "@/lib/constants";
 import { sortEntries } from "./sort-entries";
+import { useT } from "@/i18n";
 
 // The tree beside a document: the shared projects, or what is in the folder
 // rootId (My project), and every folder and document in them that the reader
@@ -18,14 +20,15 @@ import { sortEntries } from "./sort-entries";
 export function DocTree({
   currentId,
   rootId,
-  label = "Projects",
+  label,
 }: {
   currentId?: string;
   rootId?: string;
   label?: string;
 }) {
+  const t = useT();
   return (
-    <nav aria-label={label} className="text-sm">
+    <nav aria-label={label ?? t("browse.projects")} className="text-sm">
       <TreeLevel folderId={rootId} currentId={currentId} depth={0} />
     </nav>
   );
@@ -42,6 +45,7 @@ function TreeLevel({
   currentId?: string;
   depth: number;
 }) {
+  const t = useT();
   const contents = useQuery({
     queryKey: queryKeys.folders(folderId),
     queryFn: () => api.listFolders(folderId),
@@ -54,7 +58,9 @@ function TreeLevel({
     return contents.isError ? (
       <div style={pad}>
         <LoadErrorLine query={contents} className="py-1 pr-1">
-          Could not load {title ? `“${title}”` : "the documents"}.
+          {title
+            ? t("browse.couldNotLoadNamed", { title })
+            : t("browse.couldNotLoadDocuments")}
         </LoadErrorLine>
       </div>
     ) : (
@@ -66,7 +72,7 @@ function TreeLevel({
   if (!items.length)
     return depth || folderId ? (
       <p className="py-1.5 text-xs text-[var(--color-fg-muted)]" style={pad}>
-        Empty
+        {t("browse.empty")}
       </p>
     ) : null;
   return (
@@ -95,6 +101,7 @@ function TreeNode({
   currentId?: string;
   depth: number;
 }) {
+  const t = useT();
   const folder = entry.type === "folder" ? entry.folder : undefined;
   const doc = entry.document;
   const closed = closedFoldersStore.useStore();
@@ -106,7 +113,7 @@ function TreeNode({
     if (current) row.current?.scrollIntoView?.({ block: "nearest" });
   }, [current]);
   if (!folder && !doc) return null;
-  const title = folder ? folder.title : docTitle(doc!);
+  const title = folder ? folderTitle(folder) : docTitle(doc!);
   const pad = { paddingLeft: 8 + depth * 14 };
 
   if (!folder)
@@ -137,7 +144,9 @@ function TreeNode({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
+          aria-label={
+            open ? t("browse.collapse", { title }) : t("browse.expand", { title })
+          }
           onClick={() =>
             closedFoldersStore.write(
               open ? [...closed, id] : closed.filter((c) => c !== id),

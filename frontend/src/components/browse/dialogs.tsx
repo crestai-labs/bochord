@@ -15,6 +15,7 @@ import { api } from "@/api";
 import { useEditDraft } from "@/lib/edit-drafts";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
+import { useT } from "@/i18n";
 
 // Creates a project (a folder at the top), or a subfolder when
 // `parentFolderId` is given. The one who makes a project owns it.
@@ -27,11 +28,14 @@ export function NewFolderDialog({
   onOpenChange: (open: boolean) => void;
   parentFolderId?: string;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{parentFolderId ? "New subfolder" : "New project"}</DialogTitle>
+          <DialogTitle>
+            {parentFolderId ? t("browse.newSubfolder") : t("browse.newProject")}
+          </DialogTitle>
         </DialogHeader>
         <NewFolderForm
           parentFolderId={parentFolderId}
@@ -53,23 +57,27 @@ function NewFolderForm({
   parentFolderId?: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const name = useEditDraft(`folder-name:${parentFolderId ?? ""}`, "");
-  const noun = parentFolderId ? "folder" : "project";
-  const label = parentFolderId ? "Folder" : "Project";
+  const label = parentFolderId ? t("browse.folderName") : t("browse.projectName");
   const title = name.value;
   const qc = useQueryClient();
   const create = useMutation({
     mutationFn: (sent: string) => api.createFolder(sent, parentFolderId),
     onSuccess: (_, sent) => {
       name.sent(sent);
-      toast.success(`Created ${noun} “${sent}”.`);
+      toast.success(
+        parentFolderId
+          ? t("browse.createdFolder", { name: sent })
+          : t("browse.createdProject", { name: sent }),
+      );
       qc.invalidateQueries({
         queryKey: parentFolderId
           ? queryKeys.folders(parentFolderId)
           : queryKeys.foldersAll(),
       });
     },
-    onError: (e) => toast.error(errorMessage(e, "Create failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.createFailed"))),
   });
   return (
     <form
@@ -80,15 +88,17 @@ function NewFolderForm({
       }}
     >
       <Input
-        placeholder={`${label} name`}
-        aria-label={`${label} name`}
+        placeholder={label}
+        aria-label={label}
         value={title}
         onChange={(e) => name.setValue(e.target.value)}
         autoFocus
       />
       <DraftNotice
         draft={name}
-        cameBack={`Your ${noun} name from earlier came back.`}
+        cameBack={
+          parentFolderId ? t("browse.folderNameBack") : t("browse.projectNameBack")
+        }
       />
       <DialogFooter className="mt-4">
         <Button
@@ -99,10 +109,10 @@ function NewFolderForm({
             onClose();
           }}
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!title.trim()} busy={create.isPending}>
-          Create
+          {t("browse.create")}
         </Button>
       </DialogFooter>
     </form>
@@ -123,11 +133,12 @@ export function RenameFolderDialog({
   id: string;
   title: string;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rename folder</DialogTitle>
+          <DialogTitle>{t("browse.renameFolder")}</DialogTitle>
         </DialogHeader>
         <RenameFolderForm {...folder} onClose={() => onOpenChange(false)} />
       </DialogContent>
@@ -144,6 +155,7 @@ function RenameFolderForm({
   title: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const name = useEditDraft(`folder-title:${id}`, title, title);
   const qc = useQueryClient();
   const rename = useMutation({
@@ -151,9 +163,9 @@ function RenameFolderForm({
     onSuccess: (_, sent) => {
       name.sent(sent);
       qc.invalidateQueries({ queryKey: queryKeys.folder(id) });
-      toast.success(`Renamed to “${sent}”.`);
+      toast.success(t("browse.renamedTo", { name: sent }));
     },
-    onError: (e) => toast.error(errorMessage(e, "Rename failed")),
+    onError: (e) => toast.error(errorMessage(e, t("browse.renameFailed"))),
   });
   const next = name.value.trim();
   return (
@@ -165,19 +177,19 @@ function RenameFolderForm({
       }}
     >
       <Input
-        aria-label="Folder name"
+        aria-label={t("browse.folderName")}
         value={name.value}
         onChange={(e) => name.setValue(e.target.value)}
         autoFocus
       />
       <DraftNotice
         draft={name}
-        cameBack="Your folder name from earlier came back."
+        cameBack={t("browse.folderNameBack")}
         stale={{
-          say: "The folder was renamed elsewhere. It is now:",
+          say: t("browse.folderRenamedElsewhere"),
           quote: title,
-          take: "Use the new name",
-          keep: "Keep mine",
+          take: t("browse.useNewName"),
+          keep: t("common.keepMine"),
         }}
       />
       <DialogFooter className="mt-4">
@@ -189,10 +201,10 @@ function RenameFolderForm({
             onClose();
           }}
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!next || name.stale} busy={rename.isPending}>
-          Rename
+          {t("browse.rename")}
         </Button>
       </DialogFooter>
     </form>
@@ -207,15 +219,16 @@ export function AccessWarningDialog({
   warning: string | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={!!warning} onOpenChange={() => onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Access may change</DialogTitle>
+          <DialogTitle>{t("browse.accessMayChange")}</DialogTitle>
           <DialogDescription>{warning}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button onClick={() => onClose()}>Got it</Button>
+          <Button onClick={() => onClose()}>{t("browse.gotIt")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
