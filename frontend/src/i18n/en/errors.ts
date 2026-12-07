@@ -23,4 +23,38 @@ export const errors = {
   comment_changed: "The comment changed. Load it, then try again.",
   feature_disabled: "This feature is turned off.",
   blob_storage_failed: "Could not store the file. Try again later.",
+  // Codes that name one refusal each. personal_project tells which rule of
+  // My project by details.reason.
+  personal_project: "My project does not allow that.",
+  personal_project_no_members:
+    "My project takes no members. Share a document in it instead.",
+  personal_project_keeps_name: "My project keeps its name.",
+  personal_project_no_delete: "My project can't be deleted.",
+  personal_project_keeps_owner: "My project stays with its owner.",
+  bot_no_personal:
+    "A bot has no My project. It writes to the projects that it is a member of.",
+  address_taken: "Someone already uses {address}. Try a different address.",
+  bot_name_missing: "Tell us a name for your bot.",
+  bot_name_invalid: "Use letters, numbers, and hyphens for the bot's name.",
+  bot_address_suffix: "Addresses must end in .bot.",
+  not_an_address: "That doesn't look like an email or bot address.",
+  no_such_user:
+    "No bochord user exists for that email. Ask them to sign in once, then try again.",
+  groups_unavailable: "Google Group sharing is not available.",
+  admin_not_everyone: "Admin is for a person or a bot, not for everyone.",
+  folder_no_grants:
+    "A folder in a project takes no grants of its own. Share the project instead.",
+  folder_name_taken: "A folder with that name already exists here.",
+  folder_to_top: "A folder can't be moved to the top. Create a project instead.",
+  folder_leaves_personal:
+    "A folder does not move between My project and a shared project. Move its documents instead.",
+  project_into_folder: "A project can't be moved into a folder.",
+  document_in_project:
+    "A document stays in a project. Move it to another folder instead.",
+  not_a_project: "Only a project has an owner to transfer.",
+  already_owner: "You own this project already.",
+  owner_not_person: "A project goes to a person, not to a bot.",
+  project_name_taken: "They own a project of the same name already.",
+  person_stopped: "That person is stopped.",
+  cannot_stop_self: "You cannot stop yourself.",
 } as const satisfies Namespace;

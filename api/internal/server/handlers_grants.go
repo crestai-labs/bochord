@@ -33,13 +33,13 @@ var (
 func respondGrantPrincipalError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, errInvalidAddress):
-		badRequest(c, "That doesn't look like an email or bot address.")
+		refuse(c, http.StatusBadRequest, "not_an_address", "That doesn't look like an email or bot address.")
 	case errors.Is(err, errPrincipalIDRequired):
 		badRequest(c, "principal id, user email, or service account name is required")
 	case errors.Is(err, errUnknownUserEmail):
-		badRequest(c, "No bochord user exists for that email. Ask them to sign in once, then try again.")
+		refuse(c, http.StatusBadRequest, "no_such_user", "No bochord user exists for that email. Ask them to sign in once, then try again.")
 	case errors.Is(err, errGoogleGroupsDisabled):
-		badRequest(c, "Google Group sharing is not available")
+		refuse(c, http.StatusBadRequest, "groups_unavailable", "Google Group sharing is not available")
 	case errors.Is(err, repo.ErrNotFound):
 		notFound(c)
 	default:
