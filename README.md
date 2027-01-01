@@ -118,7 +118,7 @@ To build without Docker, run `make build`. It writes `bin/bochord-server` and `b
 
 ```sh
 # Publish a document, then push a new version
-bochord docs create report.html --title "Agent report"
+bochord docs create report.html --title "Agent report" --personal
 bochord docs pull doc_123 --out report.html
 bochord docs push doc_123 report.html --summary "Update findings"
 
