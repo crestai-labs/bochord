@@ -78,6 +78,16 @@ func newRoot(g *globals, out io.Writer) *cobra.Command {
 	root.PersistentFlags().BoolVarP(&g.verbose, "verbose", "v", false, "verbose")
 	root.AddCommand(authCmd(g, out), contextCmd(g, out), docsCmd(g, out), inlineCmd(out), foldersCmd(g, out), saRoot(g, out), openCmd(g, out), guidelinesCmd(g, out), configCmd(g, out), versionCmd(g, out))
 	checkArgs(root)
+	// --version prints the same as the version command.
+	showVersion := root.Flags().Bool("version", false, "Print CLI version")
+	subcommandArgs := root.Args
+	root.Args = func(cmd *cobra.Command, args []string) error {
+		if *showVersion && len(args) == 0 {
+			return nil
+		}
+		return subcommandArgs(cmd, args)
+	}
+	root.RunE = func(*cobra.Command, []string) error { return printVersion(g, out) }
 	return root
 }
 

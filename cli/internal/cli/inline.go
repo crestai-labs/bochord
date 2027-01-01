@@ -62,34 +62,9 @@ func inlineHTML(src []byte, dir string, links map[string]string) ([]byte, inline
 			out.Write(raw)
 			continue
 		}
-		tok := z.Token()
-		for _, a := range tok.Attr {
-			if strings.HasPrefix(strings.ToLower(a.Key), "on") {
-				in.report.Scripts++
-			}
-		}
-		switch tok.Data {
-		case "link":
-			if css, ok := in.stylesheet(tok); ok {
-				out.WriteString("<style>" + css + "</style>")
-				continue
-			}
-		case "img":
-			if in.dataURLAttr(&tok, "src") {
-				out.WriteString(tok.String())
-				continue
-			}
-		case "script":
-			in.report.Scripts++
-			if js, ok := in.script(&tok); ok {
-				out.WriteString(tok.String() + js)
-				continue
-			}
-		case "a":
-			if in.relink(&tok) {
-				out.WriteString(tok.String())
-				continue
-			}
+		if replaced, ok := in.startTag(z.Token()); ok {
+			out.WriteString(replaced)
+			continue
 		}
 		out.Write(raw)
 	}
@@ -98,6 +73,36 @@ func inlineHTML(src []byte, dir string, links map[string]string) ([]byte, inline
 	}
 	sort.Strings(in.report.Remote)
 	return out.Bytes(), in.report, nil
+}
+
+// startTag returns what replaces the start tag tok, or false when the tag stays
+// as it was written.
+func (in *inliner) startTag(tok html.Token) (string, bool) {
+	for _, a := range tok.Attr {
+		if strings.HasPrefix(strings.ToLower(a.Key), "on") {
+			in.report.Scripts++
+		}
+	}
+	switch tok.Data {
+	case "link":
+		if css, ok := in.stylesheet(tok); ok {
+			return "<style>" + css + "</style>", true
+		}
+	case "img":
+		if in.dataURLAttr(&tok, "src") {
+			return tok.String(), true
+		}
+	case "script":
+		in.report.Scripts++
+		if js, ok := in.script(&tok); ok {
+			return tok.String() + js, true
+		}
+	case "a":
+		if in.relink(&tok) {
+			return tok.String(), true
+		}
+	}
+	return "", false
 }
 
 func attrIndex(tok html.Token, key string) int {
@@ -155,14 +160,14 @@ func (in *inliner) read(base, ref string) ([]byte, string, bool) {
 	if rel, err := filepath.Rel(in.root, resolved); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return skip("outside the directory of the document")
 	}
-	info, err := os.Stat(resolved)
+	info, err := os.Stat(resolved) //nolint:gosec // G703: resolved is checked to be under in.root.
 	if err != nil || !info.Mode().IsRegular() {
 		return skip("not a file")
 	}
 	if info.Size() > maxInlineAsset {
 		return skip(fmt.Sprintf("over %d MB", maxInlineAsset>>20))
 	}
-	b, err := os.ReadFile(resolved)
+	b, err := os.ReadFile(resolved) //nolint:gosec // G703: resolved is checked to be under in.root.
 	if err != nil {
 		return skip(err.Error())
 	}

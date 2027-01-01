@@ -70,7 +70,7 @@ services:
     # builds only if the pull fails. `--build` always builds this checkout. Set
     # BOCHORD_IMAGE to tag local builds under a different name (scripts/e2e.sh
     # and CI do) so they never shadow the published image.
-    image: ${BOCHORD_IMAGE:-crestai-labs/bochord:latest}
+    image: ${BOCHORD_IMAGE:-ghcr.io/crestai-labs/bochord:latest}
     pull_policy: always
     ports:
       - "8080:8080"
