@@ -39,7 +39,7 @@ them for the document.`,
 			}
 			var links map[string]string
 			if linksFile != "" {
-				b, err := os.ReadFile(linksFile)
+				b, err := os.ReadFile(linksFile) //nolint:gosec // G304: the user names the file with --links.
 				if err != nil {
 					return err
 				}
