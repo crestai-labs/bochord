@@ -92,6 +92,8 @@ export const doc = {
   documents: "Documents",
   favorites: "Favorites",
   projects: "Projects",
+  allProjects: "All projects",
+  switchProject: "Project: {title}. Switch project",
   hideDocuments: "Hide the documents",
   showDocuments: "Show the documents",
   currentDocument: "Current document",

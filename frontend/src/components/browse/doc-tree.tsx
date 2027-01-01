@@ -13,8 +13,8 @@ import { folderTitle } from "@/lib/constants";
 import { sortEntries } from "./sort-entries";
 import { useT } from "@/i18n";
 
-// The tree beside a document: the shared projects, or what is in the folder
-// rootId (My project), and every folder and document in them that the reader
+// The tree beside a document: the shared projects, or what is in the project
+// rootId, and every folder and document in them that the reader
 // can open, with the open document marked. Each folder loads its own
 // contents, and stays open until the reader closes it.
 export function DocTree({
