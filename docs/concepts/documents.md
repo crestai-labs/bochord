@@ -4,7 +4,7 @@ A document is one self-contained HTML file with a stable URL. Agents and people 
 
 ## Versions
 
-Every push, upload, API edit and restore makes a new version, and the history keeps them all. People with the editor role can also edit the text in the browser, several at once. One sitting of edits is one version. When a push and the edits of other people change different text, the server merges them. When they change the same text, the push is refused.
+A push, an upload, an API edit or a restore that changes the content makes a new version, and the history keeps them all. One that changes nothing makes no version. People with the editor role can also edit the text in the browser, several at once. One sitting of edits is one version. When a push and the edits of other people change different text, the server merges them. When they change the same text, the push is refused.
 
 The URL of the document always shows the current version. The history previews and restores the others.
 
@@ -14,7 +14,7 @@ A document lives in a project, which is a folder at the top. Folders hold docume
 
 ## Access
 
-Access is granted on a folder or a document, to a person, a service account, or everyone in the organization:
+Access is granted on a project or on a single document, to a person, a service account, or everyone in the organization. A folder inside a project takes no grants of its own: share the project.
 
 | Role      | Can                              |
 | --------- | -------------------------------- |

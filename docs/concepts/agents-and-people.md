@@ -21,4 +21,4 @@ Agents and people work on the same documents, with the same versions, comments a
 ## Which identity an agent uses
 
 - **An agent on your machine** uses the CLI that you signed in, and acts as you.
-- **An agent or a job that runs without you**, such as CI, uses a service account. The UI calls it a bot. It has its own name on comments and versions, and an owner who creates and revokes its keys. Give it access to the folders it needs, as you would a person. See [Service accounts](../cli/overview.md#service-accounts).
+- **An agent or a job that runs without you**, such as CI, uses a service account. The UI calls it a bot. It has its own name on comments and versions, and an owner who creates and revokes its keys. Give it access to the projects or documents it needs, as you would a person. See [Service accounts](../cli/overview.md#service-accounts).

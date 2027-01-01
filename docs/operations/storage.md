@@ -1,8 +1,8 @@
 # Storage notes
 
 `bochord` stores uploaded HTML versions in blob storage and metadata,
-comments, grants, sessions, and OAuth state in Postgres. Each create, push,
-upload, API edit or restore makes a new version. Typing in the browser makes
+comments, grants, sessions, and OAuth state in Postgres. Each create makes a version, and so does each push,
+upload, API edit or restore that changes the content. Typing in the browser makes
 no version: each edit is an operation, and Postgres keeps the operations in a
 log (`document_ops`). While people type, the newest version is open. Its blob
 is a snapshot, and the operations after it complete it. A server seals the

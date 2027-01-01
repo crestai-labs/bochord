@@ -166,7 +166,7 @@ When adding new features or modifying existing ones, please update the documenta
 
 - Code comments
 - README updates
-- [docs/operations/](docs/self-hosting.md) for anything operators need to know
+- The pages that [docs/self-hosting.md](docs/self-hosting.md) lists, for anything operators need to know
 
 The documentation site reads these files: see [website/README.md](website/README.md).
 `make site` builds it, and a broken link fails the build. After a change to a
