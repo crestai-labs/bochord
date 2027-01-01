@@ -171,7 +171,9 @@ When adding new features or modifying existing ones, please update the documenta
 The documentation site reads these files: see [website/README.md](website/README.md).
 `make site` builds it, and a broken link fails the build. After a change to a
 CLI command or its help, run `make cli-reference` to regenerate
-[docs/cli/commands.md](docs/cli/commands.md).
+[docs/cli/commands.md](docs/cli/commands.md). After a change to an API endpoint
+or its annotations, run `make api-reference` to regenerate the OpenAPI
+definition and [docs/api/](docs/api/); CI fails when they are out of date.
 
 ## Getting Help
 

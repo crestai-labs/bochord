@@ -150,6 +150,21 @@ var errInvalidReport = errors.New("invalid report")
 
 // postDocumentCursor relays pointer positions to the other viewers. The
 // positions are never stored: a viewer who is not connected misses them.
+//
+// PostDocumentCursor godoc
+// @Summary Report the pointer of a viewer
+// @Description For the browser. Relays pointer positions to the other viewers, and does not store them.
+// @Tags documents
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Param body body cursor true "The session of the viewer and the points"
+// @Success 204
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 429 {object} errorEnvelope
+// @Router /v1/documents/{id}/cursor [post]
 func (h handlers) postDocumentCursor(c *gin.Context) {
 	docID := c.Param("id")
 	if !h.needDocRole(c, docID, repo.RoleViewer) {
@@ -182,6 +197,20 @@ func (h handlers) relayCursor(ctx context.Context, docID string, in cursor, acto
 	return h.deps.documentKVEvents.Relay(ctx, repo.DocumentKVEvent{DocumentID: docID, Kind: repo.DocumentEventCursor, Data: data, UpdatedBy: &actor})
 }
 
+// PostDocumentPresence godoc
+// @Summary Report the place of a viewer
+// @Description For the browser. Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.
+// @Tags documents
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Param body body presence true "The session of the viewer and its place"
+// @Success 204
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 429 {object} errorEnvelope
+// @Router /v1/documents/{id}/presence [post]
 func (h handlers) postDocumentPresence(c *gin.Context) {
 	docID := c.Param("id")
 	if !h.needDocRole(c, docID, repo.RoleViewer) {

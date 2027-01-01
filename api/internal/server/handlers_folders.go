@@ -184,6 +184,19 @@ type ambiguousPathResponse struct {
 	Candidates []repo.Folder `json:"candidates"`
 }
 
+// CreateFolder godoc
+// @Summary Create a folder or a project
+// @Description Without parent_folder_id, makes a project (a folder at the top). In a folder, the caller needs the editor role on it. The caller owns the new folder.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param body body object{title=string,parent_folder_id=string} true "The title, and the folder to make it in"
+// @Success 201 {object} repo.Folder
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 409 {object} errorEnvelope
+// @Router /v1/folders [post]
 func (h handlers) createFolder(c *gin.Context) {
 	var in struct {
 		Title          string `json:"title"`
@@ -281,6 +294,18 @@ func (h handlers) searchFolders(c *gin.Context, q string, minRole repo.Role) {
 	}
 	c.JSON(http.StatusOK, folderListResponse{Items: items, HasMore: len(folders) >= 25})
 }
+
+// GetFolder godoc
+// @Summary Get a folder
+// @Description Gives the folder with the folders above it that the caller can see.
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Success 200 {object} repo.Folder
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id} [get]
 func (h handlers) getFolder(c *gin.Context) {
 	p := current(c)
 	// One query resolves the caller's role on the folder and on every
@@ -634,6 +659,17 @@ type accessResponse struct {
 	CurrentRole repo.Role                  `json:"current_role"`
 }
 
+// FolderAccess godoc
+// @Summary List who has access to a folder
+// @Description Each principal with its highest role, and the grants that the role comes from. current_role is the role of the caller.
+// @Tags grants
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Success 200 {object} accessResponse
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id}/access [get]
 func (h handlers) folderAccess(c *gin.Context) {
 	chain, ok := h.needFolderChain(c, c.Param("id"), repo.RoleViewer)
 	if !ok {
@@ -646,6 +682,18 @@ func (h handlers) folderAccess(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, accessResponse{Items: items, CurrentRole: chain[len(chain)-1].Role})
 }
+
+// DocumentAccess godoc
+// @Summary List who has access to a document
+// @Description Each principal with its highest role, and the grants that the role comes from. current_role is the role of the caller.
+// @Tags grants
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Success 200 {object} accessResponse
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/documents/{id}/access [get]
 func (h handlers) documentAccess(c *gin.Context) {
 	if !h.needDocRole(c, c.Param("id"), repo.RoleViewer) {
 		return
@@ -693,6 +741,16 @@ func (h handlers) hideUnseenFolderSources(c *gin.Context, items []repo.Effective
 	return nil
 }
 
+// ListFolderDocs godoc
+// @Summary List the documents of a folder
+// @Tags folders
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Folder ID"
+// @Success 200 {object} listResponse[repo.Document]
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/folders/{id}/documents [get]
 func (h handlers) listFolderDocs(c *gin.Context) {
 	if !h.needFolderRole(c, c.Param("id"), repo.RoleViewer) {
 		return

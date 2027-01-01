@@ -32,6 +32,19 @@ definitions:
       requester:
         $ref: '#/definitions/auth.Principal'
     type: object
+  repo.AccessSource:
+    properties:
+      grant_id:
+        type: string
+      resource_id:
+        type: string
+      resource_title:
+        type: string
+      resource_type:
+        type: string
+      role:
+        $ref: '#/definitions/repo.Role'
+    type: object
   repo.AdminAction:
     properties:
       action:
@@ -320,6 +333,61 @@ definitions:
       version_id:
         type: string
     type: object
+  repo.DocumentKVChange:
+    properties:
+      deleted:
+        type: boolean
+      key:
+        type: string
+      operation:
+        type: string
+      revision:
+        type: integer
+      updated_at:
+        type: string
+      updated_by:
+        $ref: '#/definitions/auth.Principal'
+      value:
+        description: Any JSON value.
+        type: object
+    type: object
+  repo.DocumentKVPatchResult:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.DocumentKVChange'
+        type: array
+      revision:
+        type: integer
+      updated_by:
+        $ref: '#/definitions/auth.Principal'
+    type: object
+  repo.DocumentKVSnapshot:
+    properties:
+      items:
+        description: The JSON value of each key.
+        type: object
+      revision:
+        type: integer
+    type: object
+  repo.EffectiveAccessItem:
+    properties:
+      effective_role:
+        $ref: '#/definitions/repo.Role'
+      principal:
+        $ref: '#/definitions/auth.Principal'
+      sources:
+        items:
+          $ref: '#/definitions/repo.AccessSource'
+        type: array
+    type: object
+  repo.Favorite:
+    properties:
+      resource_id:
+        type: string
+      resource_type:
+        type: string
+    type: object
   repo.Folder:
     properties:
       ancestors:
@@ -568,6 +636,15 @@ definitions:
         type: boolean
       sha256:
         type: string
+    type: object
+  server.accessResponse:
+    properties:
+      current_role:
+        $ref: '#/definitions/repo.Role'
+      items:
+        items:
+          $ref: '#/definitions/repo.EffectiveAccessItem'
+        type: array
     type: object
   server.adminScriptsResponse:
     properties:
@@ -929,6 +1006,53 @@ definitions:
           version was made, and the response names the current version.
         type: boolean
     type: object
+  server.cursor:
+    properties:
+      points:
+        items:
+          $ref: '#/definitions/server.cursorPoint'
+        type: array
+      session:
+        type: string
+      version:
+        type: string
+    type: object
+  server.cursorPlace:
+    properties:
+      path:
+        type: string
+      x:
+        type: number
+      "y":
+        type: number
+      z:
+        type: number
+    type: object
+  server.cursorPoint:
+    properties:
+      a:
+        type: integer
+      c:
+        type: integer
+      e:
+        type: string
+      hidden:
+        type: boolean
+      m:
+        type: string
+      path:
+        type: string
+      t:
+        type: integer
+      v:
+        $ref: '#/definitions/server.cursorPlace'
+      x:
+        type: number
+      "y":
+        type: number
+      z:
+        type: number
+    type: object
   server.defaultGrant:
     properties:
       grant_id:
@@ -1101,6 +1225,13 @@ definitions:
       url:
         type: string
     type: object
+  server.listResponse-auth_Principal:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/auth.Principal'
+        type: array
+    type: object
   server.listResponse-repo_AccessRequest:
     properties:
       items:
@@ -1150,11 +1281,25 @@ definitions:
           $ref: '#/definitions/repo.CLICredential'
         type: array
     type: object
+  server.listResponse-repo_Document:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.Document'
+        type: array
+    type: object
   server.listResponse-repo_DocumentAccessRequest:
     properties:
       items:
         items:
           $ref: '#/definitions/repo.DocumentAccessRequest'
+        type: array
+    type: object
+  server.listResponse-repo_Favorite:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.Favorite'
         type: array
     type: object
   server.listResponse-repo_InboxItem:
@@ -1225,6 +1370,13 @@ definitions:
       items:
         items:
           $ref: '#/definitions/server.headingResponse'
+        type: array
+    type: object
+  server.listResponse-string:
+    properties:
+      items:
+        items:
+          type: string
         type: array
     type: object
   server.meResponse:
@@ -1317,6 +1469,19 @@ definitions:
       kind:
         type: string
       message:
+        type: string
+    type: object
+  server.presence:
+    properties:
+      anchor:
+        $ref: '#/definitions/repo.Anchor'
+      left:
+        type: boolean
+      picture_url:
+        type: string
+      session:
+        type: string
+      version:
         type: string
     type: object
   server.principalRef:
@@ -1466,6 +1631,42 @@ paths:
       summary: Build commit SHA
       tags:
       - discovery
+  /print/{id}/{version_id}:
+    get:
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Version ID
+        in: path
+        name: version_id
+        required: true
+        type: string
+      - description: Print token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      summary: Render a version for printing
+      tags:
+      - render
   /v/{id}/{version_id}:
     get:
       parameters:
@@ -2132,6 +2333,35 @@ paths:
       summary: Update document
       tags:
       - documents
+  /v1/documents/{id}/access:
+    get:
+      description: Each principal with its highest role, and the grants that the role
+        comes from. current_role is the role of the caller.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.accessResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List who has access to a document
+      tags:
+      - grants
   /v1/documents/{id}/access-requests:
     get:
       description: The newest first. People who manage access see every request. Other
@@ -2677,6 +2907,47 @@ paths:
       summary: Create comment reply
       tags:
       - comments
+  /v1/documents/{id}/cursor:
+    post:
+      description: For the browser. Relays pointer positions to the other viewers,
+        and does not store them.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The session of the viewer and the points
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.cursor'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Report the pointer of a viewer
+      tags:
+      - documents
   /v1/documents/{id}/edits:
     post:
       consumes:
@@ -2817,6 +3088,207 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: List document headings and shareable links
+      tags:
+      - documents
+  /v1/documents/{id}/kv:
+    get:
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DocumentKVSnapshot'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List the key-value data of a document
+      tags:
+      - kv
+    patch:
+      description: Sets and deletes keys together. A key has 1 to 128 characters of
+        A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON
+        of at most 64 KiB. A null value deletes the key. A request has at most 256
+        keys and 256 KiB. The caller needs the editor role.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The values to set by key, and the keys to delete
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            delete:
+              items:
+                type: string
+              type: array
+            set:
+              type: object
+          type: object
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.DocumentKVPatchResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Change the key-value data of a document
+      tags:
+      - kv
+  /v1/documents/{id}/kv/events:
+    get:
+      description: A stream of server-sent events. The id of an event is its revision,
+        and an event that is not stored has none. A client resumes after a revision
+        with after_revision or the Last-Event-ID header, the later of the two.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Revision to resume after. Omit it to start at the live edge
+        in: query
+        name: after_revision
+        type: integer
+      - description: Revision to resume after
+        in: header
+        name: Last-Event-ID
+        type: integer
+      - description: 'Viewer session: 8 to 64 characters of A-Z, a-z, 0-9, _ and -'
+        in: query
+        name: session
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Stream the live events of a document
+      tags:
+      - kv
+  /v1/documents/{id}/labels:
+    get:
+      description: 404 with the code feature_disabled when the server has labels turned
+        off.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-string'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List the labels of a document
+      tags:
+      - documents
+    put:
+      description: 'Sets all labels of the document, at most 20. A label has 1 to
+        48 characters: lowercase letters, numbers, dots, underscores and hyphens,
+        and it starts with a letter or a number. Uppercase letters become lowercase.
+        The caller needs the editor role. 404 with the code feature_disabled when
+        the server has labels turned off.'
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: All labels of the document
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            labels:
+              items:
+                type: string
+              type: array
+          type: object
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-string'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Replace the labels of a document
       tags:
       - documents
   /v1/documents/{id}/link:
@@ -2980,6 +3452,47 @@ paths:
       summary: Write an operation of the browser editor
       tags:
       - versions
+  /v1/documents/{id}/presence:
+    post:
+      description: For the browser. Tells the other viewers which part of the document
+        the caller reads. left marks the viewer as gone.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The session of the viewer and its place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.presence'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Report the place of a viewer
+      tags:
+      - documents
   /v1/documents/{id}/versions:
     get:
       description: 'A version is a checkpoint: a burst of editing in the browser,
@@ -3157,6 +3670,40 @@ paths:
       summary: Get version HTML
       tags:
       - versions
+  /v1/documents/{id}/versions/{version_id}/print-token:
+    post:
+      description: Gives a URL that shows the version for printing. The URL works
+        for 2 minutes.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Version ID
+        in: path
+        name: version_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.renderTokenResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Create print token
+      tags:
+      - versions
   /v1/documents/{id}/versions/{version_id}/render-token:
     post:
       description: Gives a URL that renders the version, and the seq of the source
@@ -3250,6 +3797,82 @@ paths:
       summary: List the documents shared with me
       tags:
       - documents
+  /v1/favorites:
+    get:
+      description: The documents and folders that the caller marked as favorites.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_Favorite'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List favorites
+      tags:
+      - favorites
+  /v1/favorites/{resource_type}/{resource_id}:
+    delete:
+      parameters:
+      - description: Kind of the resource
+        enum:
+        - document
+        - folder
+        in: path
+        name: resource_type
+        required: true
+        type: string
+      - description: Document ID or folder ID
+        in: path
+        name: resource_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Remove a favorite
+      tags:
+      - favorites
+    put:
+      description: The caller needs the viewer role on the document or the folder.
+      parameters:
+      - description: Kind of the resource
+        enum:
+        - document
+        - folder
+        in: path
+        name: resource_type
+        required: true
+        type: string
+      - description: Document ID or folder ID
+        in: path
+        name: resource_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Add a favorite
+      tags:
+      - favorites
   /v1/folders:
     get:
       description: 'With no parameters, lists the folders and documents at the root
@@ -3300,6 +3923,49 @@ paths:
       summary: List or search folders
       tags:
       - folders
+    post:
+      description: Without parent_folder_id, makes a project (a folder at the top).
+        In a folder, the caller needs the editor role on it. The caller owns the new
+        folder.
+      parameters:
+      - description: The title, and the folder to make it in
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            parent_folder_id:
+              type: string
+            title:
+              type: string
+          type: object
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.Folder'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Create a folder or a project
+      tags:
+      - folders
   /v1/folders/{id}:
     delete:
       description: An admin deletes a project that holds no documents, with its folders.
@@ -3331,6 +3997,34 @@ paths:
       - bearerAuth: []
       - cookieAuth: []
       summary: Delete a folder
+      tags:
+      - folders
+    get:
+      description: Gives the folder with the folders above it that the caller can
+        see.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.Folder'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Get a folder
       tags:
       - folders
     patch:
@@ -3379,7 +4073,62 @@ paths:
       summary: Rename or move a folder
       tags:
       - folders
+  /v1/folders/{id}/access:
+    get:
+      description: Each principal with its highest role, and the grants that the role
+        comes from. current_role is the role of the caller.
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.accessResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List who has access to a folder
+      tags:
+      - grants
   /v1/folders/{id}/documents:
+    get:
+      parameters:
+      - description: Folder ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-repo_Document'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.errorEnvelope'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: List the documents of a folder
+      tags:
+      - folders
     post:
       description: The caller needs the editor role on the document and on the folder.
         The caller also needs the editor role on the folder that the document leaves,
@@ -3872,6 +4621,27 @@ paths:
       summary: Decline ownership transfer
       tags:
       - service-accounts
+  /v1/users:
+    get:
+      description: Finds people who have signed in, at most 8. A q of fewer than 2
+        characters gives an empty list.
+      parameters:
+      - description: Part of an email address or a name
+        in: query
+        name: q
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.listResponse-auth_Principal'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      summary: Search users
+      tags:
+      - auth
 securityDefinitions:
   bearerAuth:
     in: header

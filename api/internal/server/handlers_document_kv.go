@@ -19,6 +19,16 @@ const (
 	maxKVPatchChanges = 256
 )
 
+// ListDocumentKV godoc
+// @Summary List the key-value data of a document
+// @Tags kv
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Success 200 {object} repo.DocumentKVSnapshot
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/documents/{id}/kv [get]
 func (h handlers) listDocumentKV(c *gin.Context) {
 	docID := c.Param("id")
 	if !h.needDocRole(c, docID, repo.RoleViewer) {
@@ -36,6 +46,20 @@ func (h handlers) listDocumentKV(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// PatchDocumentKV godoc
+// @Summary Change the key-value data of a document
+// @Description Sets and deletes keys together. A key has 1 to 128 characters of A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON of at most 64 KiB. A null value deletes the key. A request has at most 256 keys and 256 KiB. The caller needs the editor role.
+// @Tags kv
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Param body body object{set=object,delete=[]string} true "The values to set by key, and the keys to delete"
+// @Success 200 {object} repo.DocumentKVPatchResult
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Failure 413 {object} errorEnvelope
+// @Router /v1/documents/{id}/kv [patch]
 func (h handlers) patchDocumentKV(c *gin.Context) {
 	docID := c.Param("id")
 	if !h.needDocRole(c, docID, repo.RoleEditor) {

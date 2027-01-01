@@ -86,6 +86,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # The Go tests below compare the definition with docs/api.
+      - name: Check that the API definition is up to date
+        run: |
+          make swagger
+          git diff --exit-code -- api/internal/server/docs || {
+            echo "The API definition is out of date: run \`make api-reference\`" >&2
+            exit 1
+          }
+
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
 

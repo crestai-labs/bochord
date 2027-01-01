@@ -340,6 +340,23 @@ func (h handlers) start(stream *documentKVStream) error {
 // changes, document change notices, the comment threads that change, and
 // viewer presence. A session parameter marks the viewer as gone when the
 // stream ends.
+//
+// StreamDocumentKVEvents godoc
+// @Summary Stream the live events of a document
+// @Description A stream of server-sent events. The id of an event is its revision, and an event that is not stored has none. A client resumes after a revision with after_revision or the Last-Event-ID header, the later of the two.
+// @Tags kv
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Param after_revision query int false "Revision to resume after. Omit it to start at the live edge"
+// @Param Last-Event-ID header int false "Revision to resume after"
+// @Param session query string false "Viewer session: 8 to 64 characters of A-Z, a-z, 0-9, _ and -"
+// @Produce text/event-stream
+// @Success 200 {string} string
+// @Failure 400 {object} errorEnvelope
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/documents/{id}/kv/events [get]
 func (h handlers) streamDocumentKVEvents(c *gin.Context) {
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {

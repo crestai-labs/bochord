@@ -691,13 +691,15 @@ type CommentUpdate struct {
 }
 
 type DocumentKVSnapshot struct {
-	Revision int64                      `json:"revision"`
-	Items    map[string]json.RawMessage `json:"items"`
+	Revision int64 `json:"revision"`
+	// The JSON value of each key.
+	Items map[string]json.RawMessage `json:"items" swaggertype:"object"`
 }
 
 type DocumentKVChange struct {
-	Key       string          `json:"key"`
-	Value     json.RawMessage `json:"value,omitempty"`
+	Key string `json:"key"`
+	// Any JSON value.
+	Value     json.RawMessage `json:"value,omitempty" swaggertype:"object"`
 	Deleted   bool            `json:"deleted,omitempty"`
 	Revision  int64           `json:"revision"`
 	UpdatedAt string          `json:"updated_at,omitempty"`

@@ -158,7 +158,7 @@ That is the default: the render frame runs only Bochord's own scripts. An operat
 Yes. Each release publishes `ghcr.io/crestai-labs/bochord` for linux/amd64 and linux/arm64: see [Self-hosting](docs/operations/docker.md).
 
 **Is there an API?**
-Yes. A running server serves its OpenAPI document at `/openapi.json` and a browser for it at `/api-docs`.
+Yes. A running server serves its OpenAPI document at `/openapi.json` and a browser for it at `/api-docs`. The [API reference](docs/api/endpoints.md) lists every endpoint.
 
 ## Documentation
 
