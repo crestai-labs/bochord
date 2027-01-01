@@ -21,7 +21,7 @@ Bochord is a server for sharing HTML documents inside an organization. Agents an
 Bochord is derived from [SlashDocs](https://github.com/razorpay/slashdocs) v0.5.4 by Razorpay (MIT).
 
 > [!NOTE]
-> Bochord has no published image or release archive. Build it from this repository.
+> Each [release](https://github.com/crestai-labs/bochord/releases) has archives of the CLI and a server image, `ghcr.io/crestai-labs/bochord`. To run unreleased changes, build from this repository.
 
 ## Why Bochord?
 

@@ -145,6 +145,8 @@ jobs:
         run: scripts/e2e.sh
         env:
           BOCHORD_IMAGE: bochord-e2e:ci
+          # The browser suite below has documents with scripts.
+          BOCHORD_RENDER_SCRIPTS: allow
 
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
