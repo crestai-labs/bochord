@@ -42,26 +42,9 @@ checksum:
   name_template: "checksums.txt"
   algorithm: sha256
 
+# The release notes are the message body of the annotated tag (release.header).
 changelog:
-  sort: asc
-  use: github
-  groups:
-    - title: Features
-      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
-      order: 0
-    - title: Fixes
-      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
-      order: 1
-    - title: Other changes
-      order: 999
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
-      - "^ci:"
-      - "Merge pull request"
-      - "Merge branch"
+  disable: true
 
 release:
   github:
@@ -71,16 +54,20 @@ release:
   prerelease: auto
   mode: replace
   header: |
-    ## bochord {{ .Tag }}
+    {{ .TagBody }}
+  footer: |
+    ### Install
 
-    **Docker image**
+    CLI, with Homebrew or from an archive below:
 
     ```bash
-    docker pull crestai-labs/bochord:{{ .Version }}
+    brew install crestai-labs/tap/bochord
     ```
 
-    **CLI**: install from a running server with
-    `curl -fsSL https://<your-bochord-host>/install.sh | bash`, or download an
-    archive below.
-  footer: |
+    Server image:
+
+    ```bash
+    docker pull ghcr.io/crestai-labs/bochord:{{ .Version }}
+    ```
+
     See [docs/self-hosting.md](https://github.com/crestai-labs/bochord/blob/{{ .Tag }}/docs/self-hosting.md) for configuration.

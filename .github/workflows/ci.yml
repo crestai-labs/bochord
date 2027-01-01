@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - master
+      - main
       - dev
   workflow_dispatch:
 
@@ -178,11 +178,14 @@ jobs:
     name: Docker image
     runs-on: ubuntu-latest
     needs: test
+    permissions:
+      contents: read
+      packages: write
     env:
-      # Each commit on master or dev is published as crestai-labs/bochord:<branch>
+      # Each commit on main or dev is published as ghcr.io/crestai-labs/bochord:<branch>
       # and :sha-<commit>. Pull requests only build. Only a stable release tag
       # moves :latest, in release.yml.
-      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev') }}
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -192,7 +195,7 @@ jobs:
 
       # A build is the next patch after the latest stable tag, as a pre-release
       # of its branch that counts the commits since that tag, for example
-      # v0.2.1-master.12. The branch name
+      # v0.2.1-main.12. The branch name
       # is also the image tag, with each character that a tag cannot hold as -.
       - name: Version
         id: version
@@ -207,12 +210,13 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Log in to Docker Hub
+      - name: Log in to ghcr.io
         if: env.PUBLISH == 'true'
         uses: docker/login-action@v4
         with:
-          username: ${{ secrets.PUBLIC_DOCKER_USERNAME }}
-          password: ${{ secrets.PUBLIC_DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Proves the release Dockerfile builds for both platforms on every
       # change.
@@ -224,8 +228,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: ${{ env.PUBLISH == 'true' }}
           tags: |
-            crestai-labs/bochord:${{ steps.version.outputs.channel }}
-            crestai-labs/bochord:sha-${{ github.sha }}
+            ghcr.io/crestai-labs/bochord:${{ steps.version.outputs.channel }}
+            ghcr.io/crestai-labs/bochord:sha-${{ github.sha }}
           build-args: |
             BOCHORD_VERSION=${{ steps.version.outputs.version }}
             BOCHORD_COMMIT_SHA=${{ github.sha }}

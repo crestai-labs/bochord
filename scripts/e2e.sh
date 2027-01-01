@@ -66,7 +66,7 @@ if [[ -n "${BOCHORD_IMAGE:-}" ]]; then
   docker compose up -d --no-build --pull missing
 else
   # Test this checkout, tagged locally so it never replaces the published
-  # crestai-labs/bochord:latest that a plain `docker compose up` runs.
+  # ghcr.io/crestai-labs/bochord:latest that a plain `docker compose up` runs.
   BOCHORD_IMAGE=bochord-e2e:local docker compose up -d --build
 fi
 
