@@ -124,7 +124,7 @@ document the file holds:
 
 A CLI does not update itself: install it again from the server. Call
 this out under **Breaking changes** in the release notes. See also
-[Rolling deploy to the release with live editing](self-hosting.md#rolling-deploy-to-the-release-with-live-editing).
+[Rolling deploy to the release with live editing](operations/upgrading.md#rolling-deploy-to-the-release-with-live-editing).
 
 ## Main images
 

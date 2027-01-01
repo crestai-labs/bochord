@@ -1,30 +1,30 @@
 # Roadmap
 
-Bochord（`crestai-labs/bochord`）は、Razorpay の SlashDocs（razorpay/slashdocs）v0.5.4 を基に、CrestAI の社内で HTML の文書を安全に共有するために手を入れる。
+Bochord (`crestai-labs/bochord`) builds on SlashDocs (razorpay/slashdocs) v0.5.4 by Razorpay, and changes it so that CrestAI can share HTML documents safely inside the company.
 
-方針は次の 3 つである。
+Three principles guide the work:
 
-- 安全に本番へ載せることを先に済ませ、削除と認証の拡張は後に回す。
-- JavaScript の無い文書を既定にし、動きが要る文書だけ文書ごとに許す。
-- 文書は 1 つの HTML にまとめて載せる。複数 file と Git 正本の連携は作らない。
+- Make it safe to run in production first. Removals and more ways to sign in come later.
+- Documents without JavaScript are the default. Scripts are allowed per document, only where a document needs them.
+- A document is published as one HTML file. Documents of several files and sources kept in Git will not be built.
 
-## 段
+## Stages
 
-| 段  | やること                                                                                                                                                       | 終わりの条件                                      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 0   | 必須の手直し（文書ごとの origin、`__Host-` cookie、枠組みの禁止、利用者と token の失効）                                                                       | 済み（PR #1）                                     |
-| 1   | 本番の土台: tailnet の中で HTTPS にする。app と表示用の origin は、tailnet の別々の hostname に出す                                                            | 表示が HTTPS になる                               |
-| 2   | 攻撃面を減らす: MCP と OAuth、`bochord local`、CLI の自動 update、landing page、Helm、public mode、外部連携（Slack、Google Chat、GitHub、Google Groups）を削る | 済み（PR #11）                                    |
-| 3   | script なしの表示を既定にする。`bochord inline`（local の CSS・画像・script の埋め込み、page 間の link の張り替え）を足す                                      | 済み（PR #10）。Strats Pages を畳むのは運用の判断 |
-| 4   | 残りの穴: editor が他人のコメントを書き換えられる、CLI の token と service account の key に期限が無い、無効な利用者の service account を移す command が無い   | 監査の指摘が全部閉じる                            |
-| 5   | 利用者を増やす: 自前の domain と wildcard の証明書で文書ごとの origin を有効にする。認証は ID + Password を数人に広げる → IdP 連携 → 外部公開                  | 段ごとに判断する                                  |
-| 6   | 大きい削除: 文書ごとの KV の API、approvals、ブラウザでの共同編集の画面                                                                                        | 保守する code が約 4 割減る                       |
+| Stage | Work                                                                                                                                                                                                         | Done when                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| 0     | Required fixes (an origin per document, the `__Host-` cookie, no framing, revocation of users and tokens)                                                                                                    | Done (PR #1)                                                         |
+| 1     | The base for production: HTTPS inside the tailnet. The app and the render origin are on separate hostnames of the tailnet                                                                                    | Documents render over HTTPS                                          |
+| 2     | Reduce the attack surface: remove MCP and OAuth, `bochord local`, the automatic update of the CLI, the landing page, Helm, the public mode, and the integrations (Slack, Google Chat, GitHub, Google Groups) | Done (PR #11)                                                        |
+| 3     | Render without scripts by default. Add `bochord inline` (embeds local CSS, images and scripts, and rewrites links between pages)                                                                             | Done (PR #10). Whether to retire Strats Pages is an operational call |
+| 4     | The remaining gaps: an editor can change the comments of others, CLI tokens and service account keys do not expire, and no command moves the service accounts of a disabled user                             | Every finding of the audit is closed                                 |
+| 5     | More users: an own domain with a wildcard certificate turns on the origin per document. Sign-in grows from ID and password for a few people, to an identity provider, to access from outside                 | Decided stage by stage                                               |
+| 6     | Large removals: the KV API of documents, approvals, and the screens for editing together in the browser                                                                                                      | About 40% less code to maintain                                      |
 
-## 補足
+## Notes
 
-- 利用者が 1 人の間は、tailnet の domain（`*.ts.net`）で足りる。tailnet は wildcard の hostname を出せないので、文書ごとの origin は使えず、表示用の origin は全文書で共有する。script なしの文書は他の文書を読めないので、共有の origin で困るのは script を許した文書だけである。
-- 2 人目の利用者、または他のチームの文書を載せる前に、段 5 の文書ごとの origin を済ませる。
-- 段 3 は、wrapper の script だけを CSP の nonce で許す。sandbox から `allow-scripts` を外す方式は、WebKit でコメント用の event listener が動かなくなるので採らない。
-- 数式は `bochord inline` では焼かない。KaTeX を動かす仕組みを CLI に抱えない。書く側が、載せる前に KaTeX の `output: "mathml"` で MathML に焼く。MathML は script も font の読み込みも要らない。
-- 段 6 の共同編集は、画面の側だけを削る。版の保存とコメント位置の引き継ぎは server の側の操作 log（`live.go`、`internal/textedit`、`comment_follow.go`）に依っているので残す。
-- 削れる行数は見積もりで、実際に削って build した数字ではない。
+- While there is one user, a tailnet domain (`*.ts.net`) is enough. A tailnet cannot serve wildcard hostnames, so the origin per document is not available, and all documents share one render origin. A document without scripts cannot read other documents, so the shared origin matters only for documents whose scripts are allowed.
+- Before a second user joins, or documents of another team are published, finish the origin per document of stage 5.
+- Stage 3 allows only the wrapper's script, with a CSP nonce. Removing `allow-scripts` from the sandbox was rejected, because the event listeners for comments then stop working in WebKit.
+- `bochord inline` does not render math, so that the CLI does not have to carry KaTeX. The author renders it to MathML before publishing, with `output: "mathml"` of KaTeX. MathML needs no scripts and no font downloads.
+- Stage 6 removes only the screens for editing together. Saving versions and carrying comment positions over depend on the server's operation log (`live.go`, `internal/textedit`, `comment_follow.go`), so it stays.
+- The amount of code that can be removed is an estimate, not a number from an actual removal and build.

@@ -71,11 +71,11 @@ The server is one Go binary with the frontend and the CLI downloads embedded. It
 
 | Concept         | Meaning                                                                                                                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Document        | One self-contained HTML file. Every push is a new version, and the history keeps them all, with preview and restore                                                                                                                      |
+| Document        | One self-contained HTML file. Every push that changes it is a new version, and the history keeps them all, with preview and restore                                                                                                      |
 | Render          | A document is shown in a sandboxed iframe on the render origin. Its scripts do not run by default. The operator allows them for one document with `bochord-server docs allow-scripts <doc_id>`, or for all with `BOCHORD_RENDER_SCRIPTS` |
-| Folder          | Folders hold documents and other folders, and the UI shows them as a tree. Access is granted on a folder or a document, to a person, a service account, or everyone, as viewer, commenter, or editor                                     |
+| Folder          | Folders hold documents and other folders, and the UI shows them as a tree. Access is granted on a project (a folder at the top) or a document, to a person, a service account, or everyone, as viewer, commenter, or editor              |
 | Comment         | A thread anchored to quoted text or pinned to a spot in a chart or diagram, with replies, reactions, and resolve/reopen. Agents read and answer them from the CLI                                                                        |
-| Approval        | Owners ask people or service accounts to approve a document. Approval events can be sent to a signed [webhook](docs/self-hosting.md#approval-events)                                                                                     |
+| Approval        | Owners ask people or service accounts to approve a document. Approval events can be sent to a signed [webhook](docs/operations/approval-events.md)                                                                                       |
 | Service account | An identity with keys for agents and CI. People sign in with OpenID Connect (Google, Okta, Entra ID, Keycloak, Dex, ...)                                                                                                                 |
 
 ## Requirements
@@ -120,7 +120,7 @@ To build without Docker, run `make build`. It writes `bin/bochord-server` and `b
 
 ```sh
 # Publish a document, then push a new version
-bochord docs create report.html --title "Agent report"
+bochord docs create report.html --title "Agent report" --personal
 bochord docs pull doc_123 --out report.html
 bochord docs push doc_123 report.html --summary "Update findings"
 
@@ -155,7 +155,7 @@ No. One document is one HTML file. `bochord inline` embeds local stylesheets, im
 That is the default: the render frame runs only Bochord's own scripts. An operator allows the scripts of one document with `bochord-server docs allow-scripts`.
 
 **Is there a Docker image?**
-Yes. Each release publishes `ghcr.io/crestai-labs/bochord` for linux/amd64 and linux/arm64: see [Self-hosting](docs/self-hosting.md#docker).
+Yes. Each release publishes `ghcr.io/crestai-labs/bochord` for linux/amd64 and linux/arm64: see [Self-hosting](docs/operations/docker.md).
 
 **Is there an API?**
 Yes. A running server serves its OpenAPI document at `/openapi.json` and a browser for it at `/api-docs`.
@@ -166,8 +166,10 @@ Yes. A running server serves its OpenAPI document at `/openapi.json` and a brows
 | ------------------------------------ | --------------------------------------------------------------------- |
 | [Self-hosting](docs/self-hosting.md) | Requirements, sign-in, environment variables, and the operator's work |
 | [CLI reference](cli/README.md)       | Auth, the agent loop, output, and exit codes                          |
-| [Roadmap](docs/roadmap.md)           | What changes from SlashDocs, and in what order (Japanese)             |
+| [CLI commands](docs/cli/commands.md) | Every command and its flags                                           |
+| [Roadmap](docs/roadmap.md)           | What changes from SlashDocs, and in what order                        |
 | [Releasing](docs/releasing.md)       | How a release is cut                                                  |
+| [`website/`](website/README.md)      | The documentation site, built from these documents                    |
 | [`docs/proposals/`](docs/proposals/) | Design notes for approvals and document page metadata                 |
 | [CONTRIBUTING.md](CONTRIBUTING.md)   | Building from source, tests, and how to send changes                  |
 
