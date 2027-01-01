@@ -1,6 +1,6 @@
 # Docker
 
-Build the image from source, or pull the prebuilt image from Docker Hub.
+Build the image from source, or pull the prebuilt image from GitHub Container Registry.
 Building needs the Buildx plugin (see [Local dev stack](docker-compose.md));
 pulling does not.
 
@@ -8,11 +8,11 @@ pulling does not.
 # Build locally
 docker build -t bochord:local .
 
-# Docker Hub (published for every tagged release, linux/amd64 and linux/arm64)
-docker pull crestai-labs/bochord:latest
+# Prebuilt (published for every tagged release, linux/amd64 and linux/arm64)
+docker pull ghcr.io/crestai-labs/bochord:latest
 ```
 
-Pin an exact version (`crestai-labs/bochord:0.1.0`) or digest in production
+Pin an exact version (`ghcr.io/crestai-labs/bochord:0.1.0`) or digest in production
 rather than `:latest`. Available versions are listed on the
 [releases page](https://github.com/crestai-labs/bochord/releases).
 
@@ -21,7 +21,7 @@ Run it, pointing at your Postgres and S3-compatible storage. Copy
 
 ```bash
 docker run --rm -p 8080:8080 --env-file .env \
-  crestai-labs/bochord:latest
+  ghcr.io/crestai-labs/bochord:latest
 ```
 
 Open <http://localhost:8080>. See `.env.example` for every variable;

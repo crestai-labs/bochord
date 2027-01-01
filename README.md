@@ -21,7 +21,7 @@ Bochord is a server for sharing HTML documents inside an organization. Agents an
 Bochord is derived from [SlashDocs](https://github.com/razorpay/slashdocs) v0.5.4 by Razorpay (MIT).
 
 > [!NOTE]
-> Bochord has no published image or release archive. Build it from this repository.
+> Each [release](https://github.com/crestai-labs/bochord/releases) has archives of the CLI and a server image, `ghcr.io/crestai-labs/bochord`. To run unreleased changes, build from this repository.
 
 ## Why Bochord?
 
@@ -112,6 +112,8 @@ curl -fsSL http://localhost:8080/install.sh | sh
 bochord auth login http://localhost:8080
 ```
 
+The CLI of the latest release is also on Homebrew: `brew install crestai-labs/tap/bochord`.
+
 To build without Docker, run `make build`. It writes `bin/bochord-server` and `bin/bochord`.
 
 ## Usage
@@ -153,7 +155,7 @@ No. One document is one HTML file. `bochord inline` embeds local stylesheets, im
 That is the default: the render frame runs only Bochord's own scripts. An operator allows the scripts of one document with `bochord-server docs allow-scripts`.
 
 **Is there a Docker image?**
-Not a published one. The repository has a `Dockerfile`, and `docker compose up --build` builds it.
+Yes. Each release publishes `ghcr.io/crestai-labs/bochord` for linux/amd64 and linux/arm64: see [Self-hosting](docs/operations/docker.md).
 
 **Is there an API?**
 Yes. A running server serves its OpenAPI document at `/openapi.json` and a browser for it at `/api-docs`.

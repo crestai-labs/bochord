@@ -66,7 +66,7 @@ if [[ -n "${BOCHORD_IMAGE:-}" ]]; then
   docker compose up -d --no-build --pull missing
 else
   # Test this checkout, tagged locally so it never replaces the published
-  # crestai-labs/bochord:latest that a plain `docker compose up` runs.
+  # ghcr.io/crestai-labs/bochord:latest that a plain `docker compose up` runs.
   BOCHORD_IMAGE=bochord-e2e:local docker compose up -d --build
 fi
 
@@ -146,7 +146,12 @@ cat >"$TMP/report.html" <<EOF
 </html>
 EOF
 
-DOC="$(cli docs create "$TMP/report.html" --title "E2E Report" | jsonget id)"
+# A document lives in a project: a folder at the top.
+PROJECT="$(cli folders create --title "E2E Project" | jsonget id)"
+[[ "$PROJECT" == fld_* ]] || fail "project create ($PROJECT)"
+pass "project created ($PROJECT)"
+
+DOC="$(cli docs create "$TMP/report.html" --title "E2E Report" --folder-id "$PROJECT" | jsonget id)"
 [[ "$DOC" == doc_* ]] || fail "document create ($DOC)"
 pass "document pushed via CLI ($DOC)"
 
@@ -165,8 +170,9 @@ VERSIONS="$(cli docs versions list "$DOC")"
 grep -q "$V1" <<<"$VERSIONS" && grep -q "$V2" <<<"$VERSIONS" || fail "versions list ($VERSIONS)"
 pass "new version created via CLI ($V2)"
 
-cli docs list | grep -q "$DOC" || fail "docs list is missing $DOC"
-pass "documents listed via CLI"
+DOCS="$(cli docs list 'title:"E2E Report"')"
+grep -q "$DOC" <<<"$DOCS" || fail "docs list is missing $DOC ($DOCS)"
+pass "documents searched via CLI"
 
 # --- Comments: structured mention, reply, resolve ---------------------------
 
@@ -244,24 +250,26 @@ pass "document shared with $DEV_USER as commenter"
 
 # --- Folders ------------------------------------------------------------------
 
-FLD="$(cli folders create --title "E2E Folder" | jsonget id)"
+# parent_folder_id of the document.
+parent() { cli docs show "$DOC" | jsonget parent_folder_id; }
+
+FLD="$(cli folders create --title "E2E Folder" --parent "$PROJECT" | jsonget id)"
 [[ "$FLD" == fld_* ]] || fail "folder create ($FLD)"
 cli docs move "$DOC" --folder-id "$FLD" >/dev/null
 api -H "Authorization: Bearer $SA_TOKEN" "$APP/v1/folders/$FLD/documents" | grep -q "$DOC" \
   || fail "document not listed in folder"
 pass "folder created and document moved in ($FLD)"
 
-cli docs move "$DOC" --root >/dev/null
-[[ "$(cli docs show "$DOC" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("parent_folder_id") or "")')" == "" ]] \
-  || fail "document did not move back to root"
-pass "document moved back to root"
+if cli docs move "$DOC" --root >"$TMP/root.json" 2>/dev/null; then
+  fail "document moved out of its project"
+fi
+[[ "$(jsonget error code <"$TMP/root.json")" == document_in_project && "$(parent)" == "$FLD" ]] \
+  || fail "move to root not refused ($(cat "$TMP/root.json"))"
+pass "move out of the project refused"
 
-cli docs move "$DOC" --folder-id "$FLD" >/dev/null
 api -X DELETE -H "Authorization: Bearer $SA_TOKEN" "$APP/v1/folders/$FLD" >/dev/null
-SHOW="$(cli docs show "$DOC")"
-[[ "$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("parent_folder_id") or "")' <<<"$SHOW")" == "" ]] \
-  || fail "document did not survive folder deletion ($SHOW)"
-pass "folder deleted; document survived to root"
+[[ "$(parent)" == "$PROJECT" ]] || fail "document did not survive folder deletion ($(parent))"
+pass "folder deleted; document survived in the project"
 
 # --- Render origin ------------------------------------------------------------
 

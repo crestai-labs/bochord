@@ -3,7 +3,7 @@ import { Logo } from "./logo";
 import { useT } from "@/i18n";
 
 const REPO_URL = "https://github.com/crestai-labs/bochord";
-const SELF_HOSTING_URL = `${REPO_URL}/blob/master/docs/self-hosting.md`;
+const SELF_HOSTING_URL = `${REPO_URL}/blob/main/docs/self-hosting.md`;
 
 const siteLink =
   "whitespace-nowrap rounded-md px-3 py-2 text-sm text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)]";

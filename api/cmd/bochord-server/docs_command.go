@@ -29,7 +29,7 @@ type scriptAdmin interface {
 
 func docsCommand(ctx context.Context, store scriptAdmin, args []string, out io.Writer) error {
 	switch {
-	case len(args) == 1 && args[0] == "scripts":
+	case len(args) == 1 && args[0] == "scripts": //nolint:gosec // G602: the case checks len(args) first.
 		docs, err := store.ListDocumentsWithScripts(ctx)
 		if err != nil {
 			return err
@@ -40,8 +40,8 @@ func docsCommand(ctx context.Context, store scriptAdmin, args []string, out io.W
 			_, _ = fmt.Fprintf(w, "%s\t%s\n", d.ID, d.Title)
 		}
 		return w.Flush()
-	case len(args) == 2 && (args[0] == "allow-scripts" || args[0] == "deny-scripts"):
-		allowed := args[0] == "allow-scripts"
+	case len(args) == 2 && (args[0] == "allow-scripts" || args[0] == "deny-scripts"): //nolint:gosec // G602: the case checks len(args) first.
+		allowed := args[0] == "allow-scripts" //nolint:gosec // G602: the case checks len(args) first.
 		err := store.SetDocumentScriptsAllowed(ctx, args[1], allowed)
 		if errors.Is(err, repo.ErrNotFound) {
 			return fmt.Errorf("no document has the ID %s", args[1])

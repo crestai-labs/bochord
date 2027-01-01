@@ -66,7 +66,7 @@ We use a fork-based workflow for all contributions:
 
    ```bash
    git fetch upstream
-   git rebase upstream/master
+   git rebase upstream/main
    ```
 
 10. **Push to your fork** and open a pull request against `crestai-labs/bochord`.
