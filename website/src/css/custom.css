@@ -1,0 +1,110 @@
+/* The layout follows docs.temporal.io: thin large headings, square corners, a bordered
+   sidebar. The colors are those of the app (frontend/src/styles.css). */
+:root {
+  --ifm-color-primary: #1364f1;
+  --ifm-color-primary-dark: #0e5adf;
+  --ifm-color-primary-darker: #0e54cd;
+  --ifm-color-primary-darkest: #0b45a9;
+  --ifm-color-primary-light: #2f77f3;
+  --ifm-color-primary-lighter: #3d80f4;
+  --ifm-color-primary-lightest: #689cf6;
+  --ifm-background-color: #fafbfc;
+  --ifm-navbar-background-color: #ffffff;
+  --ifm-footer-background-color: transparent;
+  --ifm-font-color-base: #1c1e21;
+  --ifm-heading-font-weight: 400;
+  --ifm-h1-font-size: 2.75rem;
+  --ifm-h2-font-size: 1.9rem;
+  --ifm-h3-font-size: 1.4rem;
+  --ifm-code-font-size: 88%;
+  --ifm-global-radius: 2px;
+  --ifm-navbar-shadow: none;
+  --ifm-menu-link-padding-vertical: 0.4rem;
+  --site-border: #dee1e3;
+  --site-card: #ffffff;
+}
+
+html[data-theme="dark"] {
+  --ifm-color-primary: #4287ff;
+  --ifm-color-primary-dark: #1f71ff;
+  --ifm-color-primary-darker: #0d66ff;
+  --ifm-color-primary-darkest: #0051dc;
+  --ifm-color-primary-light: #659dff;
+  --ifm-color-primary-lighter: #77a8ff;
+  --ifm-color-primary-lightest: #acc9ff;
+  --ifm-background-color: #131415;
+  --ifm-background-surface-color: #1f2124;
+  --ifm-navbar-background-color: #131415;
+  --ifm-font-color-base: #ececed;
+  --site-border: #3b3d40;
+  --site-card: #1f2124;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--site-border);
+}
+
+.footer {
+  border-top: 1px solid var(--site-border);
+}
+
+.markdown a:not(.hash-link) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.markdown a:not(.hash-link):hover {
+  color: var(--ifm-color-primary);
+}
+
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 3rem;
+  padding-block: 4rem;
+}
+
+.home p {
+  font-size: 1.1rem;
+}
+
+.home-menus {
+  display: grid;
+  gap: 1rem;
+}
+
+.home-menu {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-card);
+  color: inherit;
+}
+
+.home-menu:hover {
+  border-color: var(--ifm-color-primary);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-menu h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.15rem;
+  letter-spacing: 0;
+}
+
+.home-menu p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 996px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

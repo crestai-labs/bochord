@@ -75,7 +75,7 @@ The server is one Go binary with the frontend and the CLI downloads embedded. It
 | Render          | A document is shown in a sandboxed iframe on the render origin. Its scripts do not run by default. The operator allows them for one document with `bochord-server docs allow-scripts <doc_id>`, or for all with `BOCHORD_RENDER_SCRIPTS` |
 | Folder          | Folders hold documents and other folders, and the UI shows them as a tree. Access is granted on a folder or a document, to a person, a service account, or everyone, as viewer, commenter, or editor                                     |
 | Comment         | A thread anchored to quoted text or pinned to a spot in a chart or diagram, with replies, reactions, and resolve/reopen. Agents read and answer them from the CLI                                                                        |
-| Approval        | Owners ask people or service accounts to approve a document. Approval events can be sent to a signed [webhook](docs/self-hosting.md#approval-events)                                                                                     |
+| Approval        | Owners ask people or service accounts to approve a document. Approval events can be sent to a signed [webhook](docs/operations/approval-events.md)                                                                                       |
 | Service account | An identity with keys for agents and CI. People sign in with OpenID Connect (Google, Okta, Entra ID, Keycloak, Dex, ...)                                                                                                                 |
 
 ## Requirements
@@ -164,8 +164,10 @@ Yes. A running server serves its OpenAPI document at `/openapi.json` and a brows
 | ------------------------------------ | --------------------------------------------------------------------- |
 | [Self-hosting](docs/self-hosting.md) | Requirements, sign-in, environment variables, and the operator's work |
 | [CLI reference](cli/README.md)       | Auth, the agent loop, output, and exit codes                          |
-| [Roadmap](docs/roadmap.md)           | What changes from SlashDocs, and in what order (Japanese)             |
+| [CLI commands](docs/cli/commands.md) | Every command and its flags                                           |
+| [Roadmap](docs/roadmap.md)           | What changes from SlashDocs, and in what order                        |
 | [Releasing](docs/releasing.md)       | How a release is cut                                                  |
+| [`website/`](website/README.md)      | The documentation site, built from these documents                    |
 | [`docs/proposals/`](docs/proposals/) | Design notes for approvals and document page metadata                 |
 | [CONTRIBUTING.md](CONTRIBUTING.md)   | Building from source, tests, and how to send changes                  |
 

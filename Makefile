@@ -8,7 +8,7 @@ E2E_COMPOSE_PROJECT ?= bochord-e2e
 CLI_LDFLAGS := -X github.com/crestai-labs/bochord/cli/internal/cli.Version=$(BOCHORD_VERSION) -X github.com/crestai-labs/bochord/cli/internal/cli.Commit=$(BOCHORD_COMMIT)
 SERVER_LDFLAGS := -X github.com/crestai-labs/bochord/api/internal/server.BuildCommit=$(BOCHORD_COMMIT)
 
-.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli format lint bin/golangci-lint test ci e2e e2e-browser clean
+.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli format lint bin/golangci-lint test cli-reference site ci e2e e2e-browser clean
 
 swagger:
 	$(SWAG) init \
@@ -56,6 +56,9 @@ format:
 		../frontend/e2e/**/*.ts \
 		../frontend/playwright.config.ts \
 		../frontend/tests/**/*.ts \
+		../website/*.{ts,json,md} \
+		../website/plugins/**/*.ts \
+		../website/src/**/*.{ts,tsx,css} \
 		../*.{md,json,yaml,yml}
 
 # Install the pinned linter locally when it is missing or has the wrong version.
@@ -81,7 +84,17 @@ test: swagger frontend
 	go test ./api/... ./cli/... ./internal/...
 	cd frontend && npm test
 
-ci: build test lint
+# Regenerates docs/cli/commands.md from the commands of the CLI. `make test`
+# fails when the file is out of date.
+cli-reference:
+	go test ./cli/internal/cli -run '^TestCommandReference$$' -count=1 -update
+
+# Type-checks and builds the documentation site from docs/ into website/build.
+# A broken link fails the build.
+site:
+	cd website && npm ci && npm run types && npm run build
+
+ci: build test lint site
 
 # Boots the docker-compose dev stack (Postgres, versitygw, Dex, bochord) and runs
 # the non-interactive end-to-end smoke test in scripts/e2e.sh. The stack is

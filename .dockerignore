@@ -16,6 +16,7 @@ Dockerfile
 docker-compose.yml
 dev
 scripts
+website
 
 frontend/node_modules
 frontend/dist
