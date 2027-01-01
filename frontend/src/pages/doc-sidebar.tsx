@@ -32,6 +32,7 @@ export function DocSidebar({ docId }: { docId: string }) {
   // What the reader chose in the menu. It holds for this document only: the
   // next one shows its own project.
   const [choice, setChoice] = useState<{ docId: string; id: string }>();
+  if (choice && choice.docId !== docId) setChoice(undefined);
   if (!open) return null;
   const chosen = choice?.docId === docId ? choice.id : undefined;
   const project = projects.find((p) => p.id === (chosen ?? own));

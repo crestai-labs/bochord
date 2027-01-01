@@ -136,6 +136,19 @@ it("switches to another project and to all of them, until the next document", as
   expect(screen.queryByRole("link", { name: "Apollo" })).not.toBeInTheDocument();
 });
 
+it("forgets the choice once the reader leaves the document", async () => {
+  const show = renderSidebar("doc_overview");
+  await choose("Apollo", "All projects");
+  show("doc_docking");
+  await screen.findByRole("button", { name: "Project: Gemini. Switch project" });
+
+  show("doc_overview");
+  expect(
+    await screen.findByRole("button", { name: "Project: Apollo. Switch project" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Gemini" })).not.toBeInTheDocument();
+});
+
 it("shows every project beside a document that is shared alone", async () => {
   renderSidebar("doc_alone");
   expect(await screen.findByRole("link", { name: "Apollo" })).toBeInTheDocument();
