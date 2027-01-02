@@ -53,7 +53,7 @@ func (h handlers) listDocumentKV(c *gin.Context) {
 // @Security bearerAuth
 // @Security cookieAuth
 // @Param id path string true "Document ID"
-// @Param body body object{set=object,delete=[]string} true "The values to set by key, and the keys to delete"
+// @Param body body object{set=map[string]any,delete=[]string} true "The values to set by key, and the keys to delete"
 // @Success 200 {object} repo.DocumentKVPatchResult
 // @Failure 400 {object} errorEnvelope
 // @Failure 403 {object} errorEnvelope

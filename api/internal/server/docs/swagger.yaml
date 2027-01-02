@@ -349,7 +349,6 @@ definitions:
         $ref: '#/definitions/auth.Principal'
       value:
         description: Any JSON value.
-        type: object
     type: object
   repo.DocumentKVPatchResult:
     properties:
@@ -365,6 +364,7 @@ definitions:
   repo.DocumentKVSnapshot:
     properties:
       items:
+        additionalProperties: {}
         description: The JSON value of each key.
         type: object
       revision:
@@ -3139,6 +3139,7 @@ paths:
                 type: string
               type: array
             set:
+              additionalProperties: true
               type: object
           type: object
       responses:

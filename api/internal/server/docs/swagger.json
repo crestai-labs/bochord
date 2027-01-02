@@ -2389,7 +2389,8 @@
                                     }
                                 },
                                 "set": {
-                                    "type": "object"
+                                    "type": "object",
+                                    "additionalProperties": true
                                 }
                             }
                         }
@@ -5107,8 +5108,7 @@
                     "$ref": "#/definitions/auth.Principal"
                 },
                 "value": {
-                    "description": "Any JSON value.",
-                    "type": "object"
+                    "description": "Any JSON value."
                 }
             }
         },
@@ -5134,7 +5134,8 @@
             "properties": {
                 "items": {
                     "description": "The JSON value of each key.",
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": {}
                 },
                 "revision": {
                     "type": "integer"

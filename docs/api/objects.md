@@ -505,7 +505,7 @@ Type: string: `user`, `service_account`.
 | `revision` | integer |  |
 | `updated_at` | string |  |
 | `updated_by` | [Principal](objects.md#principal) |  |
-| `value` | object | Any JSON value. |
+| `value` | any | Any JSON value. |
 
 ## DocumentKVPatchResult
 

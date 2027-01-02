@@ -2396,7 +2396,8 @@ const docTemplate = `{
                                     }
                                 },
                                 "set": {
-                                    "type": "object"
+                                    "type": "object",
+                                    "additionalProperties": true
                                 }
                             }
                         }
@@ -5114,8 +5115,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/auth.Principal"
                 },
                 "value": {
-                    "description": "Any JSON value.",
-                    "type": "object"
+                    "description": "Any JSON value."
                 }
             }
         },
@@ -5141,7 +5141,8 @@ const docTemplate = `{
             "properties": {
                 "items": {
                     "description": "The JSON value of each key.",
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": {}
                 },
                 "revision": {
                     "type": "integer"
