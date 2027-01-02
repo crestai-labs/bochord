@@ -494,6 +494,19 @@ func (h handlers) createRenderToken(c *gin.Context) {
 	c.JSON(http.StatusOK, renderTokenResponse{Token: token, URL: path, Seq: v.Seq})
 }
 
+// CreatePrintToken godoc
+// @Summary Create print token
+// @Description For the pages of the browser app, with no promise of compatibility.
+// @Description Gives a URL that shows the version for printing. The URL works for 2 minutes.
+// @Tags versions
+// @Security bearerAuth
+// @Security cookieAuth
+// @Param id path string true "Document ID"
+// @Param version_id path string true "Version ID"
+// @Success 200 {object} renderTokenResponse
+// @Failure 403 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /v1/documents/{id}/versions/{version_id}/print-token [post]
 func (h handlers) createPrintToken(c *gin.Context) {
 	v, ok := h.loadVersionForViewer(c)
 	if !ok {
@@ -506,6 +519,18 @@ func (h handlers) createPrintToken(c *gin.Context) {
 	c.JSON(http.StatusOK, renderTokenResponse{Token: token, URL: path, Seq: v.Seq})
 }
 
+// RenderPrintVersion godoc
+// @Summary Render a version for printing
+// @Description For the pages of the browser app, with no promise of compatibility.
+// @Tags render
+// @Param id path string true "Document ID"
+// @Param version_id path string true "Version ID"
+// @Param token query string true "Print token"
+// @Produce html
+// @Success 200 {string} string
+// @Failure 401 {object} errorEnvelope
+// @Failure 404 {object} errorEnvelope
+// @Router /print/{id}/{version_id} [get]
 func (h handlers) renderPrintVersion(c *gin.Context) {
 	docID, vid := c.Param("id"), c.Param("version_id")
 	// Each document renders only on its own hostname.

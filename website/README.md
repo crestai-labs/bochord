@@ -16,7 +16,7 @@ make site                    # type-check and build into website/build; a broken
 - `plugins/repository-links.ts`: points links to repository files outside the site at GitHub
 - `src/`: the top page and the styles
 
-Images come from `docs/assets/`. `docs/proposals/` is not on the site. A `.md` file is read as CommonMark, the way GitHub renders it. `docs/cli/commands.md` is generated from the CLI by `make cli-reference`.
+Images come from `docs/assets/`. `docs/proposals/` is not on the site. A `.md` file is read as CommonMark, the way GitHub renders it. `docs/cli/commands.md` is generated from the CLI by `make cli-reference`, and `docs/api/` from the annotations of the API handlers by `make api-reference`.
 
 ## Translations
 

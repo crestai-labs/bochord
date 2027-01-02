@@ -8,7 +8,7 @@ E2E_COMPOSE_PROJECT ?= bochord-e2e
 CLI_LDFLAGS := -X github.com/crestai-labs/bochord/cli/internal/cli.Version=$(BOCHORD_VERSION) -X github.com/crestai-labs/bochord/cli/internal/cli.Commit=$(BOCHORD_COMMIT)
 SERVER_LDFLAGS := -X github.com/crestai-labs/bochord/api/internal/server.BuildCommit=$(BOCHORD_COMMIT)
 
-.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli format lint bin/golangci-lint test cli-reference site ci e2e e2e-browser clean
+.PHONY: swagger frontend backend cli cli-assets build build-frontend build-backend build-cli format lint bin/golangci-lint test cli-reference api-reference site ci e2e e2e-browser clean
 
 swagger:
 	$(SWAG) init \
@@ -47,6 +47,7 @@ build-cli: cli
 format:
 	gofmt -w $$(find api cli -name '*.go' -not -path 'api/internal/server/docs/*')
 	cd frontend && npm exec prettier -- --write --ignore-unknown --no-error-on-unmatched-pattern \
+		--ignore-path .prettierignore --ignore-path ../.prettierignore \
 		../.github/**/*.{yml,yaml} \
 		../docs/**/*.md \
 		../frontend/bridge/**/*.ts \
@@ -89,6 +90,11 @@ test: swagger frontend
 # fails when the file is out of date.
 cli-reference:
 	go test ./cli/internal/cli -run '^TestCommandReference$$' -count=1 -update
+
+# Regenerates docs/api from the annotations of the API handlers. `make test`
+# fails when a page is out of date.
+api-reference: swagger
+	go test ./api/internal/server -run '^TestAPIReference$$' -count=1 -update
 
 # Type-checks and builds the documentation site from docs/ into website/build.
 # A broken link fails the build.

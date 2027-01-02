@@ -1,0 +1,2 @@
+// A raw JSON value is any JSON value, not the bytes of its Go type.
+replace json.RawMessage any

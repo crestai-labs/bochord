@@ -6,6 +6,7 @@ website/node_modules
 website/.docusaurus
 website/build
 docs/cli/commands.md
+docs/api
 api/internal/server/docs
 *.sum
 *.lock
