@@ -8,7 +8,7 @@ Bochord（`crestai-labs/bochord`）は、Razorpay の SlashDocs（razorpay/slash
 - JavaScript の無い文書を既定にし、動きが要る文書だけ文書ごとに許す。
 - 文書は 1 つの HTML にまとめて載せる。複数 file と Git 正本の連携は作らない。
 
-## 段
+## 段 {#stages}
 
 | 段  | やること                                                                                                                                                       | 終わりの条件                                      |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -20,7 +20,7 @@ Bochord（`crestai-labs/bochord`）は、Razorpay の SlashDocs（razorpay/slash
 | 5   | 利用者を増やす: 自前の domain と wildcard の証明書で文書ごとの origin を有効にする。認証は ID + Password を数人に広げる → IdP 連携 → 外部公開                  | 段ごとに判断する                                  |
 | 6   | 大きい削除: 文書ごとの KV の API、approvals、ブラウザでの共同編集の画面                                                                                        | 保守する code が約 4 割減る                       |
 
-## 補足
+## 補足 {#notes}
 
 - 利用者が 1 人の間は、tailnet の domain（`*.ts.net`）で足りる。tailnet は wildcard の hostname を出せないので、文書ごとの origin は使えず、表示用の origin は全文書で共有する。script なしの文書は他の文書を読めないので、共有の origin で困るのは script を許した文書だけである。
 - 2 人目の利用者、または他のチームの文書を載せる前に、段 5 の文書ごとの origin を済ませる。

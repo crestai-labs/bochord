@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type * as Preset from "@docusaurus/preset-classic";
 import type { Config } from "@docusaurus/types";
 import { themes } from "prism-react-renderer";
@@ -5,6 +7,14 @@ import include, { includedHash } from "./plugins/include.ts";
 import repositoryLinks from "./plugins/repository-links.ts";
 
 const repository = "https://github.com/crestai-labs/bochord";
+
+// The file of a page in the repository: its translation where there is one, else its original.
+const sourceOf = (locale: string, docPath: string) => {
+  const translation = `website/i18n/${locale}/docusaurus-plugin-content-docs/current/${docPath}`;
+  return existsSync(path.join(__dirname, "..", translation))
+    ? translation
+    : `docs/${docPath}`;
+};
 
 const config: Config = {
   title: "Bochord",
@@ -21,10 +31,10 @@ const config: Config = {
   onBrokenAnchors: "throw",
   onDuplicateRoutes: "throw",
 
-  // To turn a language on, add it to `locales` (README.md).
+  // The pages of a locale are in `i18n/<locale>/` (README.md).
   i18n: {
     defaultLocale: "en",
-    locales: ["en"],
+    locales: ["en", "ja"],
     localeConfigs: {
       en: { label: "English" },
       ja: { label: "日本語" },
@@ -69,7 +79,8 @@ const config: Config = {
           routeBasePath: "/",
           exclude: ["proposals/**"],
           sidebarPath: "./sidebars.ts",
-          editUrl: ({ docPath }) => `${repository}/edit/main/docs/${docPath}`,
+          editUrl: ({ locale, docPath }) =>
+            `${repository}/edit/main/${sourceOf(locale ?? "en", docPath)}`,
           beforeDefaultRemarkPlugins: [[repositoryLinks, { repository }]],
         },
         blog: false,
@@ -90,6 +101,7 @@ const config: Config = {
         { type: "docSidebar", sidebarId: "operations", label: "Operations" },
         { type: "docSidebar", sidebarId: "cli", label: "CLI" },
         { type: "docSidebar", sidebarId: "api", label: "API" },
+        { type: "localeDropdown", position: "right" },
         { href: repository, label: "GitHub", position: "right" },
       ],
     },
