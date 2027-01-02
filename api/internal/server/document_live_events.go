@@ -153,7 +153,8 @@ var errInvalidReport = errors.New("invalid report")
 //
 // PostDocumentCursor godoc
 // @Summary Report the pointer of a viewer
-// @Description For the browser. Relays pointer positions to the other viewers, and does not store them.
+// @Description For the pages of the browser app, with no promise of compatibility.
+// @Description Relays pointer positions to the other viewers, and does not store them.
 // @Tags documents
 // @Security bearerAuth
 // @Security cookieAuth
@@ -199,7 +200,8 @@ func (h handlers) relayCursor(ctx context.Context, docID string, in cursor, acto
 
 // PostDocumentPresence godoc
 // @Summary Report the place of a viewer
-// @Description For the browser. Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.
+// @Description For the pages of the browser app, with no promise of compatibility.
+// @Description Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.
 // @Tags documents
 // @Security bearerAuth
 // @Security cookieAuth

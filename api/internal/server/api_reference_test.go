@@ -111,6 +111,7 @@ type apiOperation struct {
 	Tags         []string               `json:"tags"`
 	Summary      string                 `json:"summary"`
 	Description  string                 `json:"description"`
+	Deprecated   bool                   `json:"deprecated"`
 	Security     []map[string][]string  `json:"security"`
 	Consumes     []string               `json:"consumes"`
 	Produces     []string               `json:"produces"`
@@ -187,7 +188,11 @@ func apiReference(d apiDefinition) map[string]string {
 		fmt.Fprintf(index, "\n## %s\n\n| Endpoint | Summary |\n| --- | --- |\n", tagTitle(tag))
 		for _, op := range tags[tag] {
 			writeOperation(page, op)
-			fmt.Fprintf(index, "| [`%s`](%s.md#%s) | %s |\n", op.name(), tag, headingSlug(op.name()), tableText(op.Summary))
+			summary := op.Summary
+			if op.Deprecated {
+				summary += " (deprecated)"
+			}
+			fmt.Fprintf(index, "| [`%s`](%s.md#%s) | %s |\n", op.name(), tag, headingSlug(op.name()), tableText(summary))
 		}
 		pages[tag+".md"] = page.String()
 	}

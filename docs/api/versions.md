@@ -173,6 +173,8 @@ Header of the 200 response: `X-Bochord-Seq` (integer). Seq of the HTML.
 
 Create print token.
 
+For the pages of the browser app, with no promise of compatibility.
+
 Gives a URL that shows the version for printing. The URL works for 2 minutes.
 
 Parameters:

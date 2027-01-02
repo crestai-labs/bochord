@@ -131,9 +131,9 @@
 
 | Endpoint | Summary |
 | --- | --- |
-| [`GET /v1/documents/{id}/kv`](kv.md#get-v1documentsidkv) | List the key-value data of a document |
-| [`PATCH /v1/documents/{id}/kv`](kv.md#patch-v1documentsidkv) | Change the key-value data of a document |
-| [`GET /v1/documents/{id}/kv/events`](kv.md#get-v1documentsidkvevents) | Stream the live events of a document |
+| [`GET /v1/documents/{id}/kv`](kv.md#get-v1documentsidkv) | List the key-value data of a document (deprecated) |
+| [`PATCH /v1/documents/{id}/kv`](kv.md#patch-v1documentsidkv) | Change the key-value data of a document (deprecated) |
+| [`GET /v1/documents/{id}/kv/events`](kv.md#get-v1documentsidkvevents) | Stream the live events of a document (deprecated) |
 
 ## Render
 

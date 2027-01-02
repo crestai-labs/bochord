@@ -496,6 +496,7 @@ func (h handlers) createRenderToken(c *gin.Context) {
 
 // CreatePrintToken godoc
 // @Summary Create print token
+// @Description For the pages of the browser app, with no promise of compatibility.
 // @Description Gives a URL that shows the version for printing. The URL works for 2 minutes.
 // @Tags versions
 // @Security bearerAuth
@@ -520,6 +521,7 @@ func (h handlers) createPrintToken(c *gin.Context) {
 
 // RenderPrintVersion godoc
 // @Summary Render a version for printing
+// @Description For the pages of the browser app, with no promise of compatibility.
 // @Tags render
 // @Param id path string true "Document ID"
 // @Param version_id path string true "Version ID"

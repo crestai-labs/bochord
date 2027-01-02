@@ -6,6 +6,8 @@
 
 Render a version for printing.
 
+For the pages of the browser app, with no promise of compatibility.
+
 No sign-in is needed.
 
 Parameters:

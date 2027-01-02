@@ -6,6 +6,8 @@
 
 List the key-value data of a document.
 
+Deprecated: the key-value data is planned for removal.
+
 Parameters:
 
 | Name | In | Type | Required | Description |
@@ -23,6 +25,8 @@ Responses:
 ## PATCH /v1/documents/{id}/kv
 
 Change the key-value data of a document.
+
+Deprecated: the key-value data is planned for removal.
 
 Sets and deletes keys together. A key has 1 to 128 characters of A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON of at most 64 KiB. A null value deletes the key. A request has at most 256 keys and 256 KiB. The caller needs the editor role.
 
@@ -53,6 +57,8 @@ Responses:
 ## GET /v1/documents/{id}/kv/events
 
 Stream the live events of a document.
+
+Deprecated: this endpoint is planned for removal with the key-value data.
 
 A stream of server-sent events. The id of an event is its revision, and an event that is not stored has none. A client resumes after a revision with after_revision or the Last-Event-ID header, the later of the two.
 

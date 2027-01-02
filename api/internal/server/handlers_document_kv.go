@@ -21,6 +21,8 @@ const (
 
 // ListDocumentKV godoc
 // @Summary List the key-value data of a document
+// @Description Deprecated: the key-value data is planned for removal.
+// @Deprecated
 // @Tags kv
 // @Security bearerAuth
 // @Security cookieAuth
@@ -48,6 +50,8 @@ func (h handlers) listDocumentKV(c *gin.Context) {
 
 // PatchDocumentKV godoc
 // @Summary Change the key-value data of a document
+// @Deprecated
+// @Description Deprecated: the key-value data is planned for removal.
 // @Description Sets and deletes keys together. A key has 1 to 128 characters of A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON of at most 64 KiB. A null value deletes the key. A request has at most 256 keys and 256 KiB. The caller needs the editor role.
 // @Tags kv
 // @Security bearerAuth

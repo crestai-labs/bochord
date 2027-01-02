@@ -185,7 +185,9 @@ Responses:
 
 Report the pointer of a viewer.
 
-For the browser. Relays pointer positions to the other viewers, and does not store them.
+For the pages of the browser app, with no promise of compatibility.
+
+Relays pointer positions to the other viewers, and does not store them.
 
 Parameters:
 
@@ -318,7 +320,9 @@ Responses:
 
 Report the place of a viewer.
 
-For the browser. Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.
+For the pages of the browser app, with no promise of compatibility.
+
+Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.
 
 Parameters:
 

@@ -343,6 +343,8 @@ func (h handlers) start(stream *documentKVStream) error {
 //
 // StreamDocumentKVEvents godoc
 // @Summary Stream the live events of a document
+// @Deprecated
+// @Description Deprecated: this endpoint is planned for removal with the key-value data.
 // @Description A stream of server-sent events. The id of an event is its revision, and an event that is not stored has none. A client resumes after a revision with after_revision or the Last-Event-ID header, the later of the two.
 // @Tags kv
 // @Security bearerAuth

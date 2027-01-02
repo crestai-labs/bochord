@@ -55,6 +55,7 @@ const docTemplate = `{
         },
         "/print/{id}/{version_id}": {
             "get": {
+                "description": "For the pages of the browser app, with no promise of compatibility.",
                 "produces": [
                     "text/html"
                 ],
@@ -2039,7 +2040,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "For the browser. Relays pointer positions to the other viewers, and does not store them.",
+                "description": "For the pages of the browser app, with no promise of compatibility.\nRelays pointer positions to the other viewers, and does not store them.",
                 "tags": [
                     "documents"
                 ],
@@ -2325,10 +2326,12 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
+                "description": "Deprecated: the key-value data is planned for removal.",
                 "tags": [
                     "kv"
                 ],
                 "summary": "List the key-value data of a document",
+                "deprecated": true,
                 "parameters": [
                     {
                         "type": "string",
@@ -2368,11 +2371,12 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Sets and deletes keys together. A key has 1 to 128 characters of A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON of at most 64 KiB. A null value deletes the key. A request has at most 256 keys and 256 KiB. The caller needs the editor role.",
+                "description": "Deprecated: the key-value data is planned for removal.\nSets and deletes keys together. A key has 1 to 128 characters of A-Z, a-z, 0-9, dot, underscore, colon and hyphen, and a value is any JSON of at most 64 KiB. A null value deletes the key. A request has at most 256 keys and 256 KiB. The caller needs the editor role.",
                 "tags": [
                     "kv"
                 ],
                 "summary": "Change the key-value data of a document",
+                "deprecated": true,
                 "parameters": [
                     {
                         "type": "string",
@@ -2447,7 +2451,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "A stream of server-sent events. The id of an event is its revision, and an event that is not stored has none. A client resumes after a revision with after_revision or the Last-Event-ID header, the later of the two.",
+                "description": "Deprecated: this endpoint is planned for removal with the key-value data.\nA stream of server-sent events. The id of an event is its revision, and an event that is not stored has none. A client resumes after a revision with after_revision or the Last-Event-ID header, the later of the two.",
                 "produces": [
                     "text/event-stream"
                 ],
@@ -2455,6 +2459,7 @@ const docTemplate = `{
                     "kv"
                 ],
                 "summary": "Stream the live events of a document",
+                "deprecated": true,
                 "parameters": [
                     {
                         "type": "string",
@@ -2833,7 +2838,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "For the browser. Tells the other viewers which part of the document the caller reads. left marks the viewer as gone.",
+                "description": "For the pages of the browser app, with no promise of compatibility.\nTells the other viewers which part of the document the caller reads. left marks the viewer as gone.",
                 "tags": [
                     "documents"
                 ],
@@ -3137,7 +3142,7 @@ const docTemplate = `{
                         "cookieAuth": []
                     }
                 ],
-                "description": "Gives a URL that shows the version for printing. The URL works for 2 minutes.",
+                "description": "For the pages of the browser app, with no promise of compatibility.\nGives a URL that shows the version for printing. The URL works for 2 minutes.",
                 "tags": [
                     "versions"
                 ],
