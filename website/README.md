@@ -18,12 +18,20 @@ make site                    # type-check and build into website/build; a broken
 
 Images come from `docs/assets/`. `docs/proposals/` is not on the site. A `.md` file is read as CommonMark, the way GitHub renders it. `docs/cli/commands.md` is generated from the CLI by `make cli-reference`.
 
-## Adding a language
+## Translations
 
-English is the default. To add a language, add it to `i18n.locales` in `docusaurus.config.ts`, and place each translated page at the path of its original under `docs/`:
+English is the default, and a page without a translation shows the English. A translated page is at the path of its original under `docs/`:
 
 ```text
 website/i18n/<locale>/docusaurus-plugin-content-docs/current/operations/sign-in.md
 ```
 
-A translation keeps the relative links of its original and the anchors of its headings (`## 段 {#stages}`). A page without a translation shows the English. `npm --prefix website run docusaurus write-translations -- --locale <locale>` writes the files for the strings of the menus and the theme.
+- It keeps the relative links of its original and the anchors of its headings (`## 段 {#stages}`)
+- It has its own text where the original includes a section of a README
+- Its words are those of the app: [`frontend/src/i18n/glossary.md`](../frontend/src/i18n/glossary.md)
+- The strings of the top page are in `website/i18n/<locale>/code.json`, and the categories of the sidebars in `docusaurus-plugin-content-docs/current.json`
+- A change to an original, or to a section that it includes, updates the translations in the same PR
+
+Japanese covers every page except CLI and API. The dev server serves one language: `npm --prefix website start -- --locale ja`.
+
+To add a language, add it to `i18n.locales` in `docusaurus.config.ts`. `npm --prefix website run docusaurus write-translations -- --locale <locale>` writes the files for the strings of the menus and the theme.

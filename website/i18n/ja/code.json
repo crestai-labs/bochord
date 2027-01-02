@@ -1,0 +1,25 @@
+{
+  "home.title": { "message": "Bochord ドキュメント" },
+  "home.tagline": {
+    "message": "エージェントと人が書く HTML 文書の、安全な置き場です。"
+  },
+  "home.lead": {
+    "message": "エージェントと人が、レポート、仕様、図を HTML で公開します。読み手はブラウザで開き、語句そのものにコメントし、承認します。エージェントは CLI からコメントを読み、次のバージョンを公開します。"
+  },
+  "home.quickstart": {
+    "message": "手元のマシンで Bochord を動かし、文書を公開します。"
+  },
+  "home.concepts": {
+    "message": "文書、コメント、エージェントと人の分担。"
+  },
+  "home.guides": {
+    "message": "文書を公開して更新し、レビューに答え、エージェントに使い方を教えます。"
+  },
+  "home.operations": {
+    "message": "server をデプロイし、ログインを設定し、運用を続けます。"
+  },
+  "home.cli": {
+    "message": "bochord のすべての command と、その flag、出力、exit code（英語）。"
+  },
+  "home.api": { "message": "server の HTTP API（英語）。" }
+}

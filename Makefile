@@ -57,6 +57,7 @@ format:
 		../frontend/playwright.config.ts \
 		../frontend/tests/**/*.ts \
 		../website/*.{ts,json,md} \
+		"../website/i18n/**/*.{md,json}" \
 		../website/plugins/**/*.ts \
 		../website/src/**/*.{ts,tsx,css} \
 		../*.{md,json,yaml,yml}

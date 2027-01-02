@@ -1,0 +1,6 @@
+{
+  "sidebar.operations.category.Set up": { "message": "準備" },
+  "sidebar.operations.category.Deploy": { "message": "デプロイ" },
+  "sidebar.operations.category.Operate": { "message": "運用" },
+  "sidebar.operations.category.How it works": { "message": "仕組み" }
+}
