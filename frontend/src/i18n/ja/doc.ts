@@ -86,6 +86,8 @@ export const doc: Translation<typeof en> = {
   documents: "文書",
   favorites: "お気に入り",
   projects: "プロジェクト",
+  allProjects: "すべてのプロジェクト",
+  switchProject: "プロジェクト: {title}。切り替える",
   hideDocuments: "文書の一覧を隠す",
   showDocuments: "文書の一覧を表示",
   currentDocument: "現在の文書",

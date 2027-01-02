@@ -84,6 +84,8 @@ export const doc: Translation<typeof en> = {
   documents: "文档",
   favorites: "收藏",
   projects: "项目",
+  allProjects: "所有项目",
+  switchProject: "项目：{title}。切换项目",
   hideDocuments: "隐藏文档列表",
   showDocuments: "显示文档列表",
   currentDocument: "当前文档",

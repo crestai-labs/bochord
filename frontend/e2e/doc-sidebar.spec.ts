@@ -25,6 +25,53 @@ test("the sidebar of a document lists the documents beside it", async ({
   expect((await frame.boundingBox())!.x).toBe(272);
 });
 
+test("the tree shows the project of the document only, and switches to another", async ({
+  page,
+  bochord,
+}) => {
+  const [here, there] = [uniqueName("Here"), uniqueName("There")];
+  const [hereProject, thereProject] = [
+    await bochord.createFolder(here),
+    await bochord.createFolder(there),
+  ];
+  const sub = await bochord.createFolder("Sub", hereProject.id);
+  const document = await bochord.createDocument(`${here} doc`, HTML, sub.id);
+  const beside = await bochord.createDocument(`${here} beside`, HTML, hereProject.id);
+  const other = await bochord.createDocument(`${there} doc`, HTML, thereProject.id);
+
+  await page.goto(`/app/d/${document.id}`);
+  await page.getByRole("button", { name: "Documents" }).click();
+  const sidebar = page.getByRole("complementary", { name: "Documents" });
+  const tree = (name: string) => sidebar.getByRole("navigation", { name, exact: true });
+  await expect(tree(here).getByRole("link", { name: `${here} doc` })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(sidebar.getByRole("link", { name: there })).toHaveCount(0);
+
+  // A document of the project opens from the tree, as before.
+  await tree(here)
+    .getByRole("link", { name: `${here} beside` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/app/d/${beside.id}$`));
+
+  await sidebar.getByRole("button", { name: /Switch project/ }).click();
+  await page.getByRole("menuitem", { name: there, exact: true }).click();
+  await expect(sidebar.getByRole("link", { name: here })).toHaveCount(0);
+  await tree(there)
+    .getByRole("link", { name: `${there} doc` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/app/d/${other.id}$`));
+  await expect(tree(there)).toBeVisible();
+
+  await sidebar.getByRole("button", { name: /Switch project/ }).click();
+  await page.getByRole("menuitem", { name: "All projects" }).click();
+  for (const name of [here, there])
+    await expect(
+      tree("Projects").getByRole("link", { name, exact: true }),
+    ).toBeVisible();
+});
+
 test("a wider setting raises the cap of the column of a document, by steps", async ({
   page,
   bochord,
