@@ -1,6 +1,6 @@
 # Documentation site
 
-The [Docusaurus](https://docusaurus.io/) site of Bochord's documentation. Its pages are the Markdown in [`docs/`](../docs/), read in place, so a document is edited there.
+The [Docusaurus](https://docusaurus.io/) site of Bochord's documentation. Its pages are the Markdown in [`docs/`](../docs/), read in place, so a document is edited there. Each push to `main` publishes it to <https://crestai-labs.github.io/bochord/> (`.github/workflows/site.yml`).
 
 ```sh
 npm --prefix website ci      # once

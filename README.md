@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How it works</a> · <a href="#quickstart">Quickstart</a> · <a href="#usage">Usage</a> · <a href="docs/self-hosting.md">Self-hosting</a> · <a href="#documentation">Documentation</a>
+  <a href="#how-it-works">How it works</a> · <a href="#quickstart">Quickstart</a> · <a href="#usage">Usage</a> · <a href="docs/self-hosting.md">Self-hosting</a> · <a href="https://crestai-labs.github.io/bochord/">Documentation</a>
 </p>
 
 ---
@@ -161,6 +161,8 @@ Yes. Each release publishes `ghcr.io/crestai-labs/bochord` for linux/amd64 and l
 Yes. A running server serves its OpenAPI document at `/openapi.json` and a browser for it at `/api-docs`.
 
 ## Documentation
+
+The documentation site is <https://crestai-labs.github.io/bochord/>. Its sources are in this repository:
 
 | Document                             | Contents                                                              |
 | ------------------------------------ | --------------------------------------------------------------------- |
